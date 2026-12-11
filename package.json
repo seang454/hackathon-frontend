@@ -1,0 +1,16 @@
+{
+  "name": "weather-forecast-cambodia",
+  "private": true,
+  "description": "Weather Forecast Cambodia: Next.js frontend + NestJS backend. wfc-react/ is the original Vite prototype.",
+  "scripts": {
+    "setup": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm --prefix backend run start:dev\" \"npm --prefix frontend run dev\"",
+    "dev:api": "npm --prefix backend run start:dev",
+    "dev:web": "npm --prefix frontend run dev",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "lint": "npm --prefix frontend run lint && npm --prefix backend run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

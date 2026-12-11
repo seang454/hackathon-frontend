@@ -1,0 +1,33 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { repository } from '@/lib/api/repository';
+import type { Scenario } from '@/types/api';
+import { useResource } from './useResource';
+
+// One hook per backend resource. UI code never calls fetch directly.
+
+export const useProvinces = () => useResource('provinces', () => repository.provinces());
+export const useReadings = () => useResource('readings', () => repository.readings());
+export const useProvinceMap = () => useResource('map', () => repository.provinceMap());
+export const useSources = () => useResource('sources', () => repository.sources());
+export const useDataCheck = () => useResource('data-check', () => repository.dataCheck());
+
+export const useCommune = (code: string) => useResource(`commune:${code}`, () => repository.commune(code));
+export const useForecast = (code: string, scenario: Scenario) =>
+  useResource(`forecast:${code}:${scenario}`, () => repository.forecast(code, scenario));
+export const useDistricts = (province: string | null) =>
+  useResource(province ? `districts:${province}` : null, () => repository.districts(province!));
+export const useCommunesOf = (district: string | null) =>
+  useResource(district ? `communes:${district}` : null, () => repository.communes({ district: district! }));
+export const useCommuneMap = (province: string | null) =>
+  useResource(province ? `commune-map:${province}` : null, () => repository.communeMap(province!));
+
+/** Commune search, debounced by 200 ms. */
+export function useCommuneSearch(query: string) {
+  const [q, setQ] = useState(query.trim());
+  useEffect(() => {
+    const id = setTimeout(() => setQ(query.trim()), 200);
+    return () => clearTimeout(id);
+  }, [query]);
+  return { ...useResource(q ? `search:${q}` : null, () => repository.searchCommunes(q, 7)), query: q };
+}

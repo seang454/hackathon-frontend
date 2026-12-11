@@ -1,0 +1,57 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError } from '@/lib/api/client';
+
+/** Connection errors are retried quietly (e.g. the API is still starting) before an error is shown. */
+const AUTO_RETRIES = 4;
+const RETRY_DELAY_MS = 1500;
+
+export interface Resource<T> {
+  data: T | undefined;
+  error: Error | null;
+  loading: boolean;
+  retry: () => void;
+}
+
+/** Loads data for a key. Keeps the previous data while the next key loads, so the UI does not flash.
+ *  Pass `null` as key to skip loading. */
+export function useResource<T>(key: string | null, load: () => Promise<T>): Resource<T> {
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
+  });
+  const [nonce, setNonce] = useState(0);
+  const [state, setState] = useState<{ data: T | undefined; error: Error | null; loading: boolean }>({
+    data: undefined,
+    error: null,
+    loading: key !== null,
+  });
+
+  useEffect(() => {
+    if (key === null) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    setState((s) => ({ ...s, loading: true, error: null }));
+    const attempt = (n: number) => {
+      loadRef.current().then(
+        (data) => alive && setState({ data, error: null, loading: false }),
+        (error: unknown) => {
+          if (!alive) return;
+          if (error instanceof ApiError && error.kind === 'network' && n < AUTO_RETRIES) {
+            timer = setTimeout(() => attempt(n + 1), RETRY_DELAY_MS);
+            return;
+          }
+          setState((s) => ({ ...s, error: error instanceof Error ? error : new Error(String(error)), loading: false }));
+        },
+      );
+    };
+    attempt(0);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [key, nonce]);
+
+  const retry = useCallback(() => setNonce((n) => n + 1), []);
+  return { ...state, retry };
+}
