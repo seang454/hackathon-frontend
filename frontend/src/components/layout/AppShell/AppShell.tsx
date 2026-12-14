@@ -1,7 +1,8 @@
 'use client';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useAppState } from '@/providers/AppStateProvider';
 import { IconSearch, IconSliders, IconUser } from '@/components/ui/Icons';
@@ -12,7 +13,15 @@ const PlaceSheet = dynamic(() => import('@/features/places').then((m) => m.Place
 const MenuSheet = dynamic(() => import('@/features/settings').then((m) => m.MenuSheet), { ssr: false });
 const DrillSheet = dynamic(() => import('@/features/settings').then((m) => m.DrillSheet), { ssr: false });
 
-export type SheetName = 'place' | 'menu' | 'drills' | null;
+type SheetName = 'place' | 'menu' | 'drills' | null;
+const ShellContext = createContext<{ openSheet: (name: Exclude<SheetName, null>) => void } | null>(null);
+
+/** Lets any page open the place, menu or drill sheet. */
+export function useShell() {
+  const ctx = useContext(ShellContext);
+  if (!ctx) throw new Error('useShell must be used inside AppShell');
+  return ctx;
+}
 
 function Brand() {
   const { t } = useLanguage();
@@ -30,7 +39,9 @@ function Brand() {
 }
 
 /** Version 2 frame: floating glass bars over the page. */
-export function AppShell({ sheet, setSheet, children }: { sheet: SheetName; setSheet: (s: SheetName) => void; children: ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
+  const [sheet, setSheet] = useState<SheetName>(null);
+  const shell = useMemo(() => ({ openSheet: setSheet }), []);
   const { t, lang, setLang } = useLanguage();
   const { scenario, setScenario } = useAppState();
   const [signIn, setSignIn] = useState(false);
@@ -100,7 +111,7 @@ export function AppShell({ sheet, setSheet, children }: { sheet: SheetName; setS
         <NavItems />
       </nav>
 
-      {children}
+      <ShellContext.Provider value={shell}>{children}</ShellContext.Provider>
 
       {(sheetsReady || sheet) && (
         <>
@@ -115,15 +126,16 @@ export function AppShell({ sheet, setSheet, children }: { sheet: SheetName; setS
 
 function NavItems({ side = false }: { side?: boolean }) {
   const { t } = useLanguage();
+  const path = usePathname();
   return (
     <ul className={side ? 'space-y-1' : 'flex'}>
       {APP_NAV.map(({ href, label, icon: Icon }) => {
-        const on = href === '/';
+        const on = href === path;
         return (
           <li key={href} className="min-w-0 flex-1">
             <Link
               href={href}
-              prefetch={on}
+              prefetch={href.startsWith('/classic') ? false : undefined}
               aria-current={on ? 'page' : undefined}
               className={`v2-press flex items-center rounded-[18px] font-medium ${side ? 'min-h-12 gap-3 px-3 text-[15px]' : 'min-h-[54px] flex-col justify-center text-[13px] leading-normal'} ${
                 on ? 'bg-surface text-accent shadow-[0_1px_3px_rgb(8_28_38/0.18)]' : 'text-fg hover:bg-fg/8'

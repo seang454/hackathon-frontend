@@ -8,14 +8,14 @@ import { alertText, alertWhen } from '@/lib/domain/warningStatus';
 import { LevelIcon } from '@/components/ui/LevelIcon';
 import { IconAlert, IconChevronRight } from '@/components/ui/Icons';
 import type { Level } from '@/types/domain';
-import type { HomeState } from '../../hooks/useHome';
+import type { WeatherState } from '@/providers/WeatherProvider';
 import { WarningsSheet } from '../WarningsSheet';
 
 /** Warnings already shown in this visit. Each one arrives with movement once, then simply stays. */
 const arrived = new Set<string>();
 
 /** The most serious warning, on a solid surface. Missing data is its own state, never "No warning". */
-export function WarningCard({ home }: { home: HomeState }) {
+export function WarningCard({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const { status, days = [], reading, drill } = home;

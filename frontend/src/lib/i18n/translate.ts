@@ -41,6 +41,7 @@ export function makeT(lang: Lang) {
       ? `ថ្ងៃ${WEEKDAY.kh[d.getDay()]} ${digits(d.getDate())} ${MONTH.kh[d.getMonth()]}`
       : `${WEEKDAY.en[d.getDay()]} ${d.getDate()} ${MONTH.en[d.getMonth()]}`;
   };
+  const weekday = (iso: string) => WEEKDAY[lang][parseDay(iso).getDay()];
   const dayMonth = (iso: string) => `${digits(parseDay(iso).getDate())} ${MONTH[lang][parseDay(iso).getMonth()]}`;
   const dateTime = (s: string) => {
     const m = String(s || '').match(/(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/);
@@ -64,6 +65,7 @@ export function makeT(lang: Lang) {
     num,
     date,
     dayMonth,
+    weekday,
     dateTime,
     condition,
     dayWord,

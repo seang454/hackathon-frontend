@@ -1,4 +1,4 @@
-.land { position: absolute; inset: auto 0 0; width: 100%; height: 100%; display: block; }
+.land { position: absolute; inset: auto 0 0; width: 100%; height: 100%; display: block; overflow: visible; }
 .window { fill: var(--lamp); }
 .shimmer { animation: shimmer 11s ease-in-out infinite alternate; }
 @keyframes shimmer { from { transform: translateX(-7px); opacity: 0.65; } to { transform: translateX(7px); opacity: 1; } }

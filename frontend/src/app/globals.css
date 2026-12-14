@@ -47,6 +47,8 @@
   --c-glass: rgb(250 253 253 / 0.74);
   --c-glass-edge: rgb(255 255 255 / 0.95);
   --c-glass-line: rgb(16 34 44 / 0.14);
+  --map-green: #a5cfb2; --map-yellow: #f3cf5e; --map-orange: #ec8f45; --map-red: #cf3d4e;
+  --map-none: #dfe5e6; --map-none2: #aebabd; --map-line: #ffffff; --map-water: #dcebec;
   --c-map: #c9d8d7;
   --c-map-on: #7fb3b8;
   --c-sun: #b87400;
@@ -70,6 +72,8 @@
   --c-glass: rgb(13 28 36 / 0.74);
   --c-glass-edge: rgb(255 255 255 / 0.22);
   --c-glass-line: rgb(255 255 255 / 0.12);
+  --map-green: #3f7d5c; --map-yellow: #c79f2c; --map-orange: #cf7430; --map-red: #c8404f;
+  --map-none: #2a3d46; --map-none2: #566c76; --map-line: #13242c; --map-water: #0e1d25;
   --c-map: #35505a;
   --c-map-on: #5c929c;
   --c-sun: #ffca5c;

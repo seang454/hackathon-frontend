@@ -8,15 +8,15 @@ import { LevelLabel } from '@/components/ui/LevelLabel';
 import { WeatherIcon } from '@/components/ui/WeatherIcon';
 import { IconChevron } from '@/components/ui/Icons';
 import type { ForecastDay } from '@/types/api';
-import type { HomeState } from '../../hooks/useHome';
-import { HomeCard, LoadingLines, MissingNote } from '../HomeCard';
+import type { WeatherState } from '@/providers/WeatherProvider';
+import { SolidCard, LoadingLines, MissingNote } from '@/components/ui/SolidCard';
 
 /** Three days. Icon, temperature and warning level are always visible; tapping opens the rest in place. */
-export function ForecastList({ home }: { home: HomeState }) {
+export function ForecastList({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
   const { days, drill, forecastLoading, forecast } = home;
   return (
-    <HomeCard title={t.L('Next 3 days', '៣ ថ្ងៃខាងមុខ')} note={drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Sample forecast', 'ការព្យាករណ៍គំរូ')}>
+    <SolidCard title={t.L('Next 3 days', '៣ ថ្ងៃខាងមុខ')} note={drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Sample forecast', 'ការព្យាករណ៍គំរូ')}>
       {days?.length ? (
         <ul className="-mb-1.5 divide-y divide-hair">
           {[0, 1, 2].map((i) => <Day key={i} day={days[i]} index={i} />)}
@@ -26,7 +26,7 @@ export function ForecastList({ home }: { home: HomeState }) {
       ) : (
         <MissingNote text={t.L('The forecast is missing. The data service did not answer.', 'គ្មានទិន្នន័យព្យាករណ៍ទេ។ សេវាទិន្នន័យមិនឆ្លើយតប។')} action={t.L('Try again', 'សាកម្ដងទៀត')} onRetry={forecast.retry} />
       )}
-    </HomeCard>
+    </SolidCard>
   );
 }
 

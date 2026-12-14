@@ -1,0 +1,2 @@
+.header { min-height: calc(var(--sky-h) - 18px); padding: var(--head) 6px 0; }
+@media (min-width: 1024px) { .header { min-height: calc(var(--sky-h) - 34px); padding-left: 8px; } }

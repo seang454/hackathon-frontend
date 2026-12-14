@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** Solid card. Version 2 uses glass only for bars, menus, sheets and map controls. */
-export function HomeCard({ title, note, children, className = '' }: { title: ReactNode; note?: ReactNode; children: ReactNode; className?: string }) {
+export function SolidCard({ title, note, children, className = '' }: { title: ReactNode; note?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`rounded-[22px] bg-surface p-4 text-fg shadow-[var(--c-shadow)] sm:p-5 ${className}`}>
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4">

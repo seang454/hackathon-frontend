@@ -11,7 +11,7 @@ var t=g(localStorage,'${THEME_KEY}');if(t!=='light'&&t!=='dark')t=matchMedia('(p
 var n=navigator,c=n.connection||{};d.dataset.perf=(c.saveData||(n.deviceMemory&&n.deviceMemory<=2)||(matchMedia('(pointer: coarse)').matches&&n.hardwareConcurrency&&n.hardwareConcurrency<=4))?'low':'high';
 d.dataset.sky=g(localStorage,'${MOTION_KEY}')==='off'?'off':'on'})()`;
 
-/** Home only: asks for the data while the JavaScript is still downloading, which saves seconds on a slow phone.
+/** Version 2 pages: asks for the data while the JavaScript is still downloading, which saves seconds on a slow phone.
  *  lib/api/client.ts picks these requests up. If one fails, the normal request and its retries take over. */
-export const earlyDataScript = `(function(){if(location.pathname!=='/')return;var c='${env.defaultCommune}';try{var s=localStorage.getItem('wfc-commune');if(/^[0-9]{6}$/.test(s||''))c=s}catch(e){}
+export const earlyDataScript = `(function(){if(location.pathname.indexOf('/classic')===0)return;var c='${env.defaultCommune}';try{var s=localStorage.getItem('wfc-commune');if(/^[0-9]{6}$/.test(s||''))c=s}catch(e){}
 var w=window.__wfcEarly={};['/communes/'+c,'/forecast/'+c+'?scenario=normal','/readings/now'].forEach(function(p){w[p]=fetch('${env.apiUrl}'+p,{headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null},function(){return null})})})()`;

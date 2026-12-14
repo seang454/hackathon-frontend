@@ -4,7 +4,7 @@ import { useLanguage } from '@/providers/LanguageProvider';
 import { useProvinceMap } from '@/hooks/useWeatherData';
 import { IconChevronRight } from '@/components/ui/Icons';
 import type { CommuneDetail } from '@/types/api';
-import { HomeCard, LoadingLines, MissingNote } from '../HomeCard';
+import { SolidCard, LoadingLines, MissingNote } from '@/components/ui/SolidCard';
 
 /** Desktop only: where the commune is in Cambodia. The whole picture links to the Map page. */
 export function MapPreview({ commune: c }: { commune: CommuneDetail | undefined }) {
@@ -12,9 +12,9 @@ export function MapPreview({ commune: c }: { commune: CommuneDetail | undefined 
   const map = useProvinceMap();
   const data = map.data?.data;
   return (
-    <HomeCard title={t.L('On the map', 'នៅលើផែនទី')}>
+    <SolidCard title={t.L('On the map', 'នៅលើផែនទី')}>
       {data ? (
-        <Link href="/classic#map" prefetch={false} className="v2-press group relative block overflow-hidden rounded-2xl bg-well" aria-label={t.L('Open the map', 'បើកផែនទី')}>
+        <Link href="/map" className="v2-press group relative block overflow-hidden rounded-2xl bg-well" aria-label={t.L('Open the map', 'បើកផែនទី')}>
           <svg viewBox={`-60 -20 ${data.width + 120} ${data.height + 40}`} className="block h-[268px] w-full" aria-hidden="true">
             {data.provinces.map((p) => (
               <path key={p.code} d={p.path} strokeWidth="1.6" vectorEffect="non-scaling-stroke" style={{ fill: p.code === c?.provinceCode ? 'var(--c-map-on)' : 'var(--c-map)', stroke: 'var(--c-well)' }} />
@@ -30,6 +30,6 @@ export function MapPreview({ commune: c }: { commune: CommuneDetail | undefined 
       ) : (
         <LoadingLines lines={4} label={t.L('Loading the map…', 'កំពុងបើកផែនទី…')} />
       )}
-    </HomeCard>
+    </SolidCard>
   );
 }

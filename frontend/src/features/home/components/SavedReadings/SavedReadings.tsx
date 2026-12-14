@@ -1,11 +1,11 @@
 'use client';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { ageText } from '@/lib/domain/age';
-import type { HomeState } from '../../hooks/useHome';
-import { HomeCard, LoadingLines, MissingNote } from '../HomeCard';
+import type { WeatherState } from '@/providers/WeatherProvider';
+import { SolidCard, LoadingLines, MissingNote } from '@/components/ui/SolidCard';
 
 /** The saved DataEF reading for the province. Its age comes first, because it is not live. */
-export function SavedReadings({ home }: { home: HomeState }) {
+export function SavedReadings({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
   const { reading: r, readingsLoading, readings, commune, now } = home;
   const province = commune ? t.pick(commune.province) : '';
@@ -13,7 +13,7 @@ export function SavedReadings({ home }: { home: HomeState }) {
   const val = (v: number | null | undefined, unit: string, dec = 0) => (typeof v === 'number' && Number.isFinite(v) ? `${t.num(v, dec)}${unit}` : missing);
 
   return (
-    <HomeCard title={t.L('Last saved readings', 'លេខវាស់ដែលបានរក្សាទុកចុងក្រោយ')}>
+    <SolidCard title={t.L('Last saved readings', 'លេខវាស់ដែលបានរក្សាទុកចុងក្រោយ')}>
       {r ? (
         <>
           <p className="text-[15px] leading-relaxed">
@@ -37,7 +37,7 @@ export function SavedReadings({ home }: { home: HomeState }) {
       ) : (
         <MissingNote text={t.L('The last readings for this province are missing.', 'គ្មានលេខវាស់ចុងក្រោយសម្រាប់ខេត្តនេះទេ។')} action={t.L('Try again', 'សាកម្ដងទៀត')} onRetry={readings.retry} />
       )}
-    </HomeCard>
+    </SolidCard>
   );
 }
 

@@ -2,17 +2,18 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { IconPin } from '@/components/ui/Icons';
-import type { HomeState } from '../../hooks/useHome';
+import type { WeatherState } from '@/providers/WeatherProvider';
+import { SkyText } from '@/features/sky';
 import s from './PlaceHeader.module.css';
 
 /** Place name and today's forecast, set straight on the sky. The bottom of this block is left open for the landscape. */
-export function PlaceHeader({ home, onChangePlace }: { home: HomeState; onChangePlace: () => void }) {
+export function PlaceHeader({ home, onChangePlace }: { home: WeatherState; onChangePlace: () => void }) {
   const { t } = useLanguage();
   const reduce = useReducedMotion();
   const { commune: c, today, condition, scene, drill } = home;
 
   return (
-    <section className={s.header} data-weather={scene.weather} data-time={scene.time} data-drill={drill || undefined} aria-label={t.L('Your place and today', 'ទីតាំងរបស់អ្នក និងថ្ងៃនេះ')}>
+    <SkyText scene={scene} className={s.header} label={t.L('Your place and today', 'ទីតាំងរបស់អ្នក និងថ្ងៃនេះ')}>
       <div className="flex items-start justify-between gap-3">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
@@ -55,6 +56,6 @@ export function PlaceHeader({ home, onChangePlace }: { home: HomeState; onChange
           </p>
         )}
       </div>
-    </section>
+    </SkyText>
   );
 }

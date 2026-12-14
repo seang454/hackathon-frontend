@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useCommune, useForecast, useReadings } from '@/hooks/useWeatherData';
 import { useNow } from '@/hooks/useNow';
 import { useAppState } from '@/providers/AppStateProvider';
@@ -7,8 +7,9 @@ import { dayCondition, isCompleteDay } from '@/lib/domain/condition';
 import { warningStatus } from '@/lib/domain/warningStatus';
 import { previewScene, skyTimeAt, type Scene } from '@/features/sky';
 
-/** Everything Home shows. Data left over from the previous commune or drill is never used. */
-export function useHome() {
+/** Weather for the chosen commune, shared by every version 2 page.
+ *  Data left over from the previous commune or drill is never used. */
+function useWeatherState() {
   const app = useAppState();
   const code = app.ready ? app.communeCode : null;
   const now = useNow();
@@ -54,4 +55,16 @@ export function useHome() {
   };
 }
 
-export type HomeState = ReturnType<typeof useHome>;
+export type WeatherState = ReturnType<typeof useWeatherState>;
+
+const Ctx = createContext<WeatherState | null>(null);
+
+export function WeatherProvider({ children }: { children: ReactNode }) {
+  return <Ctx.Provider value={useWeatherState()}>{children}</Ctx.Provider>;
+}
+
+export function useWeather() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error('useWeather must be used inside WeatherProvider');
+  return ctx;
+}

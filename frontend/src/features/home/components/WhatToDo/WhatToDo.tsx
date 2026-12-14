@@ -5,11 +5,11 @@ import { useLanguage } from '@/providers/LanguageProvider';
 import { adviceAlert, adviceFor, AUDIENCE_ORDER, AUDIENCES } from '@/lib/domain/advice';
 import { Segmented } from '@/components/ui/Segmented';
 import { IconChevronRight } from '@/components/ui/Icons';
-import type { HomeState } from '../../hooks/useHome';
-import { HomeCard, LoadingLines } from '../HomeCard';
+import type { WeatherState } from '@/providers/WeatherProvider';
+import { SolidCard, LoadingLines } from '@/components/ui/SolidCard';
 
 /** Safety advice for one group of people, from the same advice library as version 1. */
-export function WhatToDo({ home }: { home: HomeState }) {
+export function WhatToDo({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
   const reduce = useReducedMotion();
   const { status, audience, setAudience } = home;
@@ -24,7 +24,7 @@ export function WhatToDo({ home }: { home: HomeState }) {
   }
 
   return (
-    <HomeCard title={t.L('What to do', 'អ្វីដែលត្រូវធ្វើ')}>
+    <SolidCard title={t.L('What to do', 'អ្វីដែលត្រូវធ្វើ')}>
       <Segmented
         label={t.L('Who is this for?', 'សម្រាប់អ្នកណា?')}
         value={audience}
@@ -53,6 +53,6 @@ export function WhatToDo({ home }: { home: HomeState }) {
         {t.L('More advice, and share the alert', 'ដំបូន្មានបន្ថែម និងចែករំលែក')}
         <IconChevronRight size={18} />
       </Link>
-    </HomeCard>
+    </SolidCard>
   );
 }
