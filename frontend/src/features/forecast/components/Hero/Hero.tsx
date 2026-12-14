@@ -67,7 +67,11 @@ export function Hero({ commune, reading, readingsAsOf, forecast, top, level, dri
             </div>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <WarningBadge level={level} onDark />
+            {forecast.data && reading ? (
+              <WarningBadge level={level} onDark />
+            ) : (
+              <span className="text-sm font-semibold">{t.L('Warnings not checked: data missing', 'មិនទាន់ពិនិត្យការព្រមាន៖ គ្មានទិន្នន័យ')}</span>
+            )}
             {top && (
               <span className="text-sm text-white/90">
                 {t.pick(ALERT_TITLE[top.type])} · {top.day < 0 ? t.L('now', 'ពេលនេះ') : t.dayWord(top.day)}

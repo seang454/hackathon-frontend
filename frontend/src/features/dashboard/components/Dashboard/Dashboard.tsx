@@ -74,8 +74,8 @@ export function Dashboard() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <AdviceCard top={s.top} audience={s.audience} setAudience={s.setAudience} />
-            <SharePreview commune={c} top={s.top} drill={s.drill} audience={s.audience} days={s.days} />
+            <AdviceCard top={s.adviceTop} audience={s.audience} setAudience={s.setAudience} />
+            <SharePreview commune={s.forecast.data && s.reading ? c : undefined} top={s.top} adviceTop={s.adviceTop} drill={s.drill} audience={s.audience} days={s.days} />
           </div>
 
           <ProvinceTable readings={s.readings} selected={s.provinceCode} onPick={s.selectCommune} />

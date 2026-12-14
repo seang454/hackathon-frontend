@@ -22,6 +22,11 @@ export const useCommunesOf = (district: string | null) =>
 export const useCommuneMap = (province: string | null) =>
   useResource(province ? `commune-map:${province}` : null, () => repository.communeMap(province!));
 
+export const useProvinceForecasts = (scenario: Scenario) =>
+  useResource(`forecasts:provinces:${scenario}`, () => repository.provinceForecasts(scenario));
+export const useCommuneForecasts = (province: string | null, scenario: Scenario) =>
+  useResource(province ? `forecasts:communes:${province}:${scenario}` : null, () => repository.communeForecasts(province!, scenario));
+
 /** Commune search, debounced by 200 ms. */
 export function useCommuneSearch(query: string) {
   const [q, setQ] = useState(query.trim());

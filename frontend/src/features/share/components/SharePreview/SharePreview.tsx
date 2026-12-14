@@ -13,13 +13,14 @@ import type { Alert, Audience } from '@/types/domain';
 interface Props {
   commune: CommuneDetail | undefined;
   top: Alert | undefined;
+  adviceTop: Alert | undefined;
   drill: boolean;
   audience: Audience;
   days: ForecastDay[];
 }
 
 /** Telegram-style message and CAP record. Preview only: nothing is sent. */
-export function SharePreview({ commune, top, drill, audience, days }: Props) {
+export function SharePreview({ commune, top, adviceTop, drill, audience, days }: Props) {
   const { t, lang } = useLanguage();
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -29,8 +30,8 @@ export function SharePreview({ commune, top, drill, audience, days }: Props) {
   }, [toast]);
 
   const text = useMemo(
-    () => (commune ? alertText({ commune, top, drill, audience, lang, advice: adviceFor(top, audience)[lang] }) : ''),
-    [commune, top, drill, audience, lang],
+    () => (commune ? alertText({ commune, top, drill, audience, lang, advice: adviceFor(adviceTop, audience)[lang] }) : ''),
+    [commune, top, adviceTop, drill, audience, lang],
   );
   const cap = useMemo(() => (commune ? JSON.stringify(capRecord(commune, top, drill, days), null, 2) : ''), [commune, top, drill, days]);
 

@@ -16,7 +16,7 @@ export class MetaController {
       endpoints: [
         'GET /provinces', 'GET /districts?province=17', 'GET /communes?district=1710', 'GET /communes/search?q=svay', 'GET /communes/171002',
         'GET /map/provinces', 'GET /map/provinces/17/communes', 'GET /readings/now', 'GET /forecast/171002?scenario=normal|storm|heat',
-        'GET /sources', 'GET /data-check',
+        'GET /forecasts/provinces?scenario=normal', 'GET /forecasts/communes?province=17', 'GET /sources', 'GET /data-check',
       ],
     };
   }

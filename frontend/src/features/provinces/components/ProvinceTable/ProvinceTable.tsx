@@ -91,7 +91,7 @@ export function ProvinceTable({
                       {t.pick(p)}
                     </button>
                   </th>
-                  <td className="px-3 py-2"><WarningBadge level={level} size="sm" /></td>
+                  <td className="px-3 py-2">{r ? <WarningBadge level={level} size="sm" /> : t.L('No data', 'គ្មានទិន្នន័យ')}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{t.num(r?.tempC, 1)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{t.num(r?.rainMm, 1)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{t.num(r?.gustKmh, 1)}</td>

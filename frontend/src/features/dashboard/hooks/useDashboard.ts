@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useCommune, useForecast, useReadings } from '@/hooks/useWeatherData';
 import { forecastAlerts, levelOf, nowAlerts, sortAlerts } from '@/lib/domain/rules';
+import { adviceAlert } from '@/lib/domain/advice';
 import { useAppState } from '@/providers/AppStateProvider';
 import type { MapMode } from '@/types/domain';
 
@@ -38,6 +39,7 @@ export function useDashboard() {
     days,
     alerts,
     top: alerts[0],
+    adviceTop: adviceAlert(alerts),
     level: levelOf(alerts),
   };
 }

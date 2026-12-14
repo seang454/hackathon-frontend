@@ -39,6 +39,8 @@ src/
 | `GET /map/provinces/17/communes` | commune paths (or approximate points) | reference |
 | `GET /readings/now` | DataEF readings per province | snapshot |
 | `GET /forecast/171002?scenario=normal\|storm\|heat` | 3-day forecast; `meta.drill` for drills | sample |
+| `GET /forecasts/provinces?scenario=…` | worst sample values per province and day | sample |
+| `GET /forecasts/communes?province=17&scenario=…` | sample forecasts for every commune in a province | sample |
 | `GET /sources` | dataset links and licences | reference |
 | `GET /data-check` | checks run on the open data | snapshot |
 

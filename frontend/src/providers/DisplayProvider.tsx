@@ -1,6 +1,7 @@
 'use client';
+import { watchSmoothness } from '@/lib/watchSmoothness';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { MOTION_KEY, PERF_KEY, THEME_KEY } from './displayBoot';
+import { MOTION_KEY, THEME_KEY } from './displayBoot';
 
 export type ThemeChoice = 'auto' | 'light' | 'dark';
 
@@ -35,32 +36,7 @@ export function DisplayProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', follow);
   }, [theme]);
 
-  // If the first seconds are not smooth, switch to the light version of the effects for this visit.
-  useEffect(() => {
-    const root = document.documentElement;
-    if (root.dataset.perf === 'low' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let raf = 0;
-    let slow = 0;
-    let frames = 0;
-    let last = 0;
-    const step = (now: number) => {
-      if (last && document.visibilityState === 'visible') {
-        frames++;
-        if (now - last > 28) slow++;
-      }
-      last = now;
-      if (frames < 90) raf = requestAnimationFrame(step);
-      else if (slow > 30) {
-        root.dataset.perf = 'low';
-        sessionStorage.setItem(PERF_KEY, 'low');
-      }
-    };
-    const id = setTimeout(() => (raf = requestAnimationFrame(step)), 1500);
-    return () => {
-      clearTimeout(id);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
+  useEffect(() => watchSmoothness(), []);
 
   const setTheme = useCallback((t: ThemeChoice) => {
     setThemeState(t);

@@ -99,6 +99,12 @@ export interface ForecastDay {
   maxGustKmh: number;
 }
 
+/** Worst sample values across a province's communes, one entry per day. */
+export interface ProvinceForecast {
+  communes: number;
+  worst: ForecastDay[];
+}
+
 export interface DataSourceLink {
   label: string;
   url: string;

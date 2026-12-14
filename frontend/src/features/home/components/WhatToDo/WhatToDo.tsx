@@ -2,8 +2,7 @@
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/providers/LanguageProvider';
-import { adviceFor, AUDIENCE_ORDER, AUDIENCES } from '@/lib/domain/advice';
-import { alertText } from '@/lib/domain/warningStatus';
+import { adviceAlert, adviceFor, AUDIENCE_ORDER, AUDIENCES } from '@/lib/domain/advice';
 import { Segmented } from '@/components/ui/Segmented';
 import { IconChevronRight } from '@/components/ui/Icons';
 import type { HomeState } from '../../hooks/useHome';
@@ -21,11 +20,7 @@ export function WhatToDo({ home }: { home: HomeState }) {
   } else if (status.kind === 'clear') {
     text = t.pick(adviceFor(undefined, audience));
   } else if (status.kind === 'warning') {
-    const top = status.alerts[0];
-    const advice = adviceFor(top, audience);
-    // The library has no tip for some pairs (bad air for farmers) and falls back to "good weather".
-    // During a warning that would be wrong, so use the warning's own instructions.
-    text = advice.en === adviceFor(undefined, audience).en ? alertText(top, t) : t.pick(advice);
+    text = t.pick(adviceFor(adviceAlert(status.alerts), audience));
   }
 
   return (
