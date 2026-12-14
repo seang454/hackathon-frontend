@@ -58,10 +58,20 @@ Rules of thumb: components never call `fetch` (use a hook), domain logic in `lib
 
 ## Version 2 (branch `redesign-v2`)
 
-- Only Home (`/`) is new. Version 1 is whole at `/classic`, and the Map, Provinces, Advice and Data links open its sections. The submitted version is tagged `v1`.
-- New code: `features/home`, `features/sky`, `features/places`, `features/settings`, `components/layout/AppShell`, `components/ui/Sheet`, `providers/DisplayProvider`, `providers/AppStateProvider`.
+| Page | Feature folder |
+|---|---|
+| `/` Home | `features/home` |
+| `/map` Map | `features/map-page` |
+| `/provinces` Provinces | `features/provinces-page` |
+| `/advice` Advice | `features/advice-page` |
+| `/about` About the data | `features/about-page` |
+| `/classic` Version 1, kept as a backup | `features/dashboard` and the other v1 folders |
+
+- The submitted version is tagged `v1`.
+- `components/layout/PageFrame` holds the bars, sheets and sky and stays in place between pages. `providers/WeatherProvider` gives every page the chosen commune's weather.
 - Colours follow `<html data-theme>`, never the computer's setting directly. Use the `--c-*` variables (`bg-surface`, `text-fg`…).
-- `lib/domain/warningStatus.ts` decides whether there is enough data to say "No warning". Levels still come from `rules.ts`.
-- Weak devices get `<html data-perf="low">`: no blur and a still sky.
+- Levels come from `lib/domain/rules.ts`. `warningStatus.ts` and `areaLevel.ts` return "missing" instead of "No warning" when numbers are absent.
+- `lib/domain/advice.ts`: if there is danger today, advice is about personal safety only.
+- Weak phones get `<html data-perf="low">` (no blur, still sky). Others only switch after repeated slow drawing (`lib/watchSmoothness.ts`).
 - To review skies in development, add `?sky=sun|cloud|rain|storm&time=day|dusk|night`.
 - Kantumruy Pro is in `src/fonts` (SIL Open Font License).

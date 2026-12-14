@@ -135,7 +135,6 @@ function NavItems({ side = false }: { side?: boolean }) {
           <li key={href} className="min-w-0 flex-1">
             <Link
               href={href}
-              prefetch={href.startsWith('/classic') ? false : undefined}
               aria-current={on ? 'page' : undefined}
               className={`v2-press flex items-center rounded-[18px] font-medium ${side ? 'min-h-12 gap-3 px-3 text-[15px]' : 'min-h-[54px] flex-col justify-center text-[13px] leading-normal'} ${
                 on ? 'bg-surface text-accent shadow-[0_1px_3px_rgb(8_28_38/0.18)]' : 'text-fg hover:bg-fg/8'
