@@ -3,6 +3,10 @@ import type { KeyboardEvent } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
 import { adviceAlert, adviceFor, AUDIENCE_ORDER, AUDIENCES } from '@/lib/domain/advice';
+import type { Audience } from '@/types/domain';
+
+/** Space kept while loading, close to the real length, so the page does not jump. */
+const RESERVED: Record<Audience, string> = { farmer: 'min-h-[168px] sm:min-h-[84px]', fisher: 'min-h-[84px]', family: 'min-h-[84px]', school: 'min-h-[56px]' };
 
 /** All four groups side by side. The chosen one is used on Home, in the question box and in the message. */
 export function AudienceAdvice() {
@@ -46,7 +50,7 @@ export function AudienceAdvice() {
               </span>
               <span className="min-w-0">
                 <span className="block text-[17px] font-semibold leading-relaxed">{t.pick(AUDIENCES[a])}</span>
-                <span className="mt-0.5 block text-[16px] leading-[1.75]">{text}</span>
+                <span className={`mt-0.5 block text-[16px] leading-[1.75] ${status.kind === 'loading' ? RESERVED[a] : ''}`}>{text}</span>
               </span>
             </button>
           );

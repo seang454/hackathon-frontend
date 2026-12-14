@@ -105,10 +105,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed left-5 top-4 z-40 hidden w-[220px] rounded-[24px] p-3 lg:block">
         <div className="mb-3 px-1.5"><Brand /></div>
-        <NavItems side />
+        <NavItems side warm={sheetsReady} />
       </nav>
       <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-[24px] p-1 lg:hidden">
-        <NavItems />
+        <NavItems warm={sheetsReady} />
       </nav>
 
       <ShellContext.Provider value={shell}>{children}</ShellContext.Provider>
@@ -124,7 +124,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function NavItems({ side = false }: { side?: boolean }) {
+/** `warm`: the page has settled, so the other pages may load in the background. */
+function NavItems({ side = false, warm }: { side?: boolean; warm: boolean }) {
   const { t } = useLanguage();
   const path = usePathname();
   return (
@@ -135,6 +136,7 @@ function NavItems({ side = false }: { side?: boolean }) {
           <li key={href} className="min-w-0 flex-1">
             <Link
               href={href}
+              prefetch={warm ? undefined : false}
               aria-current={on ? 'page' : undefined}
               className={`v2-press flex items-center rounded-[18px] font-medium ${side ? 'min-h-12 gap-3 px-3 text-[15px]' : 'min-h-[54px] flex-col justify-center text-[13px] leading-normal'} ${
                 on ? 'bg-surface text-accent shadow-[0_1px_3px_rgb(8_28_38/0.18)]' : 'text-fg hover:bg-fg/8'

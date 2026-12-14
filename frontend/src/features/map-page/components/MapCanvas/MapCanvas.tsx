@@ -9,6 +9,11 @@ import s from './MapCanvas.module.css';
 
 export type Zoom = 'country' | 'province' | 'commune';
 type Levels = Record<string, Level | null>;
+interface View {
+  cx: number;
+  cy: number;
+  w: number;
+}
 
 interface Props {
   map: ProvinceMap;
@@ -35,6 +40,8 @@ export function MapCanvas({ map, communes, provinceLevels, communeLevels, zoom, 
   const cy = useMotionValue(map.height / 2);
   const lw = useMotionValue(Math.log(map.width * 1.1));
   const placed = useRef(false);
+  const base = useRef<View | null>(null);
+  const redraw = useRef<{ draw: () => void; frame: (v: View) => void } | null>(null);
 
   useLayoutEffect(() => {
     const el = svg.current;
@@ -63,15 +70,35 @@ export function MapCanvas({ map, communes, provinceLevels, communeLevels, zoom, 
   const width = size ? Math.max(box.w, (box.h * size.w) / size.h) * pad : 0;
 
   // Draw: runs on every animation frame, straight to the SVG, without a React render.
+  // Phones do not redraw 100 shapes per frame. They move one finished picture (`base`)
+  // and redraw it only when it would look soft, and once more when the map comes to rest.
   useEffect(() => {
     if (!size) return;
-    const draw = () => {
-      const w = Math.exp(lw.get());
-      const h = (w * size.h) / size.w;
-      svg.current?.setAttribute('viewBox', `${cx.get() - w / 2} ${cy.get() - h / 2} ${w} ${h}`);
+    const el = svg.current;
+    const frame = (v: View) => {
+      const h = (v.w * size.h) / size.w;
+      el?.setAttribute('viewBox', `${v.cx - v.w / 2} ${v.cy - h / 2} ${v.w} ${h}`);
       // The pin and its label keep their size on screen.
-      pin.current?.setAttribute('transform', `translate(${pin.current.dataset.x} ${pin.current.dataset.y}) scale(${w / size.w})`);
+      const now = Math.exp(lw.get());
+      pin.current?.setAttribute('transform', `translate(${pin.current.dataset.x} ${pin.current.dataset.y}) scale(${now / size.w})`);
     };
+    const draw = () => {
+      const view: View = { cx: cx.get(), cy: cy.get(), w: Math.exp(lw.get()) };
+      if (!base.current || !el) {
+        if (el) el.style.transform = '';
+        frame(view);
+        return;
+      }
+      if (base.current.w / view.w > 2.6) {
+        base.current = view;
+        frame(view);
+      }
+      const b = base.current;
+      const k = b.w / view.w;
+      const px = (size.w / b.w) * k;
+      el.style.transform = `translate(${(b.cx - view.cx) * px}px, ${(b.cy - view.cy) * px}px) scale(${k})`;
+    };
+    redraw.current = { draw, frame };
     draw();
     const off = [cx, cy, lw].map((v) => v.on('change', draw));
     return () => off.forEach((f) => f());
@@ -80,12 +107,46 @@ export function MapCanvas({ map, communes, provinceLevels, communeLevels, zoom, 
   useEffect(() => {
     if (!size || !width) return;
     const to: [typeof cx, number][] = [[cx, box.cx], [cy, box.cy], [lw, Math.log(width)]];
-    if (!placed.current || reduce) {
+    const weak = document.documentElement.dataset.perf === 'low';
+    if (!placed.current || reduce || weak) {
+      // A glide that stutters is worse than none: the weakest phones fade to the new view instead.
+      if (placed.current) svg.current?.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
       placed.current = true;
+      base.current = null;
       to.forEach(([v, n]) => v.jump(n));
+      redraw.current?.draw();
       return;
     }
-    const runs = to.map(([v, n]) => animate(v, n, { type: 'spring', bounce: 0, duration: 0.75, velocity: v.getVelocity() }));
+    const light = matchMedia('(pointer: coarse)').matches;
+    if (light) {
+      // One picture that holds both where the map is and where it is going.
+      const from: View = { cx: cx.get(), cy: cy.get(), w: Math.exp(lw.get()) };
+      const aspect = size.h / size.w;
+      const half = (v: View) => [v.w / 2, (v.w * aspect) / 2];
+      const [aw, ah] = half(from);
+      const [bw, bh] = half({ cx: box.cx, cy: box.cy, w: width });
+      const x0 = Math.min(from.cx - aw, box.cx - bw), x1 = Math.max(from.cx + aw, box.cx + bw);
+      const y0 = Math.min(from.cy - ah, box.cy - bh), y1 = Math.max(from.cy + ah, box.cy + bh);
+      base.current = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: Math.max(x1 - x0, (y1 - y0) / aspect) };
+      redraw.current?.frame(base.current);
+      redraw.current?.draw();
+    } else base.current = null;
+    svg.current?.toggleAttribute('data-moving', light);
+    let moving = to.length;
+    const runs = to.map(([v, n]) =>
+      animate(v, n, {
+        type: 'spring',
+        bounce: 0,
+        duration: 0.75,
+        velocity: v.getVelocity(),
+        onComplete: () => {
+          if (--moving) return;
+          base.current = null; // at rest: draw sharply
+          svg.current?.removeAttribute('data-moving');
+          redraw.current?.draw();
+        },
+      }),
+    );
     return () => runs.forEach((r) => r.stop());
   }, [cx, cy, lw, size, width, box.cx, box.cy, reduce]);
 

@@ -127,7 +127,7 @@ export function MapPage() {
             )}
           </div>
 
-          <div className="relative h-[min(58svh,430px)] min-h-[320px] bg-[var(--map-water)] lg:h-[560px]">
+          <div className="relative overflow-hidden h-[min(58svh,430px)] min-h-[320px] bg-[var(--map-water)] lg:h-[560px]">
             {map.data ? (
               <MapCanvas
                 map={map.data.data}
