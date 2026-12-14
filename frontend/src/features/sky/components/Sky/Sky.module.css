@@ -27,7 +27,7 @@
 .scene[data-weather="cloud"] .light { opacity: 0.5; }
 /* Where words are white, the glow stays close to the sun */
 :global([data-theme='dark']) .scene[data-time="day"] .light { bottom: calc(var(--land-h) * var(--sun-y-low, 0.62)); background: radial-gradient(circle, #ffe9b8 0 23px, rgb(255 226 160 / 0.4) 25px, rgb(255 226 160 / 0.13) 50px, transparent 80px); }
-.scene[data-time="dusk"]:nth-child(n) .light { bottom: calc(var(--land-h) * 0.12); background: radial-gradient(circle, #fff0c9 0 27px, rgb(255 205 140 / 0.7) 29px, rgb(255 176 120 / 0.28) 58px, transparent 96px); }
+.scene[data-time="dusk"]:nth-child(n) .light { bottom: calc(var(--land-h) * var(--sun-y-dusk, 0.12)); background: radial-gradient(circle, #fff0c9 0 27px, rgb(255 205 140 / 0.7) 29px, rgb(255 176 120 / 0.28) 58px, transparent 96px); }
 .scene[data-time="night"]:nth-child(n) .light { bottom: calc(var(--land-h) * var(--sun-y-low, 0.62)); background: radial-gradient(circle, #f1f5f3 0 17px, rgb(214 230 238 / 0.32) 18px, rgb(180 208 224 / 0.1) 44px, transparent 84px); }
 .scene:is([data-weather="rain"], [data-weather="storm"], [data-weather="unknown"]) .light { opacity: 0; }
 

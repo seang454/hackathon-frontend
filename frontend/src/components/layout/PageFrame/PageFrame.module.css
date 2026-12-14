@@ -1,12 +1,12 @@
-.page { --head: 80px; --sky-h: 262px; --land-h: 140px; --sun-x: 17%; --sun-y: -0.4; --sun-y-low: -0.4; position: relative; isolation: isolate; min-height: 100vh; font-weight: 450; }
-.page[data-drill] { --head: 134px; --sky-h: 316px; }
-.page[data-home] { --sky-h: clamp(404px, 54svh, 448px); --land-h: 232px; --sun-x: 31%; --sun-y: 0.3; --sun-y-low: 0.1; }
+.page { --head: 80px; --sky-h: 272px; --land-h: 116px; --sun-x: 17%; --sun-y: -0.4; --sun-y-low: -0.4; --sun-y-dusk: -0.72; position: relative; isolation: isolate; min-height: 100vh; font-weight: 450; }
+.page[data-drill] { --head: 134px; --sky-h: 326px; }
+.page[data-home] { --sky-h: clamp(404px, 54svh, 448px); --land-h: 232px; --sun-x: 31%; --sun-y: 0.3; --sun-y-low: 0.1; --sun-y-dusk: 0.12; }
 .page[data-home][data-drill] { --sky-h: clamp(462px, 60svh, 506px); }
 .main { position: relative; z-index: 1; padding: 0 12px 104px; }
 @media (min-width: 640px) and (max-width: 1023px) { .main { max-width: 680px; margin: 0 auto; } }
 @media (min-width: 1024px) {
-  .page { --head: 94px; --sky-h: 330px; --land-h: 210px; --sun-x: 20%; --sun-y: -0.1; --sun-y-low: -0.1; }
+  .page { --head: 94px; --sky-h: 330px; --land-h: 210px; --sun-x: 20%; --sun-y: -0.1; --sun-y-low: -0.1; --sun-y-dusk: -0.25; }
   .page[data-drill] { --head: 142px; --sky-h: 374px; }
-  .page[data-home], .page[data-home][data-drill] { --sky-h: 500px; --land-h: 320px; --sun-x: 20%; --sun-y: 0.5; --sun-y-low: 0.5; }
+  .page[data-home], .page[data-home][data-drill] { --sky-h: 500px; --land-h: 320px; --sun-x: 20%; --sun-y: 0.5; --sun-y-low: 0.5; --sun-y-dusk: 0.12; }
   .main { padding: 0 24px 32px 260px; max-width: 1480px; margin: 0 auto; }
 }
