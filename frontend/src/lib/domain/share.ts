@@ -11,10 +11,12 @@ interface ShareInput {
   advice: string;
   audience: Audience;
   lang: Lang;
+  /** Sentence to use instead of the default, which says "right now" for saved readings. */
+  message?: string;
 }
 
 /** Telegram-style message text. A preview only: nothing is sent. */
-export function alertText({ commune: c, top, drill, advice, audience, lang }: ShareInput): string {
+export function alertText({ commune: c, top, drill, advice, audience, lang, message }: ShareInput): string {
   const K = lang === 'kh';
   const lvl = top ? LEVELS[top.level] : LEVELS.green;
   const head = top
@@ -26,7 +28,7 @@ export function alertText({ commune: c, top, drill, advice, audience, lang }: Sh
     `${drill ? (K ? '[សមយុទ្ធ មិនមែនពិត] ' : '[DRILL, NOT REAL] ') : ''}${head}`,
     `${K ? 'ទីតាំង៖ ' : 'Where: '}${place}`,
     '',
-    top ? alertMessage(top, lang) : noWarningMessage(lang),
+    message ?? (top ? alertMessage(top, lang) : noWarningMessage(lang)),
     '',
     `${K ? 'ដំបូន្មាន' : 'Advice'} (${AUDIENCES[audience][lang]})${K ? '៖ ' : ': '}${advice}`,
     '',
@@ -35,10 +37,12 @@ export function alertText({ commune: c, top, drill, advice, audience, lang }: Sh
 }
 
 /** Common Alerting Protocol record (JSON form) for agencies. Status is Exercise for drills and Test otherwise. */
-export function capRecord(c: CommuneDetail, top: Alert | undefined, drill: boolean, days: ForecastDay[]) {
+export function capRecord(c: CommuneDetail, top: Alert | undefined, drill: boolean, days: ForecastDay[], dated?: { kh: string; en: string; readingTime?: string }) {
   const now = new Date().toISOString();
   const level = top ? top.level : 'green';
-  const onset = top && top.day >= 0 ? days[top.day]?.date : days[0]?.date;
+  // Version 2 passes dated sentences. A saved reading is in the past, so it must not look immediate.
+  const past = !!dated && !!top && top.day < 0;
+  const onset = past ? dated.readingTime : top && top.day >= 0 ? days[top.day]?.date : days[0]?.date;
   return {
     identifier: `KH-WFC-${c.code}-${now.slice(0, 16).replace(/\D/g, '')}`,
     sender: 'alerts@weatherforecast.kh (prototype)',
@@ -51,18 +55,18 @@ export function capRecord(c: CommuneDetail, top: Alert | undefined, drill: boole
         language: 'km-KH',
         category: 'Met',
         event: top ? ALERT_TITLE[top.type].kh : 'គ្មានការព្រមាន',
-        urgency: top ? (top.day <= 0 ? 'Immediate' : 'Expected') : 'Unknown',
+        urgency: past ? 'Past' : top ? (top.day <= 0 ? 'Immediate' : 'Expected') : 'Unknown',
         severity: LEVELS[level].severity,
-        certainty: top ? 'Likely' : 'Unknown',
+        certainty: past ? 'Observed' : top ? 'Likely' : 'Unknown',
         onset,
-        headline: top ? alertMessage(top, 'kh') : noWarningMessage('kh'),
+        headline: dated?.kh ?? (top ? alertMessage(top, 'kh') : noWarningMessage('kh')),
         area: {
           areaDesc: `${c.kh}, ${c.district.kh}, ${c.province.kh}`,
           circle: `${c.lat},${c.lon} 5`,
           geocode: { valueName: 'commune_code_2025', value: c.code },
         },
       },
-      { language: 'en-US', event: top ? ALERT_TITLE[top.type].en : 'No warning', headline: top ? alertMessage(top, 'en') : noWarningMessage('en') },
+      { language: 'en-US', event: top ? ALERT_TITLE[top.type].en : 'No warning', headline: dated?.en ?? (top ? alertMessage(top, 'en') : noWarningMessage('en')) },
     ],
   };
 }

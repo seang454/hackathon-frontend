@@ -12,7 +12,7 @@ interface AppNavItem {
 export const APP_NAV: AppNavItem[] = [
   { href: '/', label: { en: 'Home', kh: 'ទំព័រដើម' }, icon: IconHome },
   { href: '/map', label: { en: 'Map', kh: 'ផែនទី' }, icon: IconMap },
-  { href: '/classic#provinces', label: { en: 'Provinces', kh: 'ខេត្ត' }, icon: IconTable },
+  { href: '/provinces', label: { en: 'Provinces', kh: 'ខេត្ត' }, icon: IconTable },
   { href: '/classic#advice', label: { en: 'Advice', kh: 'ដំបូន្មាន' }, icon: IconBulb },
   { href: '/classic#data', label: { en: 'Data', kh: 'ទិន្នន័យ' }, icon: IconInfo },
 ];
