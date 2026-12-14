@@ -55,3 +55,13 @@ Rules of thumb: components never call `fetch` (use a hook), domain logic in `lib
 - Every control works with the keyboard and shows a visible focus ring. The banner is a button with `aria-expanded`; Escape closes it and returns focus.
 - Warning levels use colour, shape and words.
 - Animations are short (cards fade up once, banner drops down in 240 ms, map glides in 750 ms) and switch off under "reduce motion".
+
+## Version 2 (branch `redesign-v2`)
+
+- Only Home (`/`) is new. Version 1 is whole at `/classic`, and the Map, Provinces, Advice and Data links open its sections. The submitted version is tagged `v1`.
+- New code: `features/home`, `features/sky`, `features/places`, `features/settings`, `components/layout/AppShell`, `components/ui/Sheet`, `providers/DisplayProvider`, `providers/AppStateProvider`.
+- Colours follow `<html data-theme>`, never the computer's setting directly. Use the `--c-*` variables (`bg-surface`, `text-fg`…).
+- `lib/domain/warningStatus.ts` decides whether there is enough data to say "No warning". Levels still come from `rules.ts`.
+- Weak devices get `<html data-perf="low">`: no blur and a still sky.
+- To review skies in development, add `?sky=sun|cloud|rain|storm&time=day|dusk|night`.
+- Kantumruy Pro is in `src/fonts` (SIL Open Font License).

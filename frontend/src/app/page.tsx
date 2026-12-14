@@ -1,5 +1,5 @@
-import { Dashboard } from '@/features/dashboard';
+import { HomePage } from '@/features/home';
 
-export default function Home() {
-  return <Dashboard />;
+export default function Page() {
+  return <HomePage />;
 }

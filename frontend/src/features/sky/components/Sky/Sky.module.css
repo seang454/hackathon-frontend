@@ -1,0 +1,65 @@
+/* Each scene is a set of colours; the drawing never changes. */
+.sky { position: absolute; inset: 0 0 auto; height: var(--sky-h); overflow: hidden; pointer-events: none; z-index: 0; contain: strict; background: var(--c-page); }
+.scene { position: absolute; inset: 0; --p2: 66%; --p3: 80%; background: linear-gradient(var(--s1), var(--s2) var(--p2), var(--s3) var(--p3)); }
+/* White words need the darker sky behind them, so only bright daytime skies lighten early. */
+:global([data-theme='light']) .scene[data-time='day']:is([data-weather='sun'], [data-weather='cloud'], [data-weather='unknown']) { --p2: 46%; --p3: 74%; }
+.scene[data-weather='sun'] { --s1: #62b1da; --s2: #a3d6e7; --s3: #f8edcf; --hill: #b5d0c6; --far: #7ba493; --near: #234c40; --w1: #dcebdc; --w2: #93c3cd; --cl: #ffffff; --cl2: #dcecf2; --glint: #ffffff; --lamp: #2f5a4d; }
+.scene[data-weather='cloud'] { --s1: #9ab4c2; --s2: #c3d4da; --s3: #eff0e4; --hill: #b9c9c6; --far: #87a29a; --near: #30544b; --w1: #dde6e1; --w2: #a3bcc2; --cl: #ffffff; --cl2: #bccbd2; --glint: #ffffff; --lamp: #3a5f55; }
+.scene[data-weather='rain'] { --s1: #263f4f; --s2: #3f5c6c; --s3: #a3b7ba; --hill: #7b9398; --far: #58767a; --near: #1a3835; --w1: #9cb2b5; --w2: #4c6872; --cl: #4f6b7a; --cl2: #3a5464; --glint: #dbe8ea; --lamp: #f3c97a; }
+.scene[data-weather='storm'] { --s1: #101b26; --s2: #263947; --s3: #687b80; --hill: #4a5e65; --far: #33494e; --near: #0b1d20; --w1: #5c7076; --w2: #21343d; --cl: #344957; --cl2: #1d2d39; --glint: #b9ccd1; --lamp: #f3c97a; }
+.scene[data-weather='unknown'] { --s1: #9ab4c2; --s2: #c3d4da; --s3: #eff0e4; --hill: #b9c9c6; --far: #87a29a; --near: #30544b; --w1: #dde6e1; --w2: #a3bcc2; --cl: #ffffff; --cl2: #bccbd2; --glint: #ffffff; --lamp: #3a5f55; }
+:global([data-theme='dark']) .scene[data-weather='sun'] { --s1: #113f58; --s2: #256379; --s3: #93b3a5; --hill: #557f7e; --far: #3b6763; --near: #0d2b29; --w1: #78a19c; --w2: #1b4554; --cl: #37697d; --cl2: #24566a; --glint: #d9efe9; --lamp: #f3c97a; }
+:global([data-theme='dark']) .scene[data-weather='cloud'] { --s1: #22353f; --s2: #3d535e; --s3: #8c9fa1; --hill: #62777c; --far: #476062; --near: #122b29; --w1: #7b9092; --w2: #2b434d; --cl: #4f6672; --cl2: #3b515d; --glint: #d5e2e3; --lamp: #f3c97a; }
+:global([data-theme='dark']) .scene[data-weather='rain'] { --s1: #162934; --s2: #2e4654; --s3: #74898e; --hill: #546a70; --far: #3c545a; --near: #0e2624; --w1: #667b80; --w2: #233943; --cl: #405967; --cl2: #2c4352; --glint: #c3d4d8; --lamp: #f3c97a; }
+:global([data-theme='dark']) .scene[data-weather='unknown'] { --s1: #22353f; --s2: #3d535e; --s3: #8c9fa1; --hill: #62777c; --far: #476062; --near: #122b29; --w1: #7b9092; --w2: #2b434d; --cl: #4f6672; --cl2: #3b515d; --glint: #d5e2e3; --lamp: #f3c97a; }
+.scene[data-time="dusk"]:is([data-weather="sun"], [data-weather="cloud"], [data-weather="unknown"]):nth-child(n) { --s1: #2b3d66; --s2: #665c84; --s3: #f2b488; --hill: #a27f8e; --far: #69586f; --near: #282739; --w1: #e2a98d; --w2: #47466a; --cl: #75668c; --cl2: #574e78; --glint: #ffdcbf; --lamp: #ffd27e; }
+.scene[data-time="night"]:nth-child(n):nth-child(n) { --s1: #050d18; --s2: #11273a; --s3: #335769; --hill: #25434f; --far: #18343f; --near: #06141a; --w1: #2d4e5c; --w2: #0b1d29; --cl: #24394a; --cl2: #162a3a; --glint: #a9c6d4; --lamp: #ffcf73; }
+.scene[data-time="night"][data-weather="rain"]:nth-child(n):nth-child(n) { --s1: #050c15; --s2: #15293a; --s3: #3a5563; --hill: #293f4b; --far: #1a313b; --near: #061318; --w1: #334d59; --w2: #0c1c27; --cl: #263c4b; --cl2: #17293a; --glint: #9db9c6; --lamp: #ffcf73; }
+.scene[data-time="night"][data-weather="storm"]:nth-child(n):nth-child(n) { --s1: #03070d; --s2: #0f1d2a; --s3: #33464f; --hill: #23343d; --far: #16272e; --near: #040d11; --w1: #2b3d46; --w2: #08141c; --cl: #1f3140; --cl2: #111f2c; --glint: #8ba6b3; --lamp: #ffcf73; }
+
+.stars { position: absolute; inset: 0 0 45%; opacity: 0; background-image: radial-gradient(1.2px 1.2px at 22px 34px, #fff, transparent), radial-gradient(1px 1px at 88px 96px, #dcebf5, transparent), radial-gradient(1.5px 1.5px at 146px 48px, #fff, transparent), radial-gradient(1px 1px at 182px 138px, #cfe0ee, transparent), radial-gradient(1px 1px at 58px 160px, #fff, transparent); background-size: 211px 187px; }
+.scene[data-time="night"][data-weather="sun"] .stars { opacity: 0.85; }
+.scene[data-time="night"][data-weather="cloud"] .stars { opacity: 0.35; }
+
+/* Sun or moon, sitting over the open water to the right */
+.light { position: absolute; right: calc(var(--sun-x) - 130px); bottom: calc(var(--land-h) * var(--sun-y, 0.62)); width: 260px; height: 260px; opacity: 0; background: radial-gradient(circle, #fff6d6 0 24px, rgb(255 236 178 / 0.75) 26px, rgb(255 232 170 / 0.3) 58px, transparent 128px); }
+.scene[data-weather="sun"] .light { opacity: 1; }
+.scene[data-weather="cloud"] .light { opacity: 0.5; }
+/* Where words are white, the glow stays close to the sun */
+:global([data-theme='dark']) .scene[data-time="day"] .light { bottom: calc(var(--land-h) * var(--sun-y-low, 0.62)); background: radial-gradient(circle, #ffe9b8 0 23px, rgb(255 226 160 / 0.4) 25px, rgb(255 226 160 / 0.13) 50px, transparent 80px); }
+.scene[data-time="dusk"]:nth-child(n) .light { bottom: calc(var(--land-h) * 0.12); background: radial-gradient(circle, #fff0c9 0 27px, rgb(255 205 140 / 0.7) 29px, rgb(255 176 120 / 0.28) 58px, transparent 96px); }
+.scene[data-time="night"]:nth-child(n) .light { bottom: calc(var(--land-h) * var(--sun-y-low, 0.62)); background: radial-gradient(circle, #f1f5f3 0 17px, rgb(214 230 238 / 0.32) 18px, rgb(180 208 224 / 0.1) 44px, transparent 84px); }
+.scene:is([data-weather="rain"], [data-weather="storm"], [data-weather="unknown"]) .light { opacity: 0; }
+
+.drift { position: absolute; will-change: transform; }
+.drift svg { display: block; width: 100%; overflow: visible; }
+.c1 { width: clamp(230px, 30vw, 430px); right: -6%; top: 12%; opacity: 0.92; animation: drift 95s ease-in-out infinite alternate; }
+.c2 { width: clamp(150px, 19vw, 270px); right: 46%; top: 5%; opacity: 0.6; animation: drift 130s ease-in-out -40s infinite alternate-reverse; }
+.c3 { width: clamp(120px, 14vw, 210px); right: 26%; top: 36%; opacity: 0.5; animation: drift 150s ease-in-out -70s infinite alternate; }
+.c4 { width: clamp(220px, 34vw, 520px); right: 62%; top: 22%; opacity: 0; animation: drift 110s ease-in-out -20s infinite alternate-reverse; }
+.scene[data-weather="sun"] .c1 { opacity: 0.7; top: 17%; }
+.scene[data-weather="sun"] .c2 { opacity: 0.45; }
+.scene[data-weather="sun"] .c3 { opacity: 0.4; }
+.scene:is([data-weather="cloud"], [data-weather="unknown"]) .c4 { opacity: 0.55; }
+.scene:is([data-weather="rain"], [data-weather="storm"]) .c1 { width: clamp(340px, 46vw, 760px); top: -3%; opacity: 1; }
+.scene:is([data-weather="rain"], [data-weather="storm"]) .c2 { width: clamp(280px, 38vw, 620px); right: 34%; top: -7%; opacity: 0.95; }
+.scene:is([data-weather="rain"], [data-weather="storm"]) .c4 { opacity: 0.85; top: 2%; }
+@keyframes drift { from { transform: translate3d(-26px, 0, 0); } to { transform: translate3d(34px, 0, 0); } }
+
+.land { position: absolute; inset: auto 0 0; height: var(--land-h); }
+
+.rain { position: absolute; inset: 0; overflow: hidden; display: none; }
+.scene:is([data-weather="rain"], [data-weather="storm"]) .rain { display: block; }
+.rain i { position: absolute; inset: -190px -40px 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='180' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M24 12l-3 17M78 46l-3 17M131 20l-3 17M52 104l-3 17M108 122l-3 17M10 148l-3 17' stroke-width='1.300'/%3E%3C/svg%3E"); background-size: 150px 180px; opacity: 0.3; animation: fall 1.25s linear infinite; will-change: transform; }
+.rain i + i { background-size: 100px 120px; background-position: 40px 0; opacity: 0.16; animation-name: fall-far; animation-duration: 1.35s; }
+.scene[data-weather="storm"] .rain i { opacity: 0.36; animation-duration: 0.95s; }
+.scene[data-weather="storm"] .rain i + i { opacity: 0.2; }
+@keyframes fall { to { transform: translate3d(-31.760px, 180px, 0); } }
+@keyframes fall-far { to { transform: translate3d(-21.180px, 120px, 0); } }
+
+/* The water runs out into the page */
+.fade { position: absolute; inset: auto 0 0; height: 70px; background: linear-gradient(transparent, var(--c-page)); }
+
+.sky[data-paused="true"] *, :global([data-sky="off"]) .sky *, :global([data-perf="low"]) .sky * { animation-play-state: paused !important; will-change: auto !important; }
+:global([data-perf="low"]) .rain i + i { display: none; }
+@media (prefers-reduced-motion: reduce) { .sky * { animation-play-state: paused !important; will-change: auto !important; } }

@@ -1,17 +1,14 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { env } from '@/config/env';
 import { useCommune, useForecast, useReadings } from '@/hooks/useWeatherData';
 import { forecastAlerts, levelOf, nowAlerts, sortAlerts } from '@/lib/domain/rules';
-import type { Scenario } from '@/types/api';
-import type { Audience, MapMode } from '@/types/domain';
+import { useAppState } from '@/providers/AppStateProvider';
+import type { MapMode } from '@/types/domain';
 
 /** All page state in one place: the selected commune, drill scenario, audience and map mode,
  *  plus the data and warnings derived from them. */
 export function useDashboard() {
-  const [communeCode, setCommuneCode] = useState<string>(env.defaultCommune);
-  const [scenario, setScenario] = useState<Scenario>('normal');
-  const [audience, setAudience] = useState<Audience>('farmer');
+  const { communeCode, setCommuneCode, scenario, setScenario, audience, setAudience } = useAppState();
   const [mapMode, setMapMode] = useState<MapMode>('province');
 
   const commune = useCommune(communeCode);
@@ -26,7 +23,7 @@ export function useDashboard() {
   return {
     communeCode,
     provinceCode,
-    selectCommune: (code: string) => setCommuneCode(code),
+    selectCommune: setCommuneCode,
     scenario,
     setScenario,
     drill: scenario !== 'normal',

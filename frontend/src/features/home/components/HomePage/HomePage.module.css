@@ -1,0 +1,10 @@
+.page { --sky-h: clamp(404px, 54svh, 448px); --land-h: 232px; --sun-x: 31%; --sun-y: 0.3; --sun-y-low: 0.1; position: relative; isolation: isolate; font-weight: 450; min-height: 100vh; }
+.page[data-drill] { --sky-h: clamp(462px, 60svh, 506px); }
+.main { position: relative; z-index: 1; padding: 0 12px 104px; }
+.columns { display: grid; gap: 12px; }
+@media (min-width: 640px) and (max-width: 1023px) { .main { max-width: 680px; margin: 0 auto; } }
+@media (min-width: 1024px) {
+  .page, .page[data-drill] { --sky-h: 500px; --land-h: 320px; --sun-x: 20%; --sun-y: 0.5; --sun-y-low: 0.5; }
+  .main { padding: 0 24px 32px 260px; max-width: 1480px; margin: 0 auto; }
+  .columns { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; }
+}

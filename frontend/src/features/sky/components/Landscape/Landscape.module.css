@@ -1,0 +1,6 @@
+.land { position: absolute; inset: auto 0 0; width: 100%; height: 100%; display: block; }
+.window { fill: var(--lamp); }
+.shimmer { animation: shimmer 11s ease-in-out infinite alternate; }
+@keyframes shimmer { from { transform: translateX(-7px); opacity: 0.65; } to { transform: translateX(7px); opacity: 1; } }
+.ripples ellipse { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ripple 2.4s ease-out infinite; }
+@keyframes ripple { 0% { transform: scale(0.15); opacity: 0.7; } 100% { transform: scale(1.5); opacity: 0; } }

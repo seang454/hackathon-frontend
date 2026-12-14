@@ -12,9 +12,9 @@ export const useProvinceMap = () => useResource('map', () => repository.province
 export const useSources = () => useResource('sources', () => repository.sources());
 export const useDataCheck = () => useResource('data-check', () => repository.dataCheck());
 
-export const useCommune = (code: string) => useResource(`commune:${code}`, () => repository.commune(code));
-export const useForecast = (code: string, scenario: Scenario) =>
-  useResource(`forecast:${code}:${scenario}`, () => repository.forecast(code, scenario));
+export const useCommune = (code: string | null) => useResource(code ? `commune:${code}` : null, () => repository.commune(code!));
+export const useForecast = (code: string | null, scenario: Scenario) =>
+  useResource(code ? `forecast:${code}:${scenario}` : null, () => repository.forecast(code!, scenario));
 export const useDistricts = (province: string | null) =>
   useResource(province ? `districts:${province}` : null, () => repository.districts(province!));
 export const useCommunesOf = (district: string | null) =>

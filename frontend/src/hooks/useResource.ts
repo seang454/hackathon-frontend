@@ -10,6 +10,8 @@ export interface Resource<T> {
   data: T | undefined;
   error: Error | null;
   loading: boolean;
+  /** True when `data` belongs to the current key (not left over from the previous commune). */
+  fresh: boolean;
   retry: () => void;
 }
 
@@ -21,8 +23,9 @@ export function useResource<T>(key: string | null, load: () => Promise<T>): Reso
     loadRef.current = load;
   });
   const [nonce, setNonce] = useState(0);
-  const [state, setState] = useState<{ data: T | undefined; error: Error | null; loading: boolean }>({
+  const [state, setState] = useState<{ data: T | undefined; dataKey: string | null; error: Error | null; loading: boolean }>({
     data: undefined,
+    dataKey: null,
     error: null,
     loading: key !== null,
   });
@@ -34,7 +37,7 @@ export function useResource<T>(key: string | null, load: () => Promise<T>): Reso
     setState((s) => ({ ...s, loading: true, error: null }));
     const attempt = (n: number) => {
       loadRef.current().then(
-        (data) => alive && setState({ data, error: null, loading: false }),
+        (data) => alive && setState({ data, dataKey: key, error: null, loading: false }),
         (error: unknown) => {
           if (!alive) return;
           if (error instanceof ApiError && error.kind === 'network' && n < AUTO_RETRIES) {
@@ -53,5 +56,6 @@ export function useResource<T>(key: string | null, load: () => Promise<T>): Reso
   }, [key, nonce]);
 
   const retry = useCallback(() => setNonce((n) => n + 1), []);
-  return { ...state, retry };
+  const { data, dataKey, error, loading } = state;
+  return { data, error, loading, fresh: data !== undefined && dataKey === key, retry };
 }
