@@ -49,7 +49,7 @@ export function WhatToDo({ home }: { home: WeatherState }) {
           </AnimatePresence>
         )}
       </div>
-      <Link href="/classic#advice" prefetch={false} className="v2-press -mx-2 mt-1 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-[15px] font-semibold text-accent">
+      <Link href="/advice" className="v2-press -mx-2 mt-1 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-[15px] font-semibold text-accent">
         {t.L('More advice, and share the alert', 'ដំបូន្មានបន្ថែម និងចែករំលែក')}
         <IconChevronRight size={18} />
       </Link>
