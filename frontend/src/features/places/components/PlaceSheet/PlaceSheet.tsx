@@ -1,11 +1,13 @@
 'use client';
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useCommune, useCommuneSearch, useCommunesOf, useDistricts, useProvinces } from '@/hooks/useWeatherData';
 import { repository } from '@/lib/api/repository';
 import { Sheet } from '@/components/ui/Sheet';
-import { IconChevron, IconPin, IconSearch } from '@/components/ui/Icons';
+import { SearchSelect, type SearchOption } from '@/components/ui/SearchSelect';
+import { IconPin, IconSearch } from '@/components/ui/Icons';
+import type { Bilingual } from '@/types/domain';
 
 /** Find a commune by name in Khmer or English, or step down province, district, commune. */
 export function PlaceSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -37,6 +39,8 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
   const districts = useDistricts(provinceCode);
   const communes = useCommunesOf(districtCode);
   const listError = provinces.error ?? districts.error ?? communes.error;
+
+  const waitText = (error: Error | null) => (error ? t.L('Not loaded', 'មិនអាចបើកបាន') : t.L('Loading…', 'កំពុងបើក…'));
 
   const choose = (code: string) => {
     setCommuneCode(code);
@@ -124,15 +128,33 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
       <div className="mt-4 rounded-2xl bg-surface p-4" aria-busy={busy}>
         <p className="mb-3 text-[15px] font-medium">{t.L('Or pick from the lists', 'ឬជ្រើសពីបញ្ជី')}</p>
         <div className="grid gap-3">
-          <Pick label={t.L('Province', 'ខេត្ត រាជធានី')} value={provinceCode} disabled={busy || !provinces.fresh} onChange={(v) => jump({ province: v })}>
-            {provinces.data?.data.map((p) => <option key={p.code} value={p.code}>{t.pick(p)}</option>)}
-          </Pick>
-          <Pick label={t.L('District', 'ស្រុក ខណ្ឌ ក្រុង')} value={districtCode} disabled={busy || !districts.fresh} onChange={(v) => jump({ district: v })}>
-            {districts.fresh && districts.data?.data.map((d) => <option key={d.code} value={d.code}>{t.pick(d)}</option>)}
-          </Pick>
-          <Pick label={t.L('Commune', 'ឃុំ សង្កាត់')} value={communeCode} disabled={busy || !communes.fresh} onChange={setCommuneCode}>
-            {communes.fresh && communes.data?.data.map((c) => <option key={c.code} value={c.code}>{t.pick(c)}{c.approximate ? ' *' : ''}</option>)}
-          </Pick>
+          <SearchSelect
+            label={t.L('Province', 'ខេត្ត រាជធានី')}
+            searchLabel={t.L('Search provinces', 'ស្វែងរកខេត្ត')}
+            value={provinceCode}
+            placeholder={waitText(provinces.error)}
+            disabled={busy || !provinces.fresh}
+            options={options(provinces.fresh ? provinces.data?.data : undefined)}
+            onChange={(v) => jump({ province: v })}
+          />
+          <SearchSelect
+            label={t.L('District', 'ស្រុក ខណ្ឌ ក្រុង')}
+            searchLabel={t.L('Search districts', 'ស្វែងរកស្រុក ខណ្ឌ ក្រុង')}
+            value={districtCode}
+            placeholder={waitText(districts.error)}
+            disabled={busy || !districts.fresh}
+            options={options(districts.fresh ? districts.data?.data : undefined)}
+            onChange={(v) => jump({ district: v })}
+          />
+          <SearchSelect
+            label={t.L('Commune', 'ឃុំ សង្កាត់')}
+            searchLabel={t.L('Search communes', 'ស្វែងរកឃុំ សង្កាត់')}
+            value={communeCode}
+            placeholder={waitText(communes.error)}
+            disabled={busy || !communes.fresh}
+            options={options(communes.fresh ? communes.data?.data : undefined)}
+            onChange={setCommuneCode}
+          />
         </div>
         {current.fresh && current.data?.data.approximate && <p className="mt-2 text-[13px] text-fg2">{t.L('* Map position is approximate.', '* ទីតាំងលើផែនទីគ្រាន់តែប្រហាក់ប្រហែល។')}</p>}
         {(failed || listError) && <p role="alert" className="mt-2 text-[14px]">{t.L('The lists could not load. Try again soon.', 'មិនអាចបើកបញ្ជីបានទេ។ សូមសាកម្ដងទៀតបន្តិចទៀត។')}</p>}
@@ -144,16 +166,5 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Pick({ label, value, disabled, onChange, children }: { label: string; value: string; disabled: boolean; onChange: (v: string) => void; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="text-[14px] text-fg2">{label}</span>
-      <span className="relative mt-0.5 block">
-        <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className="h-12 w-full appearance-none rounded-xl border border-hair bg-surface px-3 pr-10 text-[16px] text-fg">
-          {children}
-        </select>
-        <IconChevron size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg2" />
-      </span>
-    </label>
-  );
-}
+const options = (places: (Bilingual & { code: string; approximate?: boolean })[] | undefined): SearchOption[] =>
+  (places ?? []).map((p) => ({ value: p.code, kh: p.kh, en: p.en, mark: p.approximate ? '*' : undefined }));

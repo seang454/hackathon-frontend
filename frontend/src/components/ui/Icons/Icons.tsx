@@ -35,3 +35,4 @@ export const IconAlert = icon(<><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 
 export const IconSliders = icon(<><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></>);
 export const IconChevronRight = icon(<path d="M9 6l6 6-6 6" />);
 export const IconOpen = icon(<path d="M8 16L17 7M9.5 7H17v7.5" />);
+export const IconCheck = icon(<path d="M5 12.5l4.5 4.5L19 7.5" />);
