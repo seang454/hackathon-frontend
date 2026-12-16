@@ -58,3 +58,5 @@ export function createHttpRepository(get: typeof getJson = getJson): WeatherRepo
 }
 
 export const repository: WeatherRepository = createHttpRepository();
+
+
