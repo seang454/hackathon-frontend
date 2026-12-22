@@ -101,7 +101,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mb-3 px-1.5"><Brand /></div>
         <NavItems side warm={sheetsReady} />
       </nav>
-      <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-[24px] p-1 lg:hidden">
+      {/* In development the bar stops short on the right, leaving a slot for Next's "N" button (next.config.ts) so it never covers a tab. */}
+      <nav aria-label={t.L('Pages', 'ទំព័រ')} className={`v2-glass fixed left-3 ${DEV_GAP ? 'right-[64px]' : 'right-3'} bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-[24px] p-1 lg:hidden`}>
         <NavItems warm={sheetsReady} />
       </nav>
 
@@ -118,28 +119,58 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Next shows its "N" button only in development; the phone tab bar makes room for it there. */
+const DEV_GAP = process.env.NODE_ENV === 'development';
+
 /** `warm`: the page has settled, so the other pages may load in the background. */
 function NavItems({ side = false, warm }: { side?: boolean; warm: boolean }) {
   const { t } = useLanguage();
   const path = usePathname();
+  if (side) {
+    return (
+      <ul className="space-y-1">
+        {APP_NAV.map(({ href, label, icon: Icon }) => {
+          const on = href === path;
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                prefetch={warm ? undefined : false}
+                aria-current={on ? 'page' : undefined}
+                className={`v2-press flex min-h-12 items-center gap-3 rounded-[18px] px-3 text-[15px] font-medium ${
+                  on ? 'bg-surface text-accent shadow-[0_1px_3px_rgb(8_28_38/0.18)]' : 'text-fg hover:bg-fg/8'
+                }`}
+              >
+                <Icon size={20} />
+                <span className="whitespace-nowrap">{t.pick(label)}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+  // Phone tab bar. Each tab starts from its label's width (flex-auto), so a long label ("Provinces", "ទំព័រដើម")
+  // borrows room from short ones ("Map"); spare room is shared evenly. The pill sits behind the icon only, so
+  // tabs of different widths still look the same. Labels scale with the screen: 10.5px at 320px, 12.5px from 400px.
   return (
-    <ul className={side ? 'space-y-1' : 'flex'}>
+    <ul className="flex">
       {APP_NAV.map(({ href, label, mobileLabel, icon: Icon }) => {
         const on = href === path;
         return (
-          <li key={href} className="min-w-0 flex-1">
+          <li key={href} className="min-w-0 flex-auto">
             <Link
               href={href}
               prefetch={warm ? undefined : false}
               aria-current={on ? 'page' : undefined}
-              aria-label={!side && mobileLabel ? t.pick(label) : undefined}
-              className={`v2-press flex items-center rounded-[18px] font-medium ${side ? 'min-h-12 gap-3 px-3 text-[15px]' : 'min-h-[54px] flex-col justify-center text-[13px] leading-normal'} ${
-                on ? 'bg-surface text-accent shadow-[0_1px_3px_rgb(8_28_38/0.18)]' : 'text-fg hover:bg-fg/8'
-              }`}
+              aria-label={mobileLabel ? t.pick(label) : undefined}
+              className={`v2-press group flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-[18px] px-1 font-medium leading-tight hover:bg-fg/8 ${on ? 'text-accent' : 'text-fg'}`}
             >
-              <Icon size={side ? 20 : 21} />
-              <span className={side ? 'whitespace-nowrap' : 'w-full truncate px-0.5 text-center'}>
-                {t.pick(!side && mobileLabel ? mobileLabel : label)}
+              <span className={`grid h-7 w-full max-w-12 place-items-center rounded-full transition-colors ${on ? 'bg-surface shadow-[0_1px_3px_rgb(8_28_38/0.18)]' : ''}`}>
+                <Icon size={20} />
+              </span>
+              <span className={`w-full truncate text-center text-[clamp(10.5px,3.15vw,12.5px)] ${on ? 'font-semibold' : ''}`}>
+                {t.pick(mobileLabel ?? label)}
               </span>
             </Link>
           </li>

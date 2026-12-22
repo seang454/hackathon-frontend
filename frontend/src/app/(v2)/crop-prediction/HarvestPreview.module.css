@@ -2,8 +2,10 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: 135px;
+  /* A fixed width stops min-height + aspect-ratio from widening the box past small phones. */
+  width: 100%;
   aspect-ratio: 3 / 1;
+  min-height: 110px;
   border-radius: 16px;
   background: linear-gradient(180deg, var(--c-well), color-mix(in srgb, var(--c-well) 76%, #85b9a5));
 }

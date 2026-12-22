@@ -69,7 +69,7 @@ export function MessagePreview() {
             <div className="mt-3 rounded-2xl bg-[var(--map-water)] p-3 sm:p-4">
               <div className="max-w-[46ch] rounded-2xl rounded-bl-md bg-surface p-4">
                 <p className="text-[14px] font-semibold text-accent">{t.L('Commune weather channel', 'ឆានែលអាកាសធាតុឃុំ')}</p>
-                <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{message}</p>
+                <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere]">{message}</p>
               </div>
             </div>
           ) : (

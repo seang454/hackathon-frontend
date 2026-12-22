@@ -21,8 +21,9 @@ export function PlaceHeader({ home, onChangePlace }: { home: WeatherState; onCha
             className="min-w-0"
             initial={{ opacity: 0, y: reduce ? 0 : 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: reduce ? 0 : -8 }}
-            transition={reduce ? { duration: 0.15 } : { type: 'spring', bounce: 0, duration: 0.4 }}
+            // The old words are gone before the new ones show, so two names never sit on top of each other.
+            exit={{ opacity: 0, transition: { duration: 0.08 } }}
+            transition={reduce ? { duration: 0.15, delay: 0.08 } : { type: 'spring', bounce: 0, duration: 0.4, delay: 0.08 }}
           >
             <h1 className="text-[28px] font-semibold leading-[1.45] tracking-[-0.01em] lg:text-[38px]">
               {c ? t.pick(c) : home.communeError ? t.L('Place not loaded', 'មិនអាចបើកទីតាំងបាន') : t.L('Loading your place…', 'កំពុងបើកទីតាំង…')}
