@@ -59,6 +59,7 @@ export interface MapProvince extends Name {
 export interface ProvinceMap {
   width: number;
   height: number;
+  projection?: { west: number; north: number; xScale: number; yScale: number };
   provinces: MapProvince[];
 }
 
