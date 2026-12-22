@@ -17,7 +17,7 @@ export function AdvicePage() {
       <div className="grid gap-3 lg:gap-5">
         <WarningStrip />
         <AudienceAdvice />
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2 lg:gap-5">
+        <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-5">
           <QuestionBox />
           <MessagePreview />
         </div>
