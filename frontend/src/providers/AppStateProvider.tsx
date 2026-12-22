@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { env } from '@/config/env';
 import { detectCurrentCommune } from '@/lib/domain/currentCommune';
@@ -11,6 +11,9 @@ interface AppState {
   ready: boolean;
   communeCode: string;
   setCommuneCode: (code: string) => void;
+  showLocationPrompt: boolean;
+  allowLocation: () => void;
+  dismissLocationPrompt: () => void;
   scenario: Scenario;
   setScenario: (s: Scenario) => void;
   audience: Audience;
@@ -31,7 +34,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [audience, setAudienceState] = useState<Audience>('farmer');
   const manualChoice = useRef(false);
   const locationLookup = useRef<Promise<string | null> | null>(null);
-  const locationHandled = useRef(false);
+  const [locationStep, setLocationStep] = useState<'idle' | 'prompt' | 'locating' | 'done'>('idle');
+
+  const allowLocation = useCallback(() => {
+    if (manualChoice.current || locationLookup.current) return;
+    // Start the browser's permission request directly from the Allow button.
+    locationLookup.current = detectCurrentCommune();
+    setLocationStep('locating');
+  }, []);
 
   useEffect(() => {
     const code = localStorage.getItem(COMMUNE_KEY);
@@ -42,16 +52,38 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!ready || pathname !== '/' || manualChoice.current || locationHandled.current) return;
-    const lookup = locationLookup.current ??= detectCurrentCommune();
+    if (!ready || pathname !== '/' || locationStep !== 'idle' || manualChoice.current) return;
+    let active = true;
+    async function checkPermission() {
+      if (!navigator.geolocation) {
+        setLocationStep('done');
+        return;
+      }
+      let permission: PermissionState = 'prompt';
+      try {
+        permission = (await navigator.permissions?.query({ name: 'geolocation' }))?.state ?? 'prompt';
+      } catch {
+        // Browsers that cannot check permission can still request it after the user opts in.
+      }
+      if (!active || manualChoice.current) return;
+      if (permission === 'granted') allowLocation();
+      else setLocationStep(permission === 'denied' ? 'done' : 'prompt');
+    }
+    void checkPermission();
+    return () => { active = false; };
+  }, [ready, pathname, locationStep, allowLocation]);
+
+  useEffect(() => {
+    const lookup = locationLookup.current;
+    if (pathname !== '/' || locationStep !== 'locating' || !lookup) return;
     let active = true;
     void lookup.then((code) => {
       if (!active || manualChoice.current) return;
-      locationHandled.current = true;
+      setLocationStep('done');
       if (code) setCommune(code);
     });
     return () => { active = false; };
-  }, [ready, pathname]);
+  }, [pathname, locationStep]);
 
   const value = useMemo<AppState>(
     () => ({
@@ -59,9 +91,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       communeCode,
       setCommuneCode: (code) => {
         manualChoice.current = true;
+        setLocationStep('done');
         setCommune(code);
         localStorage.setItem(COMMUNE_KEY, code);
       },
+      showLocationPrompt: pathname === '/' && locationStep === 'prompt',
+      allowLocation,
+      dismissLocationPrompt: () => setLocationStep('done'),
       scenario,
       setScenario,
       audience,
@@ -70,7 +106,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(AUDIENCE_KEY, a);
       },
     }),
-    [ready, communeCode, scenario, audience],
+    [ready, communeCode, scenario, audience, pathname, locationStep, allowLocation],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

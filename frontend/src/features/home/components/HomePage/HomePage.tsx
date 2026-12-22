@@ -1,5 +1,6 @@
 'use client';
 import { useShell } from '@/components/layout/AppShell';
+import { Sheet } from '@/components/ui/Sheet';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -19,6 +20,25 @@ export function HomePage() {
 
   return (
     <>
+      <Sheet open={home.showLocationPrompt} onClose={home.dismissLocationPrompt}
+        title={t.L('Use your current location?', 'ប្រើទីតាំងបច្ចុប្បន្នរបស់អ្នក?')}>
+        <p className="text-[15px] leading-relaxed text-fg2">
+          {t.L(
+            'Allow location access to find your commune and show your local weather.',
+            'អនុញ្ញាតឱ្យប្រើទីតាំង ដើម្បីរកឃុំ ឬសង្កាត់របស់អ្នក និងបង្ហាញអាកាសធាតុក្នុងតំបន់។',
+          )}
+        </p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" data-autofocus onClick={home.dismissLocationPrompt}
+            className="v2-press min-h-11 rounded-xl border border-hair px-4 font-semibold hover:bg-well">
+            {t.L('Not now', 'ពេលក្រោយ')}
+          </button>
+          <button type="button" onClick={home.allowLocation}
+            className="v2-press min-h-11 rounded-xl bg-accent px-4 font-semibold text-on-accent">
+            {t.L('Allow location', 'អនុញ្ញាតឱ្យប្រើទីតាំង')}
+          </button>
+        </div>
+      </Sheet>
       <PlaceHeader home={home} onChangePlace={() => openSheet('place')} />
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-5">
         <div className="grid min-w-0 content-start gap-3 lg:gap-5">
