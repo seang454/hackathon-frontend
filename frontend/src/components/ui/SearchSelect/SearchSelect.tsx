@@ -5,21 +5,24 @@ import { useLanguage } from '@/providers/LanguageProvider';
 import { IconCheck, IconChevron, IconSearch } from '@/components/ui/Icons';
 import type { Bilingual } from '@/types/domain';
 
-export interface SearchOption extends Bilingual {
-  value: string;
+export interface SearchOption<Value extends string = string> extends Bilingual {
+  value: Value;
   /** Short mark after the name, such as "*" for an approximate place. */
   mark?: string;
 }
 
-interface Props {
+interface Props<Value extends string> {
   label: string;
-  searchLabel: string;
-  options: SearchOption[];
-  value: string;
+  /** With no search label, show a simple list. */
+  searchLabel?: string;
+  options: SearchOption<Value>[];
+  value: Value | '';
   disabled?: boolean;
+  compact?: boolean;
+  error?: string;
   /** Shown while the chosen name is not known yet. */
   placeholder: string;
-  onChange: (value: string) => void;
+  onChange: (value: Value) => void;
 }
 
 /** Spaces and invisible joiners never decide whether a name matches. */
@@ -49,8 +52,8 @@ function placeFor(field: DOMRect): Place {
   return { origin: 'bottom', style: { ...base, bottom: window.innerHeight - field.top + GAP, maxHeight: above } };
 }
 
-/** A field that opens a searchable list. The list uses the popover layer, so a scrolling sheet cannot cut it off. */
-export function SearchSelect({ label, searchLabel, options, value, disabled = false, placeholder, onChange }: Props) {
+/** A field that opens a list in the popover layer so scrolling sheets cannot cut it off. */
+export function SearchSelect<Value extends string>({ label, searchLabel, options, value, disabled = false, compact = false, error, placeholder, onChange }: Props<Value>) {
   const { t } = useLanguage();
   const reduce = useReducedMotion();
   const id = useId();
@@ -84,7 +87,7 @@ export function SearchSelect({ label, searchLabel, options, value, disabled = fa
     setOpen(false);
     if (returnFocus) field.current?.focus({ preventScroll: true });
   }, []);
-  const choose = (o: SearchOption) => {
+  const choose = (o: SearchOption<Value>) => {
     close();
     if (o.value !== value) onChange(o.value);
   };
@@ -95,7 +98,8 @@ export function SearchSelect({ label, searchLabel, options, value, disabled = fa
     const el = panel.current;
     if (el && typeof el.showPopover === 'function' && !el.matches(':popover-open')) el.showPopover();
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'center' });
-    if (matchMedia('(pointer: fine)').matches) input.current?.focus({ preventScroll: true });
+    if (!searchLabel) list.current?.focus({ preventScroll: true });
+    else if (matchMedia('(pointer: fine)').matches) input.current?.focus({ preventScroll: true });
     else el?.focus({ preventScroll: true });
 
     const follow = (e?: Event) => {
@@ -118,7 +122,7 @@ export function SearchSelect({ label, searchLabel, options, value, disabled = fa
       window.visualViewport?.removeEventListener('resize', resized);
       window.visualViewport?.removeEventListener('scroll', resized);
     };
-  }, [open, close]);
+  }, [open, close, searchLabel]);
 
   const move = (to: number) => {
     const i = Math.max(0, Math.min(shown.length - 1, to));
@@ -147,15 +151,17 @@ export function SearchSelect({ label, searchLabel, options, value, disabled = fa
   useEffect(() => setActive(0), [text]);
 
   return (
-    <div ref={root}>
-      <span id={`${id}-label`} className="block text-[14px] text-fg2">{label}</span>
+    <div ref={root} className="min-w-0">
+      <span id={`${id}-label`} className={compact ? 'sr-only' : 'block text-[14px] text-fg2'}>{label}</span>
       <button
         ref={field}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? `${id}-list` : undefined}
         aria-disabled={disabled}
         aria-labelledby={`${id}-label ${id}-value`}
+        aria-describedby={error ? `${id}-error` : undefined}
         onClick={() => (open ? close() : show())}
         onKeyDown={(e) => {
           if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -163,13 +169,14 @@ export function SearchSelect({ label, searchLabel, options, value, disabled = fa
             show();
           }
         }}
-        className={`mt-0.5 flex h-12 w-full items-center gap-2 rounded-xl border bg-surface px-3 text-left text-[16px] text-fg ${open ? 'border-accent' : 'border-hair'} ${disabled ? 'opacity-60' : ''}`}
+        className={`flex w-full items-center rounded-xl border bg-surface text-left text-fg ${compact ? 'h-10 gap-1 px-2 text-sm' : 'mt-0.5 h-12 gap-2 px-3 text-[16px]'} ${open ? 'border-accent' : error ? 'border-[var(--lvc-red)]' : 'border-hair'} ${disabled ? 'cursor-not-allowed opacity-60' : 'hover:border-accent hover:bg-well'}`}
       >
         <span id={`${id}-value`} className="min-w-0 flex-1 truncate leading-normal">{current ? `${t.pick(current)}${current.mark ? ` ${current.mark}` : ''}` : placeholder}</span>
         <motion.span animate={{ rotate: open ? 180 : 0 }} transition={reduce ? { duration: 0 } : { type: 'spring', bounce: 0, duration: 0.3 }} className="shrink-0 text-fg2">
-          <IconChevron size={18} />
+          <IconChevron size={compact ? 14 : 18} />
         </motion.span>
       </button>
+      {error && <p id={`${id}-error`} role="alert" className="mt-1.5 text-sm text-[var(--lvc-red)]">{error}</p>}
 
       <AnimatePresence>
         {open && place && (
@@ -183,9 +190,9 @@ export function SearchSelect({ label, searchLabel, options, value, disabled = fa
             exit={{ opacity: 0, scale: reduce ? 1 : 0.98, y: 0, pointerEvents: 'none' }}
             transition={reduce ? { duration: 0.12 } : { type: 'spring', bounce: 0, duration: 0.28 }}
             style={{ position: 'fixed', margin: 0, ...place.style, transformOrigin: place.origin }}
-            className="z-50 flex flex-col overflow-hidden rounded-[20px] border border-hair bg-surface p-2 text-fg shadow-[0_18px_48px_-12px_rgb(4_16_24/0.5)] outline-none"
+            className={`z-50 flex flex-col overflow-hidden rounded-[20px] border border-hair bg-surface text-fg shadow-[0_18px_48px_-12px_rgb(4_16_24/0.5)] outline-none ${compact ? 'p-1' : 'p-2'}`}
           >
-            <div className="relative shrink-0">
+            {searchLabel && <div className="relative shrink-0">
               <IconSearch size={19} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg2" />
               <input
                 ref={input}
@@ -202,14 +209,18 @@ export function SearchSelect({ label, searchLabel, options, value, disabled = fa
                 value={text}
                 placeholder={searchLabel}
                 onChange={(e) => {
+                  e.stopPropagation();
                   setText(e.target.value);
                   list.current?.scrollTo({ top: 0 });
                 }}
                 style={{ outline: 'none' }} // has its own focus ring
                 className="h-12 w-full rounded-[14px] border border-fg2/60 bg-surface pl-11 pr-3 text-[16px] text-fg outline-none placeholder:text-fg2 focus:border-accent focus:ring-[3px] focus:ring-accent/25"
               />
-            </div>
-            <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} className="mt-2 max-h-[300px] min-h-0 space-y-1 overflow-y-auto overscroll-contain">
+            </div>}
+            <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label}
+              tabIndex={searchLabel ? undefined : -1}
+              aria-activedescendant={!searchLabel && shown[active] ? `${id}-${shown[active].value}` : undefined}
+              className={`max-h-[300px] min-h-0 space-y-1 overflow-y-auto overscroll-contain outline-none ${searchLabel ? 'mt-2' : ''}`}>
               {shown.map((o, i) => {
                 const on = o.value === value;
                 return (
@@ -220,12 +231,12 @@ export function SearchSelect({ label, searchLabel, options, value, disabled = fa
                     aria-selected={on}
                     onClick={() => choose(o)}
                     onPointerMove={() => i !== active && setActive(i)}
-                    className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border px-3.5 py-2 text-[16px] leading-normal ${
+                    className={`flex cursor-pointer items-center rounded-[14px] border py-2 leading-normal ${compact ? 'min-h-10 gap-1 px-2 text-sm' : 'min-h-12 gap-3 px-3.5 text-[16px]'} ${
                       on ? 'border-fg2/35 bg-accent/12 font-semibold' : i === active ? 'border-transparent bg-well' : 'border-transparent'
                     } ${on && i === active ? 'bg-accent/20' : ''}`}
                   >
-                    <span className="min-w-0 flex-1">{t.pick(o)}{o.mark && ` ${o.mark}`}</span>
-                    {on && <IconCheck size={20} className="shrink-0 text-accent" />}
+                    <span className={`min-w-0 flex-1 ${compact ? 'break-words' : ''}`}>{t.pick(o)}{o.mark && ` ${o.mark}`}</span>
+                    {on && <IconCheck size={compact ? 14 : 20} className="shrink-0 text-accent" />}
                   </li>
                 );
               })}
