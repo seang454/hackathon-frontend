@@ -1,14 +1,13 @@
 'use client';
-import { useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { IconUser } from '@/components/ui/Icons';
 import { LanguageToggle } from '../LanguageToggle';
 
-/** Top bar: brand, search slot, language switch and a Sign in placeholder (authentication comes later). */
+/** Top bar: brand, search slot, language switch and sign in. */
 export function Navbar({ search, status }: { search: ReactNode; status?: ReactNode }) {
   const { t } = useLanguage();
-  const [hint, setHint] = useState(false);
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-900 text-white">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6">
@@ -31,33 +30,10 @@ export function Navbar({ search, status }: { search: ReactNode; status?: ReactNo
           <div className="hidden md:block">
             <LanguageToggle onDark />
           </div>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setHint((v) => !v)}
-              onBlur={() => setHint(false)}
-              aria-label={t.L('Sign in', 'ចូលគណនី')}
-              aria-describedby={hint ? 'signin-hint' : undefined}
-              className="flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1.5 text-sm font-semibold hover:bg-white/10"
-            >
-              <IconUser size={16} />
-              <span className="hidden sm:inline">{t.L('Sign in', 'ចូលគណនី')}</span>
-            </button>
-            <AnimatePresence>
-              {hint && (
-                <motion.p
-                  id="signin-hint"
-                  role="status"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  className="absolute right-0 top-11 w-60 rounded-xl bg-white p-3 text-sm text-ink shadow-[var(--shadow-pop)]"
-                >
-                  {t.L('Sign in is coming soon. Accounts are not part of this prototype yet.', 'ការចូលគណនីនឹងមានឆាប់ៗនេះ។ គំរូនេះមិនទាន់មានគណនីទេ។')}
-                </motion.p>
-              )}
-            </AnimatePresence>
-          </div>
+          <Link href="/sign-in" aria-label={t.L('Sign in', 'ចូលគណនី')} className="flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1.5 text-sm font-semibold hover:bg-white/10">
+            <IconUser size={16} />
+            <span className="hidden sm:inline">{t.L('Sign in', 'ចូលគណនី')}</span>
+          </Link>
         </div>
       </div>
     </header>

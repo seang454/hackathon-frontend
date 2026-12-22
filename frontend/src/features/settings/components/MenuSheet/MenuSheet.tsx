@@ -1,5 +1,6 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useDisplay } from '@/providers/DisplayProvider';
 import { Sheet } from '@/components/ui/Sheet';
@@ -10,7 +11,6 @@ import { IconChevronRight } from '@/components/ui/Icons';
 export function MenuSheet({ open, onClose, onDrills }: { open: boolean; onClose: () => void; onDrills: () => void }) {
   const { t } = useLanguage();
   const { theme, setTheme, skyMotion, setSkyMotion } = useDisplay();
-  const [signIn, setSignIn] = useState(false);
   return (
     <Sheet open={open} onClose={onClose} title={t.L('Display and more', 'ការបង្ហាញ និងផ្សេងៗ')}>
       <div className="space-y-3">
@@ -40,12 +40,10 @@ export function MenuSheet({ open, onClose, onDrills }: { open: boolean; onClose:
         <div className="overflow-hidden rounded-2xl bg-surface">
           <Row onClick={onDrills}>{t.L('Storm and heat drills', 'សមយុទ្ធព្យុះ និងកម្ដៅ')}</Row>
           <div className="border-t border-hair lg:hidden">
-            <Row onClick={() => setSignIn(true)}>{t.L('Sign in', 'ចូលគណនី')}</Row>
-            {signIn && (
-              <p role="status" className="px-4 pb-4 text-[14px] text-fg2">
-                {t.L('Sign in is coming later. Accounts are not part of this prototype yet.', 'ការចូលគណនីនឹងមាននៅពេលក្រោយ។ គំរូនេះមិនទាន់មានគណនីទេ។')}
-              </p>
-            )}
+            <Link href="/sign-in" onClick={onClose} className="flex min-h-13 items-center justify-between gap-3 px-4 text-[15px] font-medium hover:bg-well">
+              {t.L('Sign in', 'ចូលគណនី')}
+              <IconChevronRight size={18} className="text-fg2" />
+            </Link>
           </div>
         </div>
       </div>

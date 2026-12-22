@@ -24,6 +24,7 @@ export const IconChevron = icon(<path d="M6 9l6 6 6-6" />);
 export const IconClose = icon(<path d="M6 6l12 12M18 6L6 18" />);
 export const IconCopy = icon(<><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V5a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h3" /></>);
 export const IconDrop = icon(<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z" />);
+export const IconSprout = icon(<><path d="M12 21v-8M12 15C6 15 3 11 3 6c5 0 9 3 9 9ZM12 13c0-6 4-9 9-9 0 5-3 9-9 9Z" /></>);
 export const IconWind = icon(<><path d="M3 8h11a3 3 0 10-3-3" /><path d="M3 12h16a3 3 0 11-3 3" /><path d="M3 16h7" /></>);
 export const IconThermo = icon(<><path d="M10 14V5a2 2 0 114 0v9a4 4 0 11-4 0z" /><path d="M12 9v7" /></>);
 export const IconSun = icon(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>);

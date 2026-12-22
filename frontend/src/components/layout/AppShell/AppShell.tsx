@@ -44,7 +44,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const shell = useMemo(() => ({ openSheet: setSheet }), []);
   const { t, lang, setLang } = useLanguage();
   const { scenario, setScenario } = useAppState();
-  const [signIn, setSignIn] = useState(false);
   const [sheetsReady, setSheetsReady] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setSheetsReady(true), 2500);
@@ -84,15 +83,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => setSheet('menu')} aria-label={t.L('Display and more', 'ការបង្ហាញ និងផ្សេងៗ')} className="v2-press grid size-11 place-items-center rounded-2xl hover:bg-fg/8">
             <IconSliders size={20} />
           </button>
-          <button type="button" onClick={() => setSignIn((v) => !v)} aria-expanded={signIn} className="v2-press hidden h-11 items-center gap-2 rounded-2xl px-3 text-[14px] font-semibold hover:bg-fg/8 lg:flex">
+          <Link href="/sign-in" className="v2-press hidden h-11 items-center gap-2 rounded-2xl px-3 text-[14px] font-semibold hover:bg-fg/8 lg:flex">
             <IconUser size={18} /> {t.L('Sign in', 'ចូលគណនី')}
-          </button>
+          </Link>
         </div>
-        {signIn && (
-          <p role="status" className="absolute right-0 top-16 hidden w-72 rounded-2xl bg-surface p-4 text-[14px] leading-relaxed shadow-[var(--c-shadow)] lg:block">
-            {t.L('Sign in is coming later. Accounts are not part of this prototype yet.', 'ការចូលគណនីនឹងមាននៅពេលក្រោយ។ គំរូនេះមិនទាន់មានគណនីទេ។')}
-          </p>
-        )}
         {drill && (
           <div role="status" className="mt-2 flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-[#a3142a] pl-4 pr-1 text-white">
             <p className="py-1.5 text-[14px] font-semibold leading-snug">{t.L('DRILL, NOT REAL. No alert is sent.', 'សមយុទ្ធ មិនមែនពិត។ មិនមានការផ្ញើការព្រមានទេ។')}</p>
@@ -130,7 +124,7 @@ function NavItems({ side = false, warm }: { side?: boolean; warm: boolean }) {
   const path = usePathname();
   return (
     <ul className={side ? 'space-y-1' : 'flex'}>
-      {APP_NAV.map(({ href, label, icon: Icon }) => {
+      {APP_NAV.map(({ href, label, mobileLabel, icon: Icon }) => {
         const on = href === path;
         return (
           <li key={href} className="min-w-0 flex-1">
@@ -138,12 +132,15 @@ function NavItems({ side = false, warm }: { side?: boolean; warm: boolean }) {
               href={href}
               prefetch={warm ? undefined : false}
               aria-current={on ? 'page' : undefined}
+              aria-label={!side && mobileLabel ? t.pick(label) : undefined}
               className={`v2-press flex items-center rounded-[18px] font-medium ${side ? 'min-h-12 gap-3 px-3 text-[15px]' : 'min-h-[54px] flex-col justify-center text-[13px] leading-normal'} ${
                 on ? 'bg-surface text-accent shadow-[0_1px_3px_rgb(8_28_38/0.18)]' : 'text-fg hover:bg-fg/8'
               }`}
             >
               <Icon size={side ? 20 : 21} />
-              <span className="whitespace-nowrap">{t.pick(label)}</span>
+              <span className={side ? 'whitespace-nowrap' : 'w-full truncate px-0.5 text-center'}>
+                {t.pick(!side && mobileLabel ? mobileLabel : label)}
+              </span>
             </Link>
           </li>
         );
