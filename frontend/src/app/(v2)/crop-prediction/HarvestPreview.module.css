@@ -1,0 +1,44 @@
+.field {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 135px;
+  aspect-ratio: 3 / 1;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--c-well), color-mix(in srgb, var(--c-well) 76%, #85b9a5));
+}
+
+.field[data-empty] .stalk { opacity: 0.33; }
+
+.water {
+  position: absolute;
+  inset: 70% 0 0;
+  background:
+    repeating-linear-gradient(177deg, transparent 0 16px, rgb(255 255 255 / 0.2) 17px 18px),
+    color-mix(in srgb, var(--c-well) 44%, #77abae);
+  clip-path: polygon(0 16%, 16% 23%, 35% 10%, 55% 28%, 78% 17%, 100% 0, 100% 100%, 0 100%);
+}
+
+.stalk {
+  position: absolute;
+  bottom: 22%;
+  width: clamp(4px, 1.2%, 11px);
+  border-left: 1px solid currentColor;
+  border-radius: 50% 0 0 0;
+  transform: rotate(var(--lean)) skewX(-8deg);
+  transform-origin: bottom left;
+}
+
+.stalk::before,
+.stalk::after {
+  position: absolute;
+  content: '';
+  width: 65%;
+  height: 68%;
+  border: 1px solid currentColor;
+  border-radius: 90% 0;
+  background: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.stalk::before { inset: 18% auto auto -65%; transform: skewY(25deg); }
+.stalk::after { inset: -8% auto auto 0; transform: skewY(-25deg); }
