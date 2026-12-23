@@ -11,9 +11,14 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
   const { today, condition, reading, drill, forecastLoading, forecast } = home;
 
+  const hasLiveTemp = !drill && typeof reading?.tempC === 'number' && Number.isFinite(reading.tempC);
+  const displayTemp = hasLiveTemp ? reading.tempC : today?.maxTempC;
+
   const badgeText = drill
     ? t.L('Drill numbers', 'លេខសមយុទ្ធ')
-    : t.L('Live · Open-Meteo', 'ផ្ទាល់ · Open-Meteo');
+    : hasLiveTemp
+      ? t.L('Live · DataEF', 'ផ្ទាល់ · DataEF')
+      : t.L('Live · Open-Meteo', 'ផ្ទាល់ · Open-Meteo');
 
   const windVal =
     typeof reading?.windKmh === 'number' && Number.isFinite(reading.windKmh)
@@ -32,10 +37,14 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
       ? `${t.num(today.rainChance)}%`
       : '–';
 
-  const feelsLike =
-    typeof reading?.feelsLikeC === 'number' && Number.isFinite(reading.feelsLikeC)
-      ? `${t.L("Today's high", 'ក្ដៅបំផុតថ្ងៃនេះ')} · ${t.L(`Feels like ${t.num(reading.feelsLikeC)}°`, `អារម្មណ៍ដូច ${t.num(reading.feelsLikeC)}°`)}`
-      : t.L("Today's high", 'ក្ដៅបំផុតថ្ងៃនេះ');
+  const subParts: string[] = [];
+  if (typeof reading?.feelsLikeC === 'number' && Number.isFinite(reading.feelsLikeC)) {
+    subParts.push(t.L(`Feels like ${t.num(reading.feelsLikeC)}°`, `អារម្មណ៍ដូច ${t.num(reading.feelsLikeC)}°`));
+  }
+  if (typeof today?.maxTempC === 'number' && Number.isFinite(today.maxTempC)) {
+    subParts.push(t.L(`High ${t.num(today.maxTempC)}°`, `ក្ដៅបំផុត ${t.num(today.maxTempC)}°`));
+  }
+  const feelsLike = subParts.length ? subParts.join(' · ') : t.L("Today's weather", 'អាកាសធាតុថ្ងៃនេះ');
 
   return (
     <section
@@ -57,7 +66,7 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
         <>
           <div className="mt-2 flex items-center justify-between gap-4">
             <p className="text-[72px] font-light leading-none tracking-[-0.03em] tabular-nums sm:text-[84px]">
-              {t.num(today.maxTempC)}°
+              {typeof displayTemp === 'number' ? `${t.num(displayTemp)}°` : '–'}
             </p>
             <V3WeatherArt icon={condition.icon} />
           </div>

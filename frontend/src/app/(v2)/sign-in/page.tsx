@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/providers/LanguageProvider';
@@ -18,6 +19,7 @@ type ProfileMe = { userId: number; fullName: string; email?: string | null; phon
 type BillingSub = { effectivePlan?: { code: string; nameEn: string; nameKh: string; aiDailyLimit: number } };
 
 export default function AccountPage() {
+  const router = useRouter();
   const { lang, setLang, t } = useLanguage();
   const { session, setSession, communeCode, setCommuneCode } = useAppState();
   const place = useCommune(communeCode);
@@ -417,7 +419,7 @@ export default function AccountPage() {
               </div>
               <button
                 type="button"
-                disabled={busy || !place.fresh}
+                disabled={busy || !place.fresh || Boolean(favorites.data?.some((f) => f.locationCode === communeCode))}
                 onClick={() =>
                   run(async () => {
                     await request('/auth/favorites', {
@@ -429,37 +431,55 @@ export default function AccountPage() {
                 }
                 className="v2-press min-h-11 w-full rounded-xl bg-accent px-4 text-[15px] font-semibold text-on-accent disabled:opacity-50"
               >
-                {t.L(
-                  `Save ${place.fresh && place.data ? place.data.data.en : communeCode}`,
-                  `រក្សាទុក ${place.fresh && place.data ? place.data.data.kh : communeCode}`,
-                )}
+                {favorites.data?.some((f) => f.locationCode === communeCode)
+                  ? t.L(
+                      `${place.fresh && place.data ? place.data.data.en : communeCode} already saved ✓`,
+                      `បានរក្សាទុក ${place.fresh && place.data ? place.data.data.kh : communeCode} រួចហើយ ✓`,
+                    )
+                  : t.L(
+                      `Save ${place.fresh && place.data ? place.data.data.en : communeCode}`,
+                      `រក្សាទុក ${place.fresh && place.data ? place.data.data.kh : communeCode}`,
+                    )}
               </button>
               <div className="space-y-2">
                 {favorites.fresh && favorites.data?.length ? (
-                  favorites.data.map((f) => (
-                    <div key={f.id} className="flex items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setCommuneCode(f.locationCode)}
-                        className="truncate text-left text-[15px] font-medium text-fg hover:text-accent"
-                      >
-                        {f.label}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          run(async () => {
-                            await request('/auth/favorites/' + f.id, undefined, true);
-                            favorites.retry();
-                          })
-                        }
-                        className="text-[13px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
-                      >
-                        {t.L('Remove', 'ដកចេញ')}
-                      </button>
-                    </div>
-                  ))
+                  favorites.data.map((f) => {
+                    const isCurrent = f.locationCode === communeCode;
+                    return (
+                      <div key={f.id} className="flex items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCommuneCode(f.locationCode);
+                            router.push('/');
+                          }}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left text-[15px] font-medium text-fg transition-colors hover:text-accent"
+                          title={t.L('Open weather for this commune', 'មើលអាកាសធាតុសម្រាប់ឃុំនេះ')}
+                        >
+                          <span className="truncate">{f.label}</span>
+                          {isCurrent && (
+                            <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
+                              {t.L('Active', 'កំពុងប្រើ')}
+                            </span>
+                          )}
+                          <span className="shrink-0 text-[12px] text-fg2">↗</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            run(async () => {
+                              await request('/auth/favorites/' + f.id, undefined, true);
+                              favorites.retry();
+                            })
+                          }
+                          className="shrink-0 cursor-pointer text-[13px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
+                        >
+                          {t.L('Remove', 'ដកចេញ')}
+                        </button>
+                      </div>
+                    );
+                  })
                 ) : (
                   <p className="text-[14px] text-fg2">
                     {t.L('No saved communes yet.', 'មិនទាន់មានឃុំដែលបានរក្សាទុកទេ។')}
