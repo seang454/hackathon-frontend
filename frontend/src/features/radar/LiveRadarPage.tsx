@@ -299,8 +299,8 @@ export function LiveRadarPage() {
   const centerLon = commune?.lon ?? 104.991;
   const windyUrl =
     `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km/h` +
-    `&zoom=6&overlay=${encodeURIComponent(activeLayerDef.windyOverlay)}&product=${encodeURIComponent(model)}` +
-    `&level=surface&lat=${centerLat.toFixed(3)}&lon=${centerLon.toFixed(3)}&detailLat=${centerLat.toFixed(3)}&detailLon=${centerLon.toFixed(3)}&marker=true`;
+    `&zoom=7&overlay=${encodeURIComponent(activeLayerDef.windyOverlay)}&product=${encodeURIComponent(model)}` +
+    `&level=surface&lat=12.565&lon=104.991&detailLat=${centerLat.toFixed(3)}&detailLon=${centerLon.toFixed(3)}&marker=true`;
 
   const frameTimeLabel = activeFrame
     ? new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-GB', {

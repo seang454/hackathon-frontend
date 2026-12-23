@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { getJson } from '@/lib/api/client';
 import type { Reading } from '@/types/api';
 
 export type RadarLayerId =
@@ -232,10 +233,44 @@ export default function CambodiaRadarCanvas({
     markerGroupRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    map.fitBounds(
+      [
+        [10.15, 102.25],
+        [14.75, 107.68],
+      ],
+      { padding: [24, 24] },
+    );
+
+    // Highlight Cambodia & all 25 provincial borders from live GeoJSON
+    let cancelled = false;
+    getJson<{ features?: unknown[]; data?: { features?: unknown[] } }>('/map/boundaries/province')
+      .then((res) => {
+        if (cancelled || !mapRef.current) return;
+        const features = res.features ?? res.data?.features ?? [];
+        if (!features.length) return;
+        L.geoJSON(
+          { type: 'FeatureCollection', features } as unknown as GeoJSON.GeoJsonObject,
+          {
+            interactive: false,
+            style: {
+              color: '#38bdf8',
+              weight: 1.6,
+              opacity: 0.9,
+              fillColor: '#38bdf8',
+              fillOpacity: 0.08,
+            },
+          },
+        ).addTo(mapRef.current);
+      })
+      .catch(() => {
+        /* GeoJSON highlight is optional */
+      });
+
     const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
     ro.observe(el);
 
     return () => {
+      cancelled = true;
       ro.disconnect();
       map.remove();
       mapRef.current = null;
