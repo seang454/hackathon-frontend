@@ -8,7 +8,14 @@ import { useResource } from '@/hooks/useResource';
 import { useCommunesOf, useDistricts, useVillagesOf, type VillageItem } from '@/hooks/useWeatherData';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
-import type { CommunePin, ProvinceStation, RadarLayerId, RainViewerFrame, VillagePin, WindAnimSpeed } from './CambodiaRadarCanvas';
+import { formatLayerMetric, type RadarLayerId } from './radarMetrics';
+import type {
+  CommunePin,
+  ProvinceStation,
+  RainViewerFrame,
+  VillagePin,
+  WindAnimSpeed,
+} from './CambodiaRadarCanvas';
 
 const CambodiaRadarCanvas = dynamic(() => import('./CambodiaRadarCanvas'), { ssr: false });
 
@@ -20,6 +27,8 @@ interface LayerDef {
   windyOverlay: string;
   en: string;
   kh: string;
+  descEn: string;
+  descKh: string;
   unit: string;
   scale: Array<{ label: string; color: string }>;
   icon: string;
@@ -31,6 +40,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'temp',
     en: 'Temperature',
     kh: 'សីតុណ្ហភាព',
+    descEn: 'Live surface air temperature at 2 m above ground.',
+    descKh: 'សីតុណ្ហភាពខ្យល់ផ្ទាល់នៅកម្ពស់ ២ ម៉ែត្រពីដី។',
     unit: '°C',
     icon: '🌡️',
     scale: [
@@ -46,6 +57,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'temp',
     en: 'Feels like',
     kh: 'អារម្មណ៍សីតុណ្ហភាព',
+    descEn: 'Heat index combining temperature, humidity, and wind.',
+    descKh: 'សីតុណ្ហភាពដែលរាងកាយមានអារម្មណ៍ផ្អែកលើសំណើម និងខ្យល់។',
     unit: '°C',
     icon: '☀️',
     scale: [
@@ -61,6 +74,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'rain',
     en: 'Precipitation',
     kh: 'ទឹកភ្លៀង',
+    descEn: 'Rainfall intensity and accumulation across provinces.',
+    descKh: 'កម្រិត និងបរិមាណទឹកភ្លៀងធ្លាក់តាមខេត្តនីមួយៗ។',
     unit: 'mm',
     icon: '🌧️',
     scale: [
@@ -76,6 +91,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'radar',
     en: 'Radar',
     kh: 'រ៉ាដាភ្លៀង',
+    descEn: 'Live Doppler precipitation radar echo and moving rain bands.',
+    descKh: 'រ៉ាដាភ្លៀងផ្ទាល់ បង្ហាញទិសដៅ និងកម្រិតភ្លៀងកំពុងផ្លាស់ទី។',
     unit: 'dBZ',
     icon: '📡',
     scale: [
@@ -91,6 +108,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'satellite',
     en: 'Satellite',
     kh: 'ផ្កាយរណប',
+    descEn: 'Infrared satellite imagery tracking storm tops and cloud cover.',
+    descKh: 'រូបភាពផ្កាយរណបតាមដានពពក និងព្យុះពីលើអាកាស។',
     unit: 'IR',
     icon: '🛰️',
     scale: [
@@ -104,6 +123,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'clouds',
     en: 'Clouds',
     kh: 'ពពក',
+    descEn: 'Total sky cloud coverage percentage.',
+    descKh: 'ភាគរយនៃពពកគ្របដណ្តប់លើផ្ទៃមេឃ។',
     unit: '%',
     icon: '☁️',
     scale: [
@@ -117,6 +138,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'wind',
     en: 'Wind speed',
     kh: 'ល្បឿនខ្យល់',
+    descEn: 'Sustained surface wind speed and animated flow direction.',
+    descKh: 'ល្បឿន និងទិសដៅខ្យល់បក់ផ្ទាល់លើផ្ទៃដី។',
     unit: 'km/h',
     icon: '💨',
     scale: [
@@ -132,6 +155,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'gust',
     en: 'Wind gusts',
     kh: 'ខ្យល់កន្ត្រាក់',
+    descEn: 'Peak short-duration wind gusts useful for spraying & boating.',
+    descKh: 'ល្បឿនខ្យល់កន្ត្រាក់ខ្លាំងបំផុត សម្រាប់ការបាញ់ថ្នាំ និងនេសាទ។',
     unit: 'km/h',
     icon: '🌬️',
     scale: [
@@ -147,6 +172,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'pressure',
     en: 'Air pressure',
     kh: 'សម្ពាធខ្យល់',
+    descEn: 'Sea-level atmospheric pressure indicating high/low weather systems.',
+    descKh: 'សម្ពាធបរិយាកាសបង្ហាញពីប្រព័ន្ធសម្ពាធខ្ពស់ ឬទាប។',
     unit: 'hPa',
     icon: '🧭',
     scale: [
@@ -160,6 +187,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'thunder',
     en: 'Thunderstorms',
     kh: 'ផ្គររន្ទះ',
+    descEn: 'Convective storm activity and lightning risk.',
+    descKh: 'សកម្មភាពព្យុះផ្គររន្ទះ និងហានិភ័យរន្ទះបាញ់។',
     unit: 'mm',
     icon: '⛈️',
     scale: [
@@ -173,6 +202,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'rh',
     en: 'Humidity',
     kh: 'សំណើម',
+    descEn: 'Relative air humidity affecting comfort and crop fungus risk.',
+    descKh: 'សំណើមបរិយាកាសដែលប៉ះពាល់ដល់សុខភាព និងជំងឺដំណាំ។',
     unit: '%',
     icon: '💧',
     scale: [
@@ -187,6 +218,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'waves',
     en: 'Sea / Waves',
     kh: 'រលកសមុទ្រ',
+    descEn: 'Coastal wave height and marine wind for Gulf of Thailand.',
+    descKh: 'កម្ពស់រលកសមុទ្រ និងខ្យល់តាមតំបន់ឆ្នេរកម្ពុជា។',
     unit: 'm',
     icon: '🌊',
     scale: [
@@ -201,6 +234,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'pm2p5',
     en: 'Air quality',
     kh: 'គុណភាពខ្យល់',
+    descEn: 'Fine particulate matter (PM2.5) concentration in the air.',
+    descKh: 'កំហាប់ធូលីល្អិត PM2.5 ក្នុងបរិយាកាស។',
     unit: 'µg/m³',
     icon: '🫧',
     scale: [
@@ -233,6 +268,7 @@ export function LiveRadarPage() {
 
   const [mode, setMode] = useState<RadarMode>('global');
   const [layer, setLayer] = useState<RadarLayerId>('wind');
+  const [hoveredLayer, setHoveredLayer] = useState<RadarLayerId | null>(null);
   const [model, setModel] = useState<ForecastModel>('ecmwf');
   const [windSpeed, setWindSpeed] = useState<WindAnimSpeed>('normal');
 
@@ -306,8 +342,20 @@ export function LiveRadarPage() {
   }, [provinceCoords.data, readings.data]);
 
   const activeLayerDef = RADAR_LAYERS.find((l) => l.id === layer) ?? RADAR_LAYERS[0];
+  const hoveredLayerDef = hoveredLayer ? RADAR_LAYERS.find((l) => l.id === hoveredLayer) ?? null : null;
 
   const selectedStation = stations.find((s) => s.code === inspectProvince) ?? null;
+  const fallbackStation = stations.find((s) => s.code === '12') ?? stations[0] ?? null;
+  const activeReading = selectedStation?.reading ?? fallbackStation?.reading;
+  const activeLocationLabel = inspectVillage
+    ? lang === 'kh' ? inspectVillage.nameKh : inspectVillage.nameEn
+    : inspectCommune
+      ? lang === 'kh' ? inspectCommune.kh : inspectCommune.en
+      : selectedStation
+        ? lang === 'kh' ? selectedStation.nameKh : selectedStation.nameEn
+        : fallbackStation
+          ? lang === 'kh' ? fallbackStation.nameKh : fallbackStation.nameEn
+          : t.L('Cambodia', 'កម្ពុជា');
   const districtList = districtsRes.data?.data ?? [];
   const selectedDistrictObj = districtList.find((d) => d.code === inspectDistrict) ?? null;
   const communePins = useMemo<CommunePin[]>(
@@ -507,33 +555,66 @@ export function LiveRadarPage() {
           {/* Ventusky-Style Left Floating Layer Pills */}
           <aside
             aria-label={t.L('Weather layers', 'ស្រទាប់អាកាសធាតុ')}
-            className="pointer-events-none absolute bottom-16 left-3 top-3 z-[450] flex max-w-[200px] flex-col gap-1 overflow-y-auto pr-1"
+            onMouseLeave={() => setHoveredLayer(null)}
+            className="pointer-events-none absolute bottom-16 left-3 top-3 z-[450] flex max-w-[205px] flex-col gap-1 overflow-y-auto pr-1"
           >
             {RADAR_LAYERS.map((item) => {
               const active = item.id === layer;
+              const live = formatLayerMetric(item.id, activeReading, lang);
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setLayer(item.id)}
-                  className={`pointer-events-auto flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold backdrop-blur-md transition ${
+                  onMouseEnter={() => setHoveredLayer(item.id)}
+                  onFocus={() => setHoveredLayer(item.id)}
+                  onBlur={() => setHoveredLayer((cur) => (cur === item.id ? null : cur))}
+                  className={`pointer-events-auto flex items-center justify-between gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold backdrop-blur-md transition ${
                     active
                       ? 'bg-[#0f172a]/90 text-white ring-1 ring-amber-400/70 shadow-lg'
-                      : 'bg-[#0f172a]/65 text-white/90 hover:bg-[#0f172a]/85'
+                      : 'bg-[#0f172a]/68 text-white/90 hover:bg-[#0f172a]/88'
                   }`}
                 >
-                  <span
-                    className={`grid size-6 shrink-0 place-items-center rounded-full text-[13px] ${
-                      active ? 'bg-amber-500 text-white' : 'bg-white/95 text-[#0f172a]'
-                    }`}
-                  >
-                    {item.icon}
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`grid size-6 shrink-0 place-items-center rounded-full text-[13px] ${
+                        active ? 'bg-amber-500 text-white' : 'bg-white/95 text-[#0f172a]'
+                      }`}
+                    >
+                      {item.icon}
+                    </span>
+                    <span className="truncate">{lang === 'kh' ? item.kh : item.en}</span>
                   </span>
-                  <span className="truncate">{lang === 'kh' ? item.kh : item.en}</span>
+                  {live.value !== '–' && (
+                    <span className="shrink-0 text-[11px] font-bold text-cyan-300/95 tabular-nums">
+                      {live.value.replace(/\s+[NSEW]{1,3}$/, '')}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </aside>
+
+          {/* Floating Layer Hover Info Card */}
+          {hoveredLayerDef && (
+            <div className="pointer-events-none absolute left-[220px] top-3 z-[455] hidden w-[250px] rounded-2xl border border-white/20 bg-[#0f172a]/88 p-3 text-white shadow-2xl backdrop-blur-xl sm:block">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-[13px] font-bold">
+                  <span>{hoveredLayerDef.icon}</span>
+                  <span>{lang === 'kh' ? hoveredLayerDef.kh : hoveredLayerDef.en}</span>
+                </span>
+                <span className="rounded-lg bg-amber-400/20 px-2 py-0.5 text-[12px] font-bold text-amber-300 tabular-nums">
+                  {formatLayerMetric(hoveredLayerDef.id, activeReading, lang).value}
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-white/80">
+                {lang === 'kh' ? hoveredLayerDef.descKh : hoveredLayerDef.descEn}
+              </p>
+              <p className="mt-1.5 text-[10.5px] font-medium text-cyan-300/90">
+                📍 {activeLocationLabel}
+              </p>
+            </div>
+          )}
 
           {/* Right-Side Province -> District -> Commune -> Village Drill-Down Inspector */}
           {inspectorOpen && (
@@ -703,6 +784,12 @@ export function LiveRadarPage() {
                           {lang === 'kh' ? inspectCommune.kh : inspectCommune.en}
                           {selectedDistrictObj ? ` · ${t.pick(selectedDistrictObj)}` : ''}
                         </p>
+                        {activeReading && (
+                          <p className="mt-1 text-[11.5px] font-semibold text-amber-200">
+                            {formatLayerMetric(layer, activeReading, lang).label}:{' '}
+                            {formatLayerMetric(layer, activeReading, lang).value}
+                          </p>
+                        )}
                         {activeVillagePin && (
                           <p className="mt-0.5 font-mono text-[11px] text-cyan-300/90">
                             {activeVillagePin.lat.toFixed(4)}°N, {activeVillagePin.lng.toFixed(4)}°E

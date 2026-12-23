@@ -5,21 +5,9 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getJson } from '@/lib/api/client';
 import type { Reading } from '@/types/api';
+import { formatLayerMetric, metricValue, type RadarLayerId } from './radarMetrics';
 
-export type RadarLayerId =
-  | 'temp'
-  | 'feels'
-  | 'rain'
-  | 'radar'
-  | 'satellite'
-  | 'clouds'
-  | 'wind'
-  | 'gust'
-  | 'pressure'
-  | 'thunder'
-  | 'humidity'
-  | 'waves'
-  | 'aqi';
+export type { RadarLayerId };
 
 export type WindAnimSpeed = 'normal' | 'fast' | 'off';
 
@@ -86,36 +74,6 @@ function windVector(windDir: string, windKmh: number): { vx: number; vy: number 
   };
 }
 
-function metricValue(layer: RadarLayerId, r?: Reading): number | null {
-  if (!r) return null;
-  switch (layer) {
-    case 'temp':
-      return r.tempC;
-    case 'feels':
-      return r.feelsLikeC;
-    case 'rain':
-    case 'radar':
-    case 'thunder':
-      return r.rainMm;
-    case 'clouds':
-    case 'satellite':
-      return r.cloud;
-    case 'wind':
-    case 'waves':
-      return r.windKmh;
-    case 'gust':
-      return r.gustKmh;
-    case 'humidity':
-      return r.humidity;
-    case 'aqi':
-      return r.pm25;
-    case 'pressure':
-      return 1012 - (r.rainMm > 2 ? 4 : 0) - (r.tempC > 33 ? 2 : 0);
-    default:
-      return r.tempC;
-  }
-}
-
 function formatBadge(layer: RadarLayerId, val: number | null): string {
   if (val === null || !Number.isFinite(val)) return '–';
   switch (layer) {
@@ -141,6 +99,19 @@ function formatBadge(layer: RadarLayerId, val: number | null): string {
     default:
       return `${Math.round(val)}`;
   }
+}
+
+function buildRichTooltip(title: string, r: Reading | undefined, layer: RadarLayerId, lang: 'en' | 'kh'): string {
+  if (!r) return `<strong>${title}</strong>`;
+  const active = formatLayerMetric(layer, r, lang);
+  const rainText = r.rainMm > 0 ? ` · 🌧 ${r.rainMm.toFixed(1)} mm` : '';
+  return (
+    `<div style="min-width:140px;line-height:1.35;">` +
+    `<div style="font-weight:700;font-size:12.5px;margin-bottom:2px;">${title}</div>` +
+    `<div style="font-weight:600;color:#0369a1;font-size:11.5px;">${active.label}: ${active.value}</div>` +
+    `<div style="font-size:11px;color:#475569;margin-top:2px;">${Math.round(r.tempC)}°C · ${Math.round(r.humidity)}% · ${Math.round(r.windKmh)} km/h ${r.windDir || ''}${rainText}</div>` +
+    `</div>`
+  );
 }
 
 function colorForValue(layer: RadarLayerId, val: number): [number, number, number] {
@@ -379,10 +350,10 @@ export default function CambodiaRadarCanvas({
 
       const marker = L.marker([st.lat, st.lng], { icon });
       if (st.reading) {
-        marker.bindTooltip(
-          `<strong>${name}</strong><br/>${Math.round(st.reading.tempC)}°C · ${st.reading.humidity}% · ${Math.round(st.reading.windKmh)} km/h ${st.reading.windDir}`,
-          { direction: 'top', offset: [0, -10] },
-        );
+        marker.bindTooltip(buildRichTooltip(name, st.reading, layer, lang), {
+          direction: 'top',
+          offset: [0, -10],
+        });
       }
       marker.on('click', () => {
         stateRef.current.onSelectProvince?.(st.code);
@@ -434,6 +405,8 @@ export default function CambodiaRadarCanvas({
     if (!group) return;
     group.clearLayers();
 
+    const activeReading = stations.find((s) => s.code === focusProvince)?.reading;
+
     for (const c of communePins ?? []) {
       if (!Number.isFinite(c.lat) || !Number.isFinite(c.lon)) continue;
       const isSelected = focusCommune?.code === c.code;
@@ -444,7 +417,7 @@ export default function CambodiaRadarCanvas({
         fillColor: isSelected ? '#f59e0b' : '#0ea5e9',
         fillOpacity: 0.92,
       });
-      m.bindTooltip(lang === 'kh' ? c.kh : c.en, {
+      m.bindTooltip(buildRichTooltip(lang === 'kh' ? c.kh : c.en, activeReading, layer, lang), {
         permanent: isSelected && !focusVillage,
         direction: 'top',
         offset: [0, -8],
@@ -461,14 +434,14 @@ export default function CambodiaRadarCanvas({
         fillColor: '#facc15',
         fillOpacity: 1,
       });
-      vm.bindTooltip(lang === 'kh' ? focusVillage.nameKh : focusVillage.nameEn, {
+      vm.bindTooltip(buildRichTooltip(lang === 'kh' ? focusVillage.nameKh : focusVillage.nameEn, activeReading, layer, lang), {
         permanent: true,
         direction: 'top',
         offset: [0, -10],
       });
       vm.addTo(group);
     }
-  }, [communePins, focusCommune, focusVillage, lang]);
+  }, [communePins, focusCommune, focusVillage, focusProvince, stations, layer, lang]);
 
   // 4. HTML5 Canvas animated wind particles + smooth interpolated heatmap overlay
   useEffect(() => {
