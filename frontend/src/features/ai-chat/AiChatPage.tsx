@@ -21,7 +21,7 @@ import { MarkdownText } from '@/components/ui/MarkdownText';
 import { env } from '@/config/env';
 import { useResource } from '@/hooks/useResource';
 import { getJson } from '@/lib/api/client';
-import { streamAiAsk, type AiStreamMeta } from '@/lib/api/aiStream';
+import { AiStreamError, streamAiAsk, type AiStreamMeta } from '@/lib/api/aiStream';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
@@ -42,6 +42,8 @@ interface ChatMessage {
   sources?: string[];
   streaming?: boolean;
   error?: boolean;
+  limitReached?: boolean;
+  errorDetail?: string;
 }
 
 interface ChatThread {
@@ -107,6 +109,129 @@ function saveLocalThreads(storageKey: string, threads: ChatThread[]) {
   }
 }
 
+function detectClarificationKind(text: string): 'crop' | 'location' | null {
+  if (!text) return null;
+  if (/(បញ្ជាក់.{0,20}ដំណាំ|ប្រភេទដំណាំ|ដំណាំអ្វី|ឈ្មោះដំណាំ|which crop|what crop|specify.{0,20}crop|crop type|kind of crop|confirm.{0,20}crop)/i.test(text)) {
+    return 'crop';
+  }
+  if (/(បញ្ជាក់.{0,20}(ខេត្ត|ទីតាំង)|ខេត្តណា|ទីតាំងណា|which province|what province|specify.{0,20}(location|province)|your location)/i.test(text)) {
+    return 'location';
+  }
+  return null;
+}
+
+function QuickClarifyCard({
+  kind,
+  crops,
+  lang,
+  t,
+  disabled,
+  onSubmit,
+}: {
+  kind: 'crop' | 'location';
+  crops: CropOption[];
+  lang: 'en' | 'kh';
+  t: ReturnType<typeof useLanguage>['t'];
+  disabled: boolean;
+  onSubmit: (answerText: string, cropCode?: string) => void;
+}) {
+  const [pickedCode, setPickedCode] = useState<string>('');
+  const [pickedLabel, setPickedLabel] = useState<string>('');
+  const [customText, setCustomText] = useState('');
+
+  const quickLocations = [
+    { code: '02', en: 'Battambang', kh: 'បាត់ដំបង' },
+    { code: '07', en: 'Kampot', kh: 'កំពត' },
+    { code: '17', en: 'Siem Reap', kh: 'សៀមរាប' },
+    { code: '12', en: 'Phnom Penh', kh: 'ភ្នំពេញ' },
+    { code: '03', en: 'Kampong Cham', kh: 'កំពង់ចាម' },
+    { code: '21', en: 'Takeo', kh: 'តាកែវ' },
+  ];
+
+  const options =
+    kind === 'crop'
+      ? crops.map((c) => ({ code: c.code, label: lang === 'kh' ? c.nameKh : c.nameEn }))
+      : quickLocations.map((p) => ({ code: p.code, label: lang === 'kh' ? p.kh : p.en }));
+
+  const canSubmit = !disabled && (Boolean(pickedLabel) || Boolean(customText.trim()));
+
+  function handleConfirm(e: FormEvent) {
+    e.preventDefault();
+    if (!canSubmit) return;
+    const chosen = customText.trim() || pickedLabel;
+    const reply =
+      kind === 'crop'
+        ? t.L(`My crop is ${chosen}. Please give me the full advice.`, `ដំណាំរបស់ខ្ញុំគឺ ${chosen}។ សូមផ្ដល់ដំបូន្មានលម្អិត។`)
+        : t.L(`My location is ${chosen}. Please give me the full advice.`, `ទីតាំងរបស់ខ្ញុំគឺ ${chosen}។ សូមផ្ដល់ដំបូន្មានលម្អិត។`);
+    onSubmit(reply, kind === 'crop' && !customText.trim() ? pickedCode : undefined);
+  }
+
+  return (
+    <form
+      onSubmit={handleConfirm}
+      className="mt-3.5 rounded-2xl border border-accent/25 bg-well/80 p-3.5 shadow-xs"
+    >
+      <p className="mb-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-fg">
+        <IconSparkles size={14} className="text-accent" />
+        {kind === 'crop'
+          ? t.L('Choose your crop or type another below', 'ជ្រើសរើសប្រភេទដំណាំ ឬវាយបញ្ចូលខាងក្រោម')
+          : t.L('Choose your province or type a location', 'ជ្រើសរើសខេត្ត ឬវាយបញ្ចូលទីតាំង')}
+      </p>
+
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((opt) => {
+          const active = pickedCode === opt.code && !customText.trim();
+          return (
+            <button
+              key={opt.code}
+              type="button"
+              onClick={() => {
+                setPickedCode(opt.code);
+                setPickedLabel(opt.label);
+                setCustomText('');
+              }}
+              className={`v2-press min-h-9 rounded-full px-3.5 text-[13px] font-medium transition-colors ${
+                active
+                  ? 'bg-accent text-on-accent shadow-xs'
+                  : 'border border-hair bg-surface/90 text-fg hover:border-accent hover:text-accent'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-2.5 flex gap-2">
+        <input
+          value={customText}
+          onChange={(e) => {
+            setCustomText(e.target.value);
+            if (e.target.value.trim()) {
+              setPickedCode('');
+              setPickedLabel('');
+            }
+          }}
+          placeholder={
+            kind === 'crop'
+              ? t.L('Or type another crop (e.g. Durian, Mango, Cashew)…', 'ឬវាយឈ្មោះដំណាំផ្សេងទៀត (ឧ. ធុរេន ស្វាយ ស្វាយចន្ទី)…')
+              : t.L('Or type your province / district…', 'ឬវាយឈ្មោះខេត្ត ឬស្រុករបស់អ្នក…')
+          }
+          className="min-h-10 min-w-0 flex-1 rounded-xl border border-hair bg-surface px-3 text-[13.5px] text-fg placeholder:text-fg2 focus:border-accent focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={!canSubmit}
+          className="v2-press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 text-[13.5px] font-semibold text-on-accent transition-opacity disabled:opacity-40"
+        >
+          {t.L('Submit', 'បញ្ជូន')}
+          <IconArrowUp size={15} />
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function AiChatPage() {
   const { t, lang } = useLanguage();
   const { session } = useAppState();
@@ -130,6 +255,25 @@ export function AiChatPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [planInfo, setPlanInfo] = useState<{ code: string; nameEn: string; nameKh: string; aiDailyLimit: number } | null>(null);
+
+  useEffect(() => {
+    if (!session?.token) {
+      setPlanInfo(null);
+      return;
+    }
+    fetch(`${env.apiUrl}/billing/subscription`, {
+      headers: { Authorization: `Bearer ${session.token}`, Accept: 'application/json' },
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { effectivePlan?: { code: string; nameEn: string; nameKh: string; aiDailyLimit: number } } | null) => {
+        if (data?.effectivePlan) setPlanInfo(data.effectivePlan);
+      })
+      .catch(() => {
+        /* ignore */
+      });
+  }, [session?.token]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -313,7 +457,7 @@ export function AiChatPage() {
     });
   }
 
-  async function sendQuestion(questionText: string) {
+  async function sendQuestion(questionText: string, overrideCrop?: string) {
     const trimmed = questionText.trim();
     if ((!trimmed && !imageFile) || busy) return;
 
@@ -337,7 +481,7 @@ export function AiChatPage() {
 
     let targetThreadId = activeThreadId;
     const effectiveCode = activeThread?.locationCode || communeCode;
-    const effectiveCrop = selectedCrop || activeThread?.cropCode || undefined;
+    const effectiveCrop = overrideCrop || selectedCrop || activeThread?.cropCode || undefined;
 
     const newMessages: ChatMessage[] = [
       { id: userMsgId, role: 'user', text: displayQuestion, imagePreview: attachedPreview },
@@ -430,10 +574,22 @@ export function AiChatPage() {
           );
         },
       });
-    } catch {
+    } catch (err) {
       if (!controller.signal.aborted) {
+        const isLimit = err instanceof AiStreamError && err.status === 429;
+        const detail = err instanceof Error ? err.message : undefined;
         updateThreadMessages(threadId, (msgs) =>
-          msgs.map((m) => (m.id === aiMsgId ? { ...m, streaming: false, error: !m.text } : m)),
+          msgs.map((m) =>
+            m.id === aiMsgId
+              ? {
+                  ...m,
+                  streaming: false,
+                  error: !m.text,
+                  limitReached: isLimit,
+                  errorDetail: detail,
+                }
+              : m,
+          ),
         );
       }
     } finally {
@@ -491,7 +647,7 @@ export function AiChatPage() {
       </label>
 
       {/* History List */}
-      <div className="mt-3 flex-1 overflow-y-auto pr-0.5">
+      <div className="no-scrollbar mt-3 flex-1 overflow-y-auto">
         <p className="mb-1.5 px-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg2">
           {t.L('Recent chats', 'ប្រវត្តិសន្ទនា')}
         </p>
@@ -544,8 +700,25 @@ export function AiChatPage() {
         )}
       </div>
 
-      {/* Bottom Account Sync Footer */}
-      <div className="mt-3 border-t border-hair pt-3">
+      {/* Bottom Plan + Account Sync Footer */}
+      <div className="mt-3 space-y-2 border-t border-hair pt-3">
+        <Link
+          href="/billing"
+          className="v2-press flex items-center justify-between gap-2 rounded-xl border border-accent/25 bg-accent/10 px-3 py-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/15"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <IconSparkles size={15} className="shrink-0" />
+            <span className="truncate">
+              {planInfo
+                ? `${lang === 'kh' ? planInfo.nameKh : planInfo.nameEn} · ${t.digits(planInfo.aiDailyLimit)}/${t.L('day', 'ថ្ងៃ')}`
+                : t.L('Upgrade Plan · KHQR', 'ដំឡើងគម្រោង · KHQR')}
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent">
+            {t.L('Upgrade', 'ដំឡើង')}
+          </span>
+        </Link>
+
         {session ? (
           <Link
             href="/sign-in"
@@ -573,10 +746,10 @@ export function AiChatPage() {
   );
 
   return (
-    <div className="flex min-h-[calc(100svh-40px)] gap-4">
+    <div className="flex h-[calc(100svh-24px)] gap-3 overflow-hidden">
       {/* Desktop Collapsible History Sidebar */}
       {historyOpen && (
-        <aside className="glass-card hidden w-[272px] shrink-0 flex-col rounded-[28px] p-4 lg:flex">
+        <aside className="glass-card hidden h-full w-[272px] shrink-0 flex-col overflow-hidden rounded-[28px] p-4 lg:flex">
           {sidebarContent}
         </aside>
       )}
@@ -597,7 +770,7 @@ export function AiChatPage() {
       )}
 
       {/* Main Chat Canvas */}
-      <div className="glass-card flex min-h-[calc(100svh-40px)] min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] p-4 sm:p-6">
+      <div className="glass-card flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] p-4 sm:p-6">
         {/* Top Chat Header */}
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-hair pb-3.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -658,9 +831,9 @@ export function AiChatPage() {
         </header>
 
         {/* Main Body */}
-        <div className="flex flex-1 flex-col justify-between gap-5 pt-5">
+        <div className="flex min-h-0 flex-1 flex-col justify-between gap-4 pt-4">
           {isEmpty ? (
-            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center py-4 sm:py-8">
+            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center py-4 sm:py-8">
               <motion.div
                 aria-hidden="true"
                 animate={reduce ? undefined : { scale: [1, 1.06, 1] }}
@@ -686,8 +859,8 @@ export function AiChatPage() {
               </h1>
             </div>
           ) : (
-            <div className="mx-auto w-full max-w-3xl flex-1 space-y-4 overflow-y-auto pr-1">
-              {messages.map((msg) =>
+            <div className="no-scrollbar mx-auto min-h-0 w-full max-w-5xl flex-1 space-y-4 overflow-y-auto overscroll-contain">
+              {messages.map((msg, msgIndex) =>
                 msg.role === 'user' ? (
                   <div key={msg.id} className="flex justify-end">
                     <div className="max-w-[85%] rounded-[22px] rounded-br-md bg-accent px-4 py-3 text-[15px] leading-relaxed text-on-accent shadow-sm">
@@ -747,9 +920,47 @@ export function AiChatPage() {
 
                       {msg.text ? (
                         <MarkdownText content={msg.text} />
+                      ) : msg.limitReached ? (
+                        <div className="rounded-2xl border border-amber-500/30 bg-[var(--lvb-yellow)] p-4 text-fg">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[15px] font-bold" style={{ color: 'var(--lvc-yellow)' }}>
+                              {t.L('Daily AI limit reached', 'ដល់ដែនកំណត់ប្រើប្រាស់ AI ប្រចាំថ្ងៃ')}
+                            </p>
+                            <span className="rounded-full bg-surface/80 px-2.5 py-0.5 text-[11.5px] font-semibold text-fg2">
+                              {planInfo
+                                ? `${lang === 'kh' ? planInfo.nameKh : planInfo.nameEn} (${t.digits(planInfo.aiDailyLimit)}/${t.L('day', 'ថ្ងៃ')})`
+                                : t.L('Free Plan', 'គម្រោងឥតគិតថ្លៃ')}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-[14px] leading-relaxed text-fg">
+                            {msg.errorDetail ||
+                              t.L(
+                                "You've used all of today's free AI questions. Upgrade your plan with Bakong KHQR for instant higher limits.",
+                                'អ្នកបានប្រើអស់កូតាសំណួរ AI ប្រចាំថ្ងៃហើយ។ សូមដំឡើងគម្រោងតាម Bakong KHQR ដើម្បីបន្តប្រើប្រាស់ភ្លាមៗ។',
+                              )}
+                          </p>
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <Link
+                              href="/billing"
+                              className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-4 text-[13.5px] font-semibold text-on-accent shadow-sm"
+                            >
+                              <IconSparkles size={15} />
+                              {t.L('Upgrade Plan (Bakong KHQR)', 'ដំឡើងគម្រោង (Bakong KHQR)')}
+                            </Link>
+                            {!session && (
+                              <Link
+                                href="/sign-in"
+                                className="v2-press inline-flex min-h-10 items-center rounded-xl bg-surface/90 px-4 text-[13.5px] font-semibold text-fg"
+                              >
+                                {t.L('Sign in', 'ចូលគណនី')}
+                              </Link>
+                            )}
+                          </div>
+                        </div>
                       ) : msg.error ? (
                         <p className="text-[var(--lvc-red)]">
-                          {t.L('Could not reach the AI advisor. Please try again.', 'មិនអាចភ្ជាប់ទៅជំនួយការ AI បានទេ។ សូមព្យាយាមម្ដងទៀត។')}
+                          {msg.errorDetail ||
+                            t.L('Could not reach the AI advisor. Please try again.', 'មិនអាចភ្ជាប់ទៅជំនួយការ AI បានទេ។ សូមព្យាយាមម្ដងទៀត។')}
                         </p>
                       ) : (
                         <p className="text-fg2">{t.L('Thinking…', 'កំពុងគិត…')}</p>
@@ -761,6 +972,26 @@ export function AiChatPage() {
                           className="ml-1 inline-block h-4 w-1.5 align-middle rounded-full bg-accent motion-safe:animate-pulse"
                         />
                       )}
+
+                      {!msg.streaming &&
+                        msgIndex === messages.length - 1 &&
+                        (() => {
+                          const clarifyKind = detectClarificationKind(msg.text);
+                          if (!clarifyKind) return null;
+                          return (
+                            <QuickClarifyCard
+                              kind={clarifyKind}
+                              crops={crops.data ?? []}
+                              lang={lang}
+                              t={t}
+                              disabled={busy}
+                              onSubmit={(reply, cropCode) => {
+                                if (cropCode) setSelectedCrop(cropCode);
+                                void sendQuestion(reply, cropCode);
+                              }}
+                            />
+                          );
+                        })()}
 
                       {showCitations && msg.sources && msg.sources.length > 0 && (
                         <SourceCitations sources={msg.sources} />
@@ -774,7 +1005,7 @@ export function AiChatPage() {
           )}
 
           {/* Composer Card */}
-          <div className="mx-auto w-full max-w-3xl space-y-4">
+          <div className="mx-auto w-full max-w-5xl space-y-4">
             <form
               onSubmit={handleSubmit}
               className="rounded-[24px] border border-hair bg-surface/85 p-3 shadow-[0_8px_28px_-12px_rgb(8_28_38/0.18)] backdrop-blur-xl transition-colors focus-within:border-accent"

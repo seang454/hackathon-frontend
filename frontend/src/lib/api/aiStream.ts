@@ -1,5 +1,15 @@
 import { env } from '@/config/env';
 
+export class AiStreamError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'AiStreamError';
+  }
+}
+
 export interface AiStreamMeta {
   locationCode?: string;
   locationNameEn?: string;
@@ -50,7 +60,15 @@ export async function streamAiAsk({
   });
 
   if (!res.ok || !res.body) {
-    throw new Error(`AI request failed (${res.status})`);
+    let message = `AI request failed (${res.status})`;
+    try {
+      const errBody = (await res.json()) as { detail?: string; message?: string };
+      if (errBody.detail) message = errBody.detail;
+      else if (errBody.message) message = errBody.message;
+    } catch {
+      /* non-JSON error */
+    }
+    throw new AiStreamError(message, res.status);
   }
 
   const reader = res.body.getReader();

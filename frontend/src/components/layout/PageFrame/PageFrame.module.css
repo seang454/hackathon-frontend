@@ -10,4 +10,4 @@
   .page[data-home], .page[data-home][data-drill] { --sky-h: 500px; --land-h: 320px; --sun-x: 20%; --sun-y: 0.5; --sun-y-low: 0.5; --sun-y-dusk: 0.12; }
   .main { padding: 0 24px 32px 264px; max-width: 1480px; margin: 0 auto; }
 }
-.page[data-standalone] .main { padding: 20px 16px; max-width: 1320px; margin: 0 auto; }
+.page[data-standalone] .main { padding: 12px 16px; max-width: 1600px; margin: 0 auto; }

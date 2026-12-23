@@ -8,7 +8,7 @@ type Place = Pick<CommuneDetail,'code'|'en'|'kh'|'lat'|'lon'> & {
   district_en:string; district_kh:string; province_en:string; province_kh:string;
 };
 const fields=['precipitation_sum','precipitation_probability_max','temperature_2m_max','wind_gusts_10m_max'] as const;
-type Daily = {time:string[]} & Record<typeof fields[number], (number|null)[]>;
+type Daily = {time:string[]; uv_index_max?: (number|null)[]} & Record<typeof fields[number], (number|null)[]>;
 type Hourly = {
   time?: string[];
   temperature_2m?: (number | null)[];
@@ -132,13 +132,28 @@ export function springRepository(get= getJson):WeatherRepository {
     },
     communeMap:async code=>pack((await places()).filter(c=>c.provinceCode===code&&Number.isFinite(c.lat)&&Number.isFinite(c.lon)).map(c=>({...c,path:null}))),
     readings:async()=>{
+      const [obs, dailyRows] = await Promise.all([
+        get<Observation[]>('/weather/dashboard/readings'),
+        daily().catch(() => [] as Point[]),
+      ]);
+      const todayIso = new Date(Date.now() + 25200000).toISOString().slice(0, 10);
+      const uvByProvince = new Map<string, number>();
+      for (const row of dailyRows) {
+        if (row.code.length !== 2 || !Array.isArray(row.daily?.time)) continue;
+        const idx = row.daily.time.indexOf(todayIso);
+        const uvVal = idx >= 0 ? row.daily.uv_index_max?.[idx] : row.daily.uv_index_max?.[0];
+        if (typeof uvVal === 'number' && Number.isFinite(uvVal)) {
+          uvByProvince.set(row.code, uvVal);
+        }
+      }
       const result:Record<string,Reading>={};
-      for(const r of await get<Observation[]>('/weather/dashboard/readings')){
+      for(const r of obs){
         if(!fresh(parseReadingTime(r.last_updated)??0)||![r.temp_c,r.humidity,r.feelslike_c,r.precip_mm,r.wind_kph,r.gust_kph,r.cloud].every(Number.isFinite)) continue;
+        const resolvedUv = typeof r.uv === 'number' && Number.isFinite(r.uv) ? r.uv : (uvByProvince.get(r.code) ?? null);
         result[r.code]={tempC:r.temp_c,feelsLikeC:r.feelslike_c,heatIndexC:heatIndex(r.temp_c,r.humidity),
           humidity:r.humidity,rainMm:r.precip_mm,windKmh:r.wind_kph,gustKmh:r.gust_kph,windDir:r.wind_dir??'',
           cloud:r.cloud,condition:r.condition_text??'',updated:r.last_updated,pm25:r.pm2_5??null,
-          pm10:r.pm10??null,usEpaIndex:r.us_epa_index??null,uv:r.uv??null};
+          pm10:r.pm10??null,usEpaIndex:r.us_epa_index??null,uv:resolvedUv};
       }
       return pack(result,Object.values(result).map(r=>r.updated).sort().at(-1)??'');
     },

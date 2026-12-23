@@ -1,0 +1,642 @@
+'use client';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { IconCheck, IconClose, IconSparkles } from '@/components/ui/Icons';
+import { LoadingLines, MissingNote } from '@/components/ui/SolidCard';
+import { env } from '@/config/env';
+import { useResource } from '@/hooks/useResource';
+import { getJson } from '@/lib/api/client';
+import { useAppState } from '@/providers/AppStateProvider';
+import { useLanguage } from '@/providers/LanguageProvider';
+
+export interface SubscriptionPlan {
+  code: string;
+  nameEn: string;
+  nameKh: string;
+  priceUsd: number;
+  durationDays: number;
+  maxFavoriteLocations: number;
+  aiDailyLimit: number;
+  apiAccess: boolean;
+  active: boolean;
+}
+
+interface UserSubscription {
+  id: number;
+  planCode: string;
+  status: string;
+  startsAt?: string;
+  expiresAt?: string;
+}
+
+interface SubscriptionStatus {
+  effectivePlan: SubscriptionPlan;
+  activeSubscription: UserSubscription | null;
+}
+
+interface CheckoutResponse {
+  transactionId: number;
+  planCode: string;
+  amount: number;
+  currency: string;
+  khqrString: string;
+  md5: string;
+  status: string;
+  bakongMode: string;
+  pollIntervalMs: number;
+  expiresAt: string;
+}
+
+interface PaymentStatus {
+  md5: string;
+  planCode: string;
+  status: string;
+  subscriptionActivated: boolean;
+  paidAt: string | null;
+  expiresAt: string | null;
+  message: string;
+}
+
+export function BillingPage() {
+  const { t, lang, setLang } = useLanguage();
+  const { session } = useAppState();
+
+  const plansRes = useResource('billing:plans', () => getJson<SubscriptionPlan[]>('/billing/plans'));
+  const [subStatus, setSubStatus] = useState<SubscriptionStatus | null>(null);
+  const [checkout, setCheckout] = useState<CheckoutResponse | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [checkingOutCode, setCheckingOutCode] = useState<string | null>(null);
+  const [paymentResult, setPaymentResult] = useState<PaymentStatus | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number>(0);
+
+  const loadSubscription = useCallback(async () => {
+    if (!session?.token) {
+      setSubStatus(null);
+      return;
+    }
+    try {
+      const res = await fetch(`${env.apiUrl}/billing/subscription`, {
+        headers: { Authorization: `Bearer ${session.token}`, Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const data = (await res.json()) as SubscriptionStatus;
+        setSubStatus(data);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [session?.token]);
+
+  useEffect(() => {
+    void loadSubscription();
+  }, [loadSubscription]);
+
+  useEffect(() => {
+    if (!checkout?.khqrString) {
+      setQrDataUrl(null);
+      return;
+    }
+    let active = true;
+    QRCode.toDataURL(checkout.khqrString, {
+      width: 300,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+      color: { dark: '#0b1f2a', light: '#ffffff' },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [checkout?.khqrString]);
+
+  useEffect(() => {
+    if (!checkout?.expiresAt || paymentResult?.subscriptionActivated) return;
+    const update = () => {
+      const diff = Math.max(0, Math.floor((Date.parse(checkout.expiresAt) - Date.now()) / 1000));
+      setSecondsLeft(diff);
+    };
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, [checkout?.expiresAt, paymentResult?.subscriptionActivated]);
+
+  const verifyNow = useCallback(
+    async (md5: string, manual = false) => {
+      if (!session?.token) return;
+      if (manual) setCheckingStatus(true);
+      try {
+        const res = await fetch(`${env.apiUrl}/billing/verify/${encodeURIComponent(md5)}`, {
+          headers: { Authorization: `Bearer ${session.token}`, Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as PaymentStatus;
+        setPaymentResult(data);
+        if (data.subscriptionActivated) {
+          void loadSubscription();
+        }
+      } catch {
+        /* ignore transient poll error */
+      } finally {
+        if (manual) setCheckingStatus(false);
+      }
+    },
+    [session?.token, loadSubscription],
+  );
+
+  useEffect(() => {
+    if (!checkout?.md5 || paymentResult?.subscriptionActivated) return;
+    const interval = Math.max(3000, checkout.pollIntervalMs || 5000);
+    const id = setInterval(() => {
+      void verifyNow(checkout.md5, false);
+    }, interval);
+    return () => clearInterval(id);
+  }, [checkout?.md5, checkout?.pollIntervalMs, paymentResult?.subscriptionActivated, verifyNow]);
+
+  async function startCheckout(planCode: string) {
+    if (!session?.token) return;
+    setErrorMsg(null);
+    setPaymentResult(null);
+    setCheckingOutCode(planCode);
+    try {
+      const res = await fetch(`${env.apiUrl}/billing/checkout`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.token}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ planCode }),
+      });
+      if (!res.ok) {
+        let msg = t.L('Could not generate Bakong KHQR.', 'មិនអាចបង្កើត Bakong KHQR បានទេ។');
+        try {
+          const body = (await res.json()) as { detail?: string; message?: string };
+          if (body.detail) msg = body.detail;
+          else if (body.message) msg = body.message;
+        } catch {
+          /* ignore */
+        }
+        throw new Error(msg);
+      }
+      const data = (await res.json()) as CheckoutResponse;
+      setCheckout(data);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t.L('Checkout failed.', 'ការទូទាត់មានបញ្ហា។'));
+    } finally {
+      setCheckingOutCode(null);
+    }
+  }
+
+  const plans = (plansRes.data ?? []).filter((p) => p.active);
+  const currentCode = subStatus?.effectivePlan?.code ?? 'FREE';
+
+  const formatTimer = (secs: number) => {
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const planMeta = (code: string) => {
+    if (code === 'PRO_FARM') {
+      return {
+        eyebrow: t.L('Farm Pro', 'កសិករ Pro'),
+        tagline: t.L('Higher daily AI chats & photo diagnosis', 'ជជែក AI និងវិភាគរូបភាពដំណាំបានច្រើនជាងមុន'),
+      };
+    }
+    if (code === 'BUSINESS') {
+      return {
+        eyebrow: t.L('Agri-Business', 'អាជីវកម្មកសិកម្ម'),
+        tagline: t.L('Full API & enterprise team capacity', 'សម្រាប់សហគមន៍កសិកម្ម និងក្រុមការងារ'),
+      };
+    }
+    return {
+      eyebrow: t.L('Starter', 'ចាប់ផ្ដើម'),
+      tagline: t.L('Essential daily weather & AI guidance', 'អាកាសធាតុប្រចាំថ្ងៃ និងដំបូន្មាន AI មូលដ្ឋាន'),
+    };
+  };
+
+  return (
+    <div className="flex min-h-[calc(100svh-24px)] items-center justify-center py-2">
+      <div className="glass-card relative mx-auto flex w-full max-w-[1380px] flex-col overflow-hidden rounded-[32px] bg-surface/82 p-5 shadow-[0_24px_64px_-20px_rgb(8_28_38/0.28)] backdrop-blur-2xl sm:p-8 lg:p-10">
+        {/* Soft Ambient Accent Glow Behind Center Card */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-3xl"
+          style={{
+            background: 'radial-gradient(circle, #38bdf8 0%, #0f5f73 55%, transparent 78%)',
+          }}
+        />
+
+        {/* Top Utility Bar (Standalone — no sidebar/banner) */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              className="v2-press inline-flex min-h-9 items-center gap-1 rounded-full bg-well px-3.5 text-[13px] font-semibold text-fg hover:bg-fg/10"
+            >
+              ← {t.L('Home', 'ទំព័រដើម')}
+            </Link>
+            <Link
+              href="/chat"
+              className="v2-press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-well px-3.5 text-[13px] font-semibold text-fg hover:bg-fg/10"
+            >
+              <IconSparkles size={14} className="text-accent" />
+              {t.L('AI Chat', 'ជំនួយការ AI')}
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {subStatus?.effectivePlan && (
+              <span className="hidden rounded-full bg-well px-3 py-1.5 text-[12.5px] font-semibold text-fg2 sm:inline-flex">
+                {t.L('Active:', 'កំពុងប្រើ៖')}{' '}
+                <strong className="ml-1 text-accent">
+                  {lang === 'kh' ? subStatus.effectivePlan.nameKh : subStatus.effectivePlan.nameEn}
+                </strong>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
+              className="v2-press min-h-9 rounded-full bg-well px-3.5 text-[13px] font-semibold text-fg hover:bg-fg/10"
+            >
+              {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
+            </button>
+          </div>
+        </div>
+
+        {/* Centered Editorial Header */}
+        <header className="relative z-10 mx-auto mt-6 max-w-2xl text-center sm:mt-8">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--lvb-green)] px-3.5 py-1 text-[12px] font-semibold text-[var(--lvc-green)]">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
+            {t.L('Instant activation with Bakong KHQR', 'ដំណើរការភ្លាមៗជាមួយ Bakong KHQR')}
+          </span>
+          <h1 className="mt-3 text-[28px] font-bold leading-tight tracking-[-0.02em] text-fg sm:text-[38px]">
+            {t.L('Transparent pricing, built for Cambodia', 'តម្លៃច្បាស់លាស់ សម្រាប់កសិកម្មកម្ពុជា')}
+          </h1>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-fg2 sm:text-[15.5px]">
+            {t.L(
+              'Choose the plan that fits your farm or team — live weather warnings, Khmer AI Advisor, and verified agricultural reports.',
+              'ជ្រើសរើសគម្រោងដែលសមស្របនឹងដីដាំដុះ ឬក្រុមការងាររបស់អ្នក ជាមួយការព្រមានអាកាសធាតុផ្ទាល់ និងជំនួយការ AI ខ្មែរ។',
+            )}
+          </p>
+        </header>
+
+        {errorMsg && (
+          <p
+            role="alert"
+            className="relative z-10 mx-auto mt-4 max-w-xl rounded-2xl bg-[var(--lvb-red)] px-4 py-3 text-center text-[14px] font-medium text-[var(--lvc-red)]"
+          >
+            {errorMsg}
+          </p>
+        )}
+
+        {/* 3-Card Pricing Showcase */}
+        <div className="relative z-10 mt-8 sm:mt-10">
+          {plansRes.loading ? (
+            <div className="mx-auto max-w-3xl rounded-3xl bg-well/60 p-6">
+              <LoadingLines lines={3} height={72} label={t.L('Loading plans…', 'កំពុងផ្ទុកគម្រោង…')} />
+            </div>
+          ) : plansRes.error ? (
+            <div className="mx-auto max-w-xl">
+              <MissingNote
+                text={t.L('Could not load subscription plans.', 'មិនអាចផ្ទុកបញ្ជីគម្រោងបានទេ។')}
+                action={t.L('Try again', 'សាកម្ដងទៀត')}
+                onRetry={plansRes.retry}
+              />
+            </div>
+          ) : (
+            <div className="grid items-center gap-5 lg:grid-cols-3 lg:gap-6">
+              {plans.map((plan) => {
+                const isCurrent = session ? currentCode === plan.code : plan.code === 'FREE';
+                const isFeatured = plan.code === 'PRO_FARM';
+                const isFree = plan.priceUsd <= 0;
+                const meta = planMeta(plan.code);
+
+                const cardInner = (
+                  <div
+                    className={`flex h-full flex-col rounded-[24px] bg-surface/92 p-6 text-fg backdrop-blur-xl sm:p-7 ${
+                      isFeatured ? '' : 'border border-hair shadow-[0_12px_32px_-16px_rgb(8_28_38/0.2)]'
+                    }`}
+                  >
+                    {/* Eyebrow */}
+                    <div className="flex items-center justify-between gap-2 text-[12.5px] font-medium text-fg2">
+                      <span>{meta.eyebrow}</span>
+                      {isCurrent && (
+                        <span className="rounded-full bg-well px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                          {t.L('Current', 'បច្ចុប្បន្ន')}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Title & Tagline */}
+                    <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-[-0.02em] text-fg">
+                      {lang === 'kh' ? plan.nameKh : plan.nameEn}
+                    </h2>
+                    <p className="mt-1 text-[13.5px] text-fg2">{meta.tagline}</p>
+
+                    {/* Side-by-side Pill CTA + Price (matching reference layout) */}
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                      {isCurrent ? (
+                        <span className="inline-flex min-h-10 items-center justify-center rounded-full bg-well px-5 text-[13.5px] font-semibold text-fg2">
+                          {t.L('Active plan', 'កំពុងប្រើប្រាស់')}
+                        </span>
+                      ) : isFree ? (
+                        <span className="inline-flex min-h-10 items-center justify-center rounded-full border border-hair px-5 text-[13.5px] font-semibold text-fg2">
+                          {t.L('Included', 'រួមបញ្ចូលស្រាប់')}
+                        </span>
+                      ) : !session ? (
+                        <Link
+                          href="/sign-in"
+                          className={`v2-press inline-flex min-h-10 items-center justify-center rounded-full px-5 text-[13.5px] font-semibold transition-all ${
+                            isFeatured
+                              ? 'bg-accent text-on-accent shadow-[0_8px_20px_-6px_rgb(15_95_115/0.55)]'
+                              : 'border border-fg/25 bg-surface text-fg hover:border-accent hover:text-accent'
+                          }`}
+                        >
+                          {t.L('Sign in', 'ចូលគណនី')}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={checkingOutCode !== null}
+                          onClick={() => void startCheckout(plan.code)}
+                          className={`v2-press inline-flex min-h-10 items-center justify-center rounded-full px-5 text-[13.5px] font-semibold transition-all disabled:opacity-50 ${
+                            isFeatured
+                              ? 'bg-accent text-on-accent shadow-[0_8px_20px_-6px_rgb(15_95_115/0.55)] hover:opacity-95'
+                              : 'border border-fg/25 bg-surface text-fg hover:border-accent hover:text-accent'
+                          }`}
+                        >
+                          {checkingOutCode === plan.code
+                            ? t.L('Loading…', 'កំពុងបង្កើត…')
+                            : t.L('Upgrade KHQR', 'ទូទាត់ KHQR')}
+                        </button>
+                      )}
+
+                      <div className="text-right">
+                        <p className="text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums text-fg">
+                          {isFree ? t.L('$0', '$0') : `$${plan.priceUsd.toFixed(2)}`}
+                          <span className="text-[13px] font-medium text-fg2">
+                            /{t.digits(plan.durationDays)}
+                            {t.L('d', 'ថ្ងៃ')}
+                          </span>
+                        </p>
+                        <p className="mt-1 text-[11px] text-fg2">
+                          {isFree ? t.L('Free forever', 'ឥតគិតថ្លៃជារៀងរហូត') : t.L('Bakong KHQR · No auto-renew', 'Bakong KHQR · គ្មានកាត់ប្រាក់ស្វ័យប្រវត្តិ')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Feature List */}
+                    <ul className="mt-6 space-y-2.5 border-t border-hair pt-5 text-[13.5px] text-fg">
+                      <FeatureRow
+                        text={t.L(
+                          `${plan.aiDailyLimit} AI Advisor chats per day`,
+                          `ជជែកជាមួយ AI បាន ${t.digits(plan.aiDailyLimit)} ដង/ថ្ងៃ`,
+                        )}
+                      />
+                      <FeatureRow
+                        text={t.L(
+                          `Save up to ${plan.maxFavoriteLocations} favorite locations`,
+                          `រក្សាទុកទីតាំងសំខាន់ៗបាន ${t.digits(plan.maxFavoriteLocations)} កន្លែង`,
+                        )}
+                      />
+                      <FeatureRow
+                        text={t.L(
+                          'Crop photo diagnosis & real PDF citations',
+                          'វិភាគរូបភាពដំណាំ និងបើកមើលឯកសារ PDF',
+                        )}
+                      />
+                      <FeatureRow
+                        text={t.L(
+                          'Live Telegram & Email severe weather alerts',
+                          'ការព្រមានអាកាសធាតុផ្ទាល់តាម Telegram & Email',
+                        )}
+                      />
+                      {plan.apiAccess && (
+                        <FeatureRow
+                          text={t.L('Priority API & enterprise analytics', 'សិទ្ធិប្រើប្រាស់ API និងទិន្នន័យវិភាគ')}
+                        />
+                      )}
+                    </ul>
+                  </div>
+                );
+
+                if (isFeatured) {
+                  return (
+                    <article
+                      key={plan.code}
+                      className="rounded-[28px] p-[2.5px] shadow-[0_20px_50px_-16px_rgb(15_95_115/0.45)] lg:-my-3"
+                      style={{
+                        background:
+                          'linear-gradient(135deg, #22d3ee 0%, #0f5f73 50%, #38bdf8 100%)',
+                      }}
+                    >
+                      <div className="py-2 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-white">
+                        {t.L('BEST VALUE TO PRICE', 'តម្លៃល្អបំផុត')}
+                      </div>
+                      {cardInner}
+                    </article>
+                  );
+                }
+
+                return <article key={plan.code}>{cardInner}</article>;
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Trust Strip */}
+        <footer className="relative z-10 mt-8 flex items-center justify-center gap-2 text-center text-[12.5px] text-fg2">
+          <span aria-hidden="true" className="inline-block size-2 rounded-full bg-emerald-500" />
+          <span>
+            {t.L(
+              'Instant verification via Bakong KHQR · Supported by ABA, ACLEDA, Wing & all Cambodian banks.',
+              'ផ្ទៀងផ្ទាត់ភ្លាមៗតាម Bakong KHQR · គាំទ្រដោយ ABA, ACLEDA, Wing និងគ្រប់ធនាគារនៅកម្ពុជា។',
+            )}
+          </span>
+        </footer>
+      </div>
+
+      {/* Authentic Bakong KHQR Payment Modal */}
+      {checkout && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label={t.L('Close payment window', 'បិទផ្ទាំងទូទាត់')}
+            onClick={() => setCheckout(null)}
+            className="fixed inset-0 bg-[#061822]/60 backdrop-blur-md"
+          />
+          <div className="relative z-10 w-full max-w-[460px] overflow-hidden rounded-[30px] border border-white/25 bg-surface/95 shadow-[0_30px_80px_-15px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
+            {/* Official KHQR Red Header with subtle diagonal sheen */}
+            <div className="relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-[#d91e2a] to-[#e82936] px-5 py-4 text-white">
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-lg bg-white px-2.5 py-0.5 text-[13px] font-black tracking-wider text-[#d91e2a] shadow-xs">
+                  KHQR
+                </span>
+                <div>
+                  <p className="text-[14px] font-bold leading-tight">{t.L('Bakong Cambodia', 'បាគង កម្ពុជា')}</p>
+                  <p className="text-[11px] text-white/80">{t.L('Instant QR Payment', 'ទូទាត់ភ្លាមៗតាម QR')}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckout(null)}
+                aria-label={t.L('Close', 'បិទ')}
+                className="v2-press grid size-8 place-items-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
+              >
+                <IconClose size={16} />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6">
+              {paymentResult?.subscriptionActivated ? (
+                <div className="space-y-4 py-4 text-center">
+                  <span className="mx-auto grid size-16 place-items-center rounded-full bg-[var(--lvb-green)] text-[var(--lvc-green)]">
+                    <IconCheck size={32} />
+                  </span>
+                  <h3 className="text-[22px] font-bold text-fg">
+                    {t.L('Payment Confirmed!', 'ការទូទាត់បានជោគជ័យ!')}
+                  </h3>
+                  <p className="text-[14.5px] text-fg2">
+                    {paymentResult.message ||
+                      t.L(
+                        'Your plan is now active and your daily AI limit has been upgraded.',
+                        'គម្រោងរបស់អ្នកត្រូវបានដំណើរការ ហើយដែនកំណត់ AI ប្រចាំថ្ងៃត្រូវបានដំឡើងហើយ។',
+                      )}
+                  </p>
+                  <div className="flex gap-2 pt-2">
+                    <Link
+                      href="/chat"
+                      onClick={() => setCheckout(null)}
+                      className="v2-press flex min-h-11 flex-1 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-on-accent"
+                    >
+                      {t.L('Open AI Chat', 'បើកជំនួយការ AI')}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setCheckout(null)}
+                      className="v2-press min-h-11 rounded-xl bg-well px-4 text-[14px] font-semibold text-fg"
+                    >
+                      {t.L('Done', 'រួចរាល់')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* High-contrast KHQR Ticket Card */}
+                  <div className="overflow-hidden rounded-2xl border border-hair bg-white text-[#0f2236] shadow-sm">
+                    <div className="flex items-center justify-between border-b border-dashed border-slate-200 px-4 py-3">
+                      <div className="text-left">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          {t.L('Merchant', 'ឈ្មោះគណនី')}
+                        </p>
+                        <p className="text-[14px] font-bold text-[#0f2236]">Cambodia Weather AI</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[24px] font-extrabold leading-none tabular-nums text-[#0f2236]">
+                          ${checkout.amount.toFixed(2)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-semibold text-slate-500">{checkout.currency}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-center px-4 py-5">
+                      <div className="relative inline-flex items-center justify-center">
+                        {qrDataUrl ? (
+                          <>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={qrDataUrl} alt="Bakong KHQR Code" className="size-[250px] rounded-xl" />
+                            <span
+                              aria-hidden="true"
+                              className="absolute grid size-10 place-items-center rounded-full border-2 border-white bg-[#0f2236] text-[15px] font-black text-white shadow-md"
+                            >
+                              $
+                            </span>
+                          </>
+                        ) : (
+                          <div className="grid size-[224px] place-items-center text-sm text-slate-500">
+                            {t.L('Rendering QR…', 'កំពុងបង្ហាញ QR…')}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                        {['Bakong', 'ABA', 'ACLEDA', 'Wing', 'Canadia'].map((bank) => (
+                          <span
+                            key={bank}
+                            className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600"
+                          >
+                            {bank}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Live Status & Timer */}
+                  <div className="mt-4 flex items-center justify-between rounded-xl bg-well px-3.5 py-2.5 text-[13px]">
+                    <span className="inline-flex items-center gap-2 font-medium text-fg">
+                      <span aria-hidden="true" className="size-2 rounded-full bg-amber-500 motion-safe:animate-pulse" />
+                      {t.L('Waiting for payment…', 'កំពុងរង់ចាំការទូទាត់…')}
+                    </span>
+                    <span className="font-mono text-[12.5px] font-semibold text-fg2">
+                      {formatTimer(secondsLeft)}
+                    </span>
+                  </div>
+
+                  {paymentResult?.message && (
+                    <p className="mt-2 text-center text-[12.5px] text-fg2">{paymentResult.message}</p>
+                  )}
+
+                  {/* Actions */}
+                  <div className="mt-4 flex gap-2">
+                    <button
+                      type="button"
+                      disabled={checkingStatus}
+                      onClick={() => void verifyNow(checkout.md5, true)}
+                      className="v2-press min-h-11 flex-1 rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent shadow-sm disabled:opacity-50"
+                    >
+                      {checkingStatus
+                        ? t.L('Checking…', 'កំពុងពិនិត្យ…')
+                        : t.L("I've paid — Check status", 'បានទូទាត់ហើយ — ពិនិត្យ')}
+                    </button>
+                    {qrDataUrl && (
+                      <a
+                        href={qrDataUrl}
+                        download={`cambodia-weather-khqr-${checkout.planCode.toLowerCase()}.png`}
+                        className="v2-press inline-flex min-h-11 items-center justify-center rounded-xl border border-hair bg-well px-3.5 text-[13.5px] font-semibold text-fg hover:bg-fg/10"
+                      >
+                        {t.L('Save QR', 'រក្សាទុក QR')}
+                      </a>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FeatureRow({ text }: { text: string }) {
+  return (
+    <li className="flex items-start gap-2">
+      <IconCheck size={15} className="mt-0.5 shrink-0 text-accent" />
+      <span>{text}</span>
+    </li>
+  );
+}

@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from 'react';
-import { IconBulb, IconHome, IconInfo, IconMap, IconSparkles, IconSprout, IconSun, IconTable } from '@/components/ui/Icons';
+import { IconBulb, IconCreditCard, IconHome, IconInfo, IconMap, IconSparkles, IconSprout, IconSun, IconTable } from '@/components/ui/Icons';
 import type { Bilingual } from '@/types/domain';
 
 interface AppNavItem {
@@ -24,5 +24,6 @@ export const APP_NAV: AppNavItem[] = [
     mobileLabel: { en: 'Yield', kh: 'ទិន្នផល' },
     icon: IconSprout,
   },
+  { href: '/billing', label: { en: 'Plans & Billing', kh: 'គម្រោង និងទូទាត់' }, desktopOnly: true, icon: IconCreditCard },
   { href: '/about', label: { en: 'Data', kh: 'ទិន្នន័យ' }, icon: IconInfo },
 ];

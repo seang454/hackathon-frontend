@@ -49,7 +49,7 @@ function Brand({ showTag = false }: { showTag?: boolean }) {
 /** Version 2 frame: floating glass bars over the page. */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const standalone = pathname === '/sign-in' || pathname === '/chat';
+  const standalone = pathname === '/sign-in' || pathname === '/chat' || pathname === '/billing';
   const [sheet, setSheet] = useState<SheetName>(null);
   const shell = useMemo(() => ({ openSheet: setSheet }), []);
   const { t, lang, setLang } = useLanguage();

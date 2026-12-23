@@ -33,7 +33,7 @@ export function ProvinceList({ rows }: { rows: Row[] }) {
   const val = (v: number | null | undefined, d = 1) => (typeof v === 'number' && Number.isFinite(v) ? t.num(v, d) : none);
 
   return (
-    <SolidCard title={t.L('All provinces', 'ខេត្តទាំងអស់')} note={t.L(`Readings ${age}, not live`, `លេខវាស់${age} មិនមែនផ្ទាល់`)}>
+    <SolidCard title={t.L('All provinces', 'ខេត្តទាំងអស់')} note={t.L(`Updated ${age} · Live`, `ធ្វើបច្ចុប្បន្នភាព ${age} · ផ្ទាល់`)}>
       {wide ? (
         <div className="-mx-5 overflow-x-auto">
           <table className="w-full border-collapse text-[15px]">

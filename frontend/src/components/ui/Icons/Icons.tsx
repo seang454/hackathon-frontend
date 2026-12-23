@@ -42,3 +42,4 @@ export const IconSparkles = icon(<><path d="M12 3l1.8 4.8L18.5 9.5l-4.7 1.7L12 1
 export const IconPaperclip = icon(<path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />);
 export const IconArrowUp = icon(<><path d="M12 19V5" /><path d="M5 12l7-7 7 7" /></>);
 export const IconPlus = icon(<><path d="M12 5v14" /><path d="M5 12h14" /></>);
+export const IconCreditCard = icon(<><rect x="2" y="5" width="20" height="14" rx="2.5" /><path d="M2 10h20M6 15h4" /></>);

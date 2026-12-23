@@ -290,7 +290,7 @@ export default function AccountPage() {
   // Unauthenticated Split-Card Login / Register View
   return (
     <div className="flex min-h-[calc(100svh-40px)] items-center justify-center px-2 py-4 sm:px-4">
-      <div className="glass-card relative grid w-full max-w-[1120px] overflow-hidden rounded-[30px] shadow-[0_24px_64px_-20px_rgb(8_28_38/0.38)] lg:grid-cols-[0.92fr_1.18fr]">
+      <div className="glass-card relative grid w-full max-w-[1360px] overflow-hidden rounded-[30px] shadow-[0_24px_64px_-20px_rgb(8_28_38/0.38)] lg:grid-cols-[0.95fr_1.25fr]">
         {/* Left Branded Welcome Panel */}
         <div
           className="relative flex flex-col justify-between overflow-hidden p-8 text-white sm:p-10"
