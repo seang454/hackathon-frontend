@@ -101,6 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const standalone = pathname === '/sign-in' || pathname === '/chat' || pathname === '/billing' || pathname === '/radar';
   const isHome = pathname === '/';
   const [sheet, setSheet] = useState<SheetName>(null);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [hoveredPill, setHoveredPill] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const shell = useMemo(() => ({ openSheet: setSheet }), []);
@@ -264,7 +265,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         ) : (
-        <div className="v2-glass flex h-14 items-center gap-1.5 rounded-[22px] pl-3 pr-2 shadow-[0_10px_32px_-12px_rgb(8_28_38/0.35)] lg:pl-3">
+        <div className="v2-glass flex h-14 items-center gap-1.5 rounded-[22px] pl-2 pr-2 shadow-[0_10px_32px_-12px_rgb(8_28_38/0.35)] lg:pl-3">
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            aria-label={t.L('Open navigation menu', 'បើកម៉ឺនុយ')}
+            className="grid size-10 shrink-0 place-items-center rounded-2xl text-fg transition-colors hover:bg-fg/10 lg:hidden"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
           <div className="min-w-0 flex-1 lg:hidden"><Brand /></div>
           <motion.button
             type="button"
@@ -419,8 +430,106 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
           )}
       <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-[24px] p-1 lg:hidden">
-        <NavItems warm={sheetsReady} />
+        {isHome ? (
+          <ul className="flex">
+            {HOME_PILL_NAV.map((item) => {
+              const isDashboard = item.icon === 'dashboard';
+              const on = isDashboard ? mobileDrawerOpen : pathname === item.href;
+              const cls = `v2-press relative flex min-h-[54px] w-full flex-col items-center justify-center rounded-[16px] text-[12px] font-medium leading-normal transition-colors ${
+                on
+                  ? 'bg-surface/90 text-accent shadow-[0_4px_14px_-4px_rgb(8_28_38/0.22)] ring-1 ring-hair'
+                  : 'text-fg hover:bg-fg/8'
+              }`;
+              return (
+                <li key={item.href} className="min-w-0 flex-1">
+                  {isDashboard ? (
+                    <button
+                      type="button"
+                      onClick={() => setMobileDrawerOpen(true)}
+                      className={cls}
+                    >
+                      <PillIcon name={item.icon} active={on} />
+                      <span className="w-full truncate px-0.5 text-center">{t.pick(item.label)}</span>
+                    </button>
+                  ) : (
+                    <Link href={item.href} prefetch={sheetsReady ? undefined : false} aria-current={on ? 'page' : undefined} className={cls}>
+                      <PillIcon name={item.icon} active={on} />
+                      <span className="w-full truncate px-0.5 text-center">{t.pick(item.label)}</span>
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <NavItems warm={sheetsReady} />
+        )}
       </nav>
+
+      {/* Mobile / Tablet Slide-Out Full Sidebar Drawer */}
+      <AnimatePresence>
+        {mobileDrawerOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileDrawerOpen(false)}
+              className="absolute inset-0 bg-black/45 backdrop-blur-xs"
+            />
+            <motion.nav
+              aria-label={t.L('All pages', 'ទំព័រទាំងអស់')}
+              initial={reduce ? false : { x: -280 }}
+              animate={{ x: 0 }}
+              exit={reduce ? undefined : { x: -280 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+              className="v2-glass absolute inset-y-3 left-3 flex w-[264px] max-w-[82vw] flex-col rounded-[26px] p-3.5 shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-hair pb-3 pl-1 pr-1">
+                <Brand showTag />
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  aria-label={t.L('Close menu', 'បិទម៉ឺនុយ')}
+                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-well text-fg hover:bg-fg/10"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="mt-3 flex-1 overflow-y-auto pr-0.5">
+                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-fg2">
+                  {t.L('Dashboard & Tools', 'ផ្ទាំងគ្រប់គ្រង និងឧបករណ៍')}
+                </p>
+                <NavItems side warm={sheetsReady} onNavigate={() => setMobileDrawerOpen(false)} />
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-hair pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileDrawerOpen(false);
+                    setSheet('menu');
+                  }}
+                  className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-well px-2.5 text-[12px] font-semibold text-fg hover:bg-fg/10"
+                >
+                  <IconSliders size={15} />
+                  <span className="truncate">{t.L('Display', 'ការបង្ហាញ')}</span>
+                </button>
+                <Link
+                  href="/sign-in"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-well px-2.5 text-[12px] font-semibold text-fg hover:bg-fg/10"
+                >
+                  <IconUser size={15} />
+                  <span className="truncate">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូល')}</span>
+                </Link>
+              </div>
+            </motion.nav>
+          </div>
+        )}
+      </AnimatePresence>
         </>
       )}
 
