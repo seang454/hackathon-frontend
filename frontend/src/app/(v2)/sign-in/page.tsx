@@ -9,7 +9,7 @@ import { env } from '@/config/env';
 import { useResource } from '@/hooks/useResource';
 import { useCommune } from '@/hooks/useWeatherData';
 import { GlassSelect } from '@/components/ui/GlassSelect';
-import { TelegramLoginButton, type TelegramAuthUser } from '@/components/auth/TelegramLoginButton';
+import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
 import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
 
 type Favorite = { id: number; locationCode: string; label: string };
@@ -155,24 +155,15 @@ export default function AccountPage() {
     });
   }
 
-  function handleTelegramAuth(user: TelegramAuthUser) {
-    void run(async () => {
-      const account = await request<Session>('/auth/telegram', {
-        ...user,
-        locationCode: communeCode,
-        preferredLang: language,
-      });
-      if (!account.token) {
-        throw new Error(t.L('Authentication token was not returned.', 'មិនទទួលបានសញ្ញាសម្គាល់គណនីទេ។'));
-      }
-      setSession(account);
-      setNoticeMsg(
-        t.L(
-          'Signed in with Telegram! Automatic Telegram weather alerts are now active.',
-          'បានចូលគណនីតាម Telegram ជោគជ័យ! ការព្រមានអាកាសធាតុតាម Telegram ត្រូវបានបើកដោយស្វ័យប្រវត្តិ។',
-        ),
-      );
-    });
+  function handleTelegramSuccess(account: Session) {
+    setErrorMsg(null);
+    setSession(account);
+    setNoticeMsg(
+      t.L(
+        'Signed in with Telegram! Automatic Telegram weather alerts are now active.',
+        'បានចូលគណនីតាម Telegram ជោគជ័យ! ការព្រមានអាកាសធាតុតាម Telegram ត្រូវបានបើកដោយស្វ័យប្រវត្តិ។',
+      ),
+    );
   }
 
   function handleSubscribe(e: FormEvent<HTMLFormElement>) {
@@ -852,12 +843,18 @@ export default function AccountPage() {
                     </span>
                     <div className="flex-grow border-t border-hair" />
                   </div>
-                  <div className="mt-2 flex flex-col items-center gap-1.5 rounded-2xl border border-hair bg-well/50 p-3">
-                    <TelegramLoginButton onAuth={handleTelegramAuth} disabled={busy} />
+                  <div className="mt-2 flex flex-col items-center gap-1.5">
+                    <TelegramLoginButton
+                      locationCode={communeCode}
+                      preferredLang={language}
+                      disabled={busy}
+                      onSuccess={handleTelegramSuccess}
+                      onError={(msg) => setErrorMsg(msg)}
+                    />
                     <p className="text-center text-[11.5px] text-fg2">
                       {t.L(
-                        'Automatically links @CambodiaWeatherAlertBot for instant weather warnings.',
-                        'ភ្ជាប់ @CambodiaWeatherAlertBot ដោយស្វ័យប្រវត្តិដើម្បីទទួលការព្រមានអាកាសធាតុភ្លាមៗ។',
+                        'Opens @CambodiaWeatherAlertBot — tap Start once for instant login & weather alerts.',
+                        'បើក @CambodiaWeatherAlertBot — ចុច Start ម្ដងដើម្បីចូលគណនី និងទទួលការព្រមានអាកាសធាតុភ្លាមៗ។',
                       )}
                     </p>
                   </div>
