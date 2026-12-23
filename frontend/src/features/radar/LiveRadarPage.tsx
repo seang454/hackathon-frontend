@@ -5,9 +5,10 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { getJson } from '@/lib/api/client';
 import { useResource } from '@/hooks/useResource';
+import { useCommunesOf, useDistricts, useVillagesOf } from '@/hooks/useWeatherData';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
-import type { ProvinceStation, RadarLayerId, RainViewerFrame, WindAnimSpeed } from './CambodiaRadarCanvas';
+import type { CommunePin, ProvinceStation, RadarLayerId, RainViewerFrame, WindAnimSpeed } from './CambodiaRadarCanvas';
 
 const CambodiaRadarCanvas = dynamic(() => import('./CambodiaRadarCanvas'), { ssr: false });
 
@@ -228,12 +229,22 @@ interface RainViewerResponse {
 
 export function LiveRadarPage() {
   const { t, lang, setLang } = useLanguage();
-  const { readings, commune } = useWeather();
+  const { readings, commune, setCommuneCode } = useWeather();
 
   const [mode, setMode] = useState<RadarMode>('global');
   const [layer, setLayer] = useState<RadarLayerId>('wind');
   const [model, setModel] = useState<ForecastModel>('ecmwf');
   const [windSpeed, setWindSpeed] = useState<WindAnimSpeed>('normal');
+
+  // Province -> District -> Commune -> Village drill-down inspector state
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectProvince, setInspectProvince] = useState<string | null>(null);
+  const [inspectDistrict, setInspectDistrict] = useState<string | null>(null);
+  const [inspectCommune, setInspectCommune] = useState<CommunePin | null>(null);
+
+  const districtsRes = useDistricts(inspectProvince);
+  const communesRes = useCommunesOf(inspectDistrict);
+  const villagesRes = useVillagesOf(inspectCommune?.code ?? null);
 
   // RainViewer live frames for Cambodia Live Radar mode
   const [rainHost, setRainHost] = useState('');
@@ -295,12 +306,45 @@ export function LiveRadarPage() {
 
   const activeLayerDef = RADAR_LAYERS.find((l) => l.id === layer) ?? RADAR_LAYERS[0];
 
-  const centerLat = commune?.lat ?? 12.565;
-  const centerLon = commune?.lon ?? 104.991;
+  const selectedStation = stations.find((s) => s.code === inspectProvince) ?? null;
+  const districtList = districtsRes.data?.data ?? [];
+  const selectedDistrictObj = districtList.find((d) => d.code === inspectDistrict) ?? null;
+  const communePins = useMemo<CommunePin[]>(
+    () =>
+      (communesRes.data?.data ?? [])
+        .filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon))
+        .map((c) => ({ code: c.code, en: c.en, kh: c.kh, lat: c.lat, lon: c.lon })),
+    [communesRes.data],
+  );
+  const villageList = villagesRes.data ?? [];
+
+  const selectProvince = (code: string) => {
+    setInspectProvince(code);
+    setInspectDistrict(null);
+    setInspectCommune(null);
+    setInspectorOpen(true);
+  };
+  const selectDistrict = (code: string) => {
+    setInspectDistrict(code);
+    setInspectCommune(null);
+  };
+  const selectCommune = (c: CommunePin) => {
+    setInspectCommune(c);
+    setCommuneCode(c.code);
+  };
+  const stepBackInspect = () => {
+    if (inspectCommune) setInspectCommune(null);
+    else if (inspectDistrict) setInspectDistrict(null);
+    else if (inspectProvince) setInspectProvince(null);
+  };
+
+  const centerLat = inspectCommune?.lat ?? selectedStation?.lat ?? commune?.lat ?? 12.565;
+  const centerLon = inspectCommune?.lon ?? selectedStation?.lng ?? commune?.lon ?? 104.991;
+  const windyZoom = inspectCommune ? 10 : inspectProvince ? 8 : 7;
   const windyUrl =
     `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km/h` +
-    `&zoom=7&overlay=${encodeURIComponent(activeLayerDef.windyOverlay)}&product=${encodeURIComponent(model)}` +
-    `&level=surface&lat=12.565&lon=104.991&detailLat=${centerLat.toFixed(3)}&detailLon=${centerLon.toFixed(3)}&marker=true`;
+    `&zoom=${windyZoom}&overlay=${encodeURIComponent(activeLayerDef.windyOverlay)}&product=${encodeURIComponent(model)}` +
+    `&level=surface&lat=${centerLat.toFixed(3)}&lon=${centerLon.toFixed(3)}&detailLat=${centerLat.toFixed(3)}&detailLon=${centerLon.toFixed(3)}&marker=true`;
 
   const frameTimeLabel = activeFrame
     ? new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-GB', {
@@ -390,6 +434,15 @@ export function LiveRadarPage() {
           )}
           <button
             type="button"
+            onClick={() => setInspectorOpen((v) => !v)}
+            className={`v2-press min-h-9 rounded-2xl px-3 text-[13px] font-semibold transition ${
+              inspectorOpen ? 'bg-accent text-on-accent' : 'bg-well text-fg hover:bg-fg/10'
+            }`}
+          >
+            {t.L('Inspect Area', 'ពិនិត្យតំបន់')}
+          </button>
+          <button
+            type="button"
             onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
             className="v2-press min-h-9 rounded-2xl bg-well px-3 text-[13px] font-semibold text-fg hover:bg-fg/10"
           >
@@ -402,7 +455,7 @@ export function LiveRadarPage() {
       <div className="relative isolate min-h-0 flex-1 w-full bg-[#0b1926]">
           {mode === 'global' ? (
             <iframe
-              key={`${activeLayerDef.windyOverlay}-${model}`}
+              key={`${activeLayerDef.windyOverlay}-${model}-${inspectProvince ?? 'kh'}-${inspectCommune?.code ?? 'none'}`}
               src={windyUrl}
               title={t.L('Global live animated weather map', 'ផែនទីអាកាសធាតុមានចលនាសកល')}
               className="h-full w-full border-0"
@@ -417,6 +470,11 @@ export function LiveRadarPage() {
               rainHost={rainHost}
               activeFrame={activeFrame}
               lang={lang}
+              focusProvince={inspectProvince}
+              communePins={communePins}
+              focusCommune={inspectCommune}
+              onSelectProvince={selectProvince}
+              onSelectCommune={selectCommune}
             />
           )}
 
@@ -450,6 +508,170 @@ export function LiveRadarPage() {
               );
             })}
           </aside>
+
+          {/* Right-Side Province -> District -> Commune -> Village Drill-Down Inspector */}
+          {inspectorOpen && (
+            <aside
+              aria-label={t.L('Area inspector', 'ពិនិត្យតំបន់តាមថ្នាក់')}
+              className={`pointer-events-auto absolute top-3 z-[460] flex max-h-[calc(100%-84px)] w-[280px] flex-col overflow-hidden rounded-2xl border border-white/20 bg-[#0f172a]/82 text-white shadow-2xl backdrop-blur-xl sm:w-[300px] ${
+                mode === 'cambodia' ? 'right-14' : 'right-3'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-white/15 px-3.5 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                    {!inspectProvince
+                      ? t.L('Step 1 · 25 Provinces', 'ថ្នាក់ទី ១ · ខេត្តទាំង ២៥')
+                      : !inspectDistrict
+                        ? t.L('Step 2 · Districts', 'ថ្នាក់ទី ២ · ស្រុក / ខណ្ឌ')
+                        : !inspectCommune
+                          ? t.L('Step 3 · Communes', 'ថ្នាក់ទី ៣ · ឃុំ / សង្កាត់')
+                          : t.L('Step 4 · Villages', 'ថ្នាក់ទី ៤ · ភូមិ')}
+                  </p>
+                  <p className="truncate text-[14px] font-bold">
+                    {inspectCommune
+                      ? lang === 'kh' ? inspectCommune.kh : inspectCommune.en
+                      : selectedDistrictObj
+                        ? t.pick(selectedDistrictObj)
+                        : selectedStation
+                          ? lang === 'kh' ? selectedStation.nameKh : selectedStation.nameEn
+                          : t.L('Cambodia', 'កម្ពុជា')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  {inspectProvince && (
+                    <button
+                      type="button"
+                      onClick={stepBackInspect}
+                      className="rounded-lg bg-white/12 px-2 py-1 text-[12px] font-semibold hover:bg-white/22"
+                    >
+                      ←
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setInspectorOpen(false)}
+                    aria-label={t.L('Close inspector', 'បិទ')}
+                    className="rounded-lg bg-white/10 px-2 py-1 text-[12px] hover:bg-white/20"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              {/* Live weather snapshot for selected province */}
+              {selectedStation?.reading && (
+                <div className="grid grid-cols-3 gap-1.5 border-b border-white/15 bg-white/5 px-3 py-2 text-center text-[11.5px]">
+                  <div className="rounded-lg bg-white/8 py-1">
+                    <span className="block text-[10px] text-white/65">{t.L('Temp', 'សីតុណ្ហភាព')}</span>
+                    <strong className="font-bold">{Math.round(selectedStation.reading.tempC)}°C</strong>
+                  </div>
+                  <div className="rounded-lg bg-white/8 py-1">
+                    <span className="block text-[10px] text-white/65">{t.L('Wind', 'ខ្យល់')}</span>
+                    <strong className="font-bold">{Math.round(selectedStation.reading.windKmh)} km/h</strong>
+                  </div>
+                  <div className="rounded-lg bg-white/8 py-1">
+                    <span className="block text-[10px] text-white/65">{t.L('Humidity', 'សំណើម')}</span>
+                    <strong className="font-bold">{Math.round(selectedStation.reading.humidity)}%</strong>
+                  </div>
+                </div>
+              )}
+
+              {/* Drill-down scrollable list */}
+              <div className="flex-1 overflow-y-auto p-2">
+                {!inspectProvince ? (
+                  <ul className="space-y-1">
+                    {stations.map((st) => (
+                      <li key={st.code}>
+                        <button
+                          type="button"
+                          onClick={() => selectProvince(st.code)}
+                          className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] transition hover:bg-white/12"
+                        >
+                          <span className="truncate font-medium">{lang === 'kh' ? st.nameKh : st.nameEn}</span>
+                          <span className="shrink-0 text-[12px] font-semibold text-cyan-300 tabular-nums">
+                            {st.reading ? `${Math.round(st.reading.tempC)}°` : '–'} ›
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : !inspectDistrict ? (
+                  <ul className="space-y-1">
+                    {districtList.length ? (
+                      districtList.map((d) => (
+                        <li key={d.code}>
+                          <button
+                            type="button"
+                            onClick={() => selectDistrict(d.code)}
+                            className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] transition hover:bg-white/12"
+                          >
+                            <span className="truncate font-medium">{t.pick(d)}</span>
+                            <span className="text-white/60">›</span>
+                          </button>
+                        </li>
+                      ))
+                    ) : (
+                      <li className="px-2 py-3 text-center text-[12.5px] text-white/65">{t.L('Loading districts…', 'កំពុងផ្ទុកស្រុក/ខណ្ឌ…')}</li>
+                    )}
+                  </ul>
+                ) : !inspectCommune ? (
+                  <ul className="space-y-1">
+                    {communePins.length ? (
+                      communePins.map((c) => (
+                        <li key={c.code}>
+                          <button
+                            type="button"
+                            onClick={() => selectCommune(c)}
+                            className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] transition hover:bg-white/12"
+                          >
+                            <span className="truncate font-medium">{lang === 'kh' ? c.kh : c.en}</span>
+                            <span className="text-white/60">›</span>
+                          </button>
+                        </li>
+                      ))
+                    ) : (
+                      <li className="px-2 py-3 text-center text-[12.5px] text-white/65">{t.L('Loading communes…', 'កំពុងផ្ទុកឃុំ/សង្កាត់…')}</li>
+                    )}
+                  </ul>
+                ) : (
+                  <div className="space-y-2.5 p-1">
+                    <p className="text-[12px] font-semibold text-white/80">
+                      {t.L(`Villages (${villageList.length})`, `ភូមិទាំងអស់ (${t.digits(villageList.length)})`)}
+                    </p>
+                    {villageList.length ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {villageList.map((v) => (
+                          <span
+                            key={v.code}
+                            className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[12px] font-medium text-white/95"
+                          >
+                            {lang === 'kh' ? v.nameKh : v.nameEn}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[12px] text-white/65">{t.L('Loading villages…', 'កំពុងផ្ទុកបញ្ជីភូមិ…')}</p>
+                    )}
+                    <div className="flex gap-1.5 pt-2">
+                      <Link
+                        href="/"
+                        className="flex-1 rounded-xl bg-accent py-2 text-center text-[12.5px] font-semibold text-on-accent"
+                      >
+                        {t.L('Open Forecast', 'មើលការព្យាករណ៍')}
+                      </Link>
+                      <Link
+                        href="/chat"
+                        className="flex-1 rounded-xl bg-white/15 py-2 text-center text-[12.5px] font-semibold text-white hover:bg-white/25"
+                      >
+                        {t.L('Ask AI', 'សួរ AI')}
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </aside>
+          )}
 
           {/* Right-Side Ventusky Vertical Color Scale (Cambodia Live Radar mode) */}
           {mode === 'cambodia' && (

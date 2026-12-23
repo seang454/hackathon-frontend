@@ -37,6 +37,14 @@ export interface RainViewerFrame {
   path: string;
 }
 
+export interface CommunePin {
+  code: string;
+  en: string;
+  kh: string;
+  lat: number;
+  lon: number;
+}
+
 interface Props {
   layer: RadarLayerId;
   windSpeed: WindAnimSpeed;
@@ -44,6 +52,11 @@ interface Props {
   rainHost: string;
   activeFrame: RainViewerFrame | null;
   lang: 'en' | 'kh';
+  focusProvince?: string | null;
+  communePins?: CommunePin[];
+  focusCommune?: CommunePin | null;
+  onSelectProvince?: (code: string) => void;
+  onSelectCommune?: (commune: CommunePin) => void;
 }
 
 const COMPASS_DEG: Record<string, number> = {
@@ -188,6 +201,17 @@ function colorForValue(layer: RadarLayerId, val: number): [number, number, numbe
   ]);
 }
 
+function extractProvinceCode(props?: Record<string, unknown>): string | null {
+  if (!props) return null;
+  for (const [key, val] of Object.entries(props)) {
+    if (/^(adm1_pcode|hrpcode|province_code|pro_code|code|pcode|gid_1|PRO_CODE_1)$/i.test(key)) {
+      const cleaned = String(val ?? '').replace(/^KH/i, '').trim();
+      if (/^\d{1,2}$/.test(cleaned)) return cleaned.padStart(2, '0');
+    }
+  }
+  return null;
+}
+
 export default function CambodiaRadarCanvas({
   layer,
   windSpeed,
@@ -195,15 +219,23 @@ export default function CambodiaRadarCanvas({
   rainHost,
   activeFrame,
   lang,
+  focusProvince,
+  communePins,
+  focusCommune,
+  onSelectProvince,
+  onSelectCommune,
 }: Props) {
   const mapElRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const radarLayerRef = useRef<L.TileLayer | null>(null);
   const markerGroupRef = useRef<L.LayerGroup | null>(null);
+  const communeGroupRef = useRef<L.LayerGroup | null>(null);
+  const geoLayerRef = useRef<L.GeoJSON | null>(null);
+  const provinceBoundsRef = useRef<Map<string, L.LatLngBounds>>(new Map());
 
-  const stateRef = useRef({ layer, windSpeed, stations, lang });
-  stateRef.current = { layer, windSpeed, stations, lang };
+  const stateRef = useRef({ layer, windSpeed, stations, lang, onSelectProvince, onSelectCommune });
+  stateRef.current = { layer, windSpeed, stations, lang, onSelectProvince, onSelectCommune };
 
   // 1. Initialize Leaflet map once
   useEffect(() => {
@@ -231,6 +263,7 @@ export default function CambodiaRadarCanvas({
     }).addTo(map);
 
     markerGroupRef.current = L.layerGroup().addTo(map);
+    communeGroupRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
     map.fitBounds(
@@ -241,17 +274,17 @@ export default function CambodiaRadarCanvas({
       { padding: [24, 24] },
     );
 
-    // Highlight Cambodia & all 25 provincial borders from live GeoJSON
+    // Highlight Cambodia & all 25 provincial borders from live GeoJSON (clickable to drill down)
     let cancelled = false;
     getJson<{ features?: unknown[]; data?: { features?: unknown[] } }>('/map/boundaries/province')
       .then((res) => {
         if (cancelled || !mapRef.current) return;
         const features = res.features ?? res.data?.features ?? [];
         if (!features.length) return;
-        L.geoJSON(
+        provinceBoundsRef.current.clear();
+        const geo = L.geoJSON(
           { type: 'FeatureCollection', features } as unknown as GeoJSON.GeoJsonObject,
           {
-            interactive: false,
             style: {
               color: '#38bdf8',
               weight: 1.6,
@@ -259,8 +292,19 @@ export default function CambodiaRadarCanvas({
               fillColor: '#38bdf8',
               fillOpacity: 0.08,
             },
+            onEachFeature: (feature, featureLayer) => {
+              const code = extractProvinceCode(feature.properties as Record<string, unknown> | undefined);
+              if (!code) return;
+              if ('getBounds' in featureLayer && typeof featureLayer.getBounds === 'function') {
+                provinceBoundsRef.current.set(code, (featureLayer as L.Polygon).getBounds());
+              }
+              featureLayer.on('click', () => {
+                stateRef.current.onSelectProvince?.(code);
+              });
+            },
           },
         ).addTo(mapRef.current);
+        geoLayerRef.current = geo;
       })
       .catch(() => {
         /* GeoJSON highlight is optional */
@@ -276,6 +320,8 @@ export default function CambodiaRadarCanvas({
       mapRef.current = null;
       radarLayerRef.current = null;
       markerGroupRef.current = null;
+      communeGroupRef.current = null;
+      geoLayerRef.current = null;
     };
   }, []);
 
@@ -328,9 +374,74 @@ export default function CambodiaRadarCanvas({
           { direction: 'top', offset: [0, -10] },
         );
       }
+      marker.on('click', () => {
+        stateRef.current.onSelectProvince?.(st.code);
+      });
       marker.addTo(group);
     }
   }, [stations, layer, lang]);
+
+  // 3b. Highlight focused province & fly camera smoothly on drill-down
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (geoLayerRef.current) {
+      geoLayerRef.current.setStyle((feature) => {
+        const code = extractProvinceCode(feature?.properties as Record<string, unknown> | undefined);
+        const isFocused = Boolean(focusProvince && code === focusProvince);
+        return {
+          color: isFocused ? '#facc15' : '#38bdf8',
+          weight: isFocused ? 2.8 : 1.4,
+          opacity: isFocused ? 1 : focusProvince ? 0.55 : 0.85,
+          fillColor: isFocused ? '#facc15' : '#38bdf8',
+          fillOpacity: isFocused ? 0.14 : 0.05,
+        };
+      });
+    }
+
+    if (focusCommune && Number.isFinite(focusCommune.lat) && Number.isFinite(focusCommune.lon)) {
+      map.flyTo([focusCommune.lat, focusCommune.lon], 12, { duration: 0.65 });
+    } else if (focusProvince) {
+      const b = provinceBoundsRef.current.get(focusProvince);
+      if (b) map.flyToBounds(b, { padding: [36, 36], maxZoom: 10, duration: 0.65 });
+    } else {
+      map.flyToBounds(
+        [
+          [10.15, 102.25],
+          [14.75, 107.68],
+        ],
+        { padding: [24, 24], duration: 0.65 },
+      );
+    }
+  }, [focusProvince, focusCommune]);
+
+  // 3c. Render clickable commune pins when drilling into a province/district
+  useEffect(() => {
+    const group = communeGroupRef.current;
+    if (!group) return;
+    group.clearLayers();
+    if (!communePins?.length) return;
+
+    for (const c of communePins) {
+      if (!Number.isFinite(c.lat) || !Number.isFinite(c.lon)) continue;
+      const isSelected = focusCommune?.code === c.code;
+      const m = L.circleMarker([c.lat, c.lon], {
+        radius: isSelected ? 8 : 5.5,
+        color: '#ffffff',
+        weight: isSelected ? 2.5 : 1.4,
+        fillColor: isSelected ? '#f59e0b' : '#0ea5e9',
+        fillOpacity: 0.92,
+      });
+      m.bindTooltip(lang === 'kh' ? c.kh : c.en, {
+        permanent: isSelected,
+        direction: 'top',
+        offset: [0, -8],
+      });
+      m.on('click', () => stateRef.current.onSelectCommune?.(c));
+      m.addTo(group);
+    }
+  }, [communePins, focusCommune, lang]);
 
   // 4. HTML5 Canvas animated wind particles + smooth interpolated heatmap overlay
   useEffect(() => {
