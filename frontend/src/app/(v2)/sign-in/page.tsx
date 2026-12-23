@@ -9,13 +9,20 @@ import { useAppState, type Session } from '@/providers/AppStateProvider';
 import { env } from '@/config/env';
 import { useResource } from '@/hooks/useResource';
 import { useCommune } from '@/hooks/useWeatherData';
-import { GlassSelect } from '@/components/ui/GlassSelect';
 import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
 import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
 
 type Favorite = { id: number; locationCode: string; label: string };
 type Subscription = { id: number; userId: number; channel: string; locationCode: string; target: string };
-type ProfileMe = { userId: number; fullName: string; email?: string | null; phone?: string | null; role?: string | null; preferredLang?: string | null };
+type ProfileMe = {
+  userId: number;
+  fullName: string;
+  email?: string | null;
+  phone?: string | null;
+  telegramChatId?: string | null;
+  role?: string | null;
+  preferredLang?: string | null;
+};
 type BillingSub = { effectivePlan?: { code: string; nameEn: string; nameKh: string; aiDailyLimit: number } };
 
 export default function AccountPage() {
@@ -28,8 +35,9 @@ export default function AccountPage() {
   const [register, setRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [autoSubscribe, setAutoSubscribe] = useState(true);
-  const [subChannel, setSubChannel] = useState<'EMAIL' | 'TELEGRAM'>('EMAIL');
-  const [subTarget, setSubTarget] = useState('');
+  const [showEmailConnect, setShowEmailConnect] = useState(false);
+  const [connectEmailInput, setConnectEmailInput] = useState('');
+  const [showTelegramConnect, setShowTelegramConnect] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
@@ -168,26 +176,31 @@ export default function AccountPage() {
     );
   }
 
-  function handleSubscribe(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const resolvedTarget = (subTarget.trim() || (subChannel === 'EMAIL' ? (profileMe.data?.email ?? '') : '')).trim();
-    if (!resolvedTarget) return;
+  function subscribeChannel(channel: 'EMAIL' | 'TELEGRAM', target: string) {
+    const clean = target.trim();
+    if (!clean) return;
     void run(async () => {
       await request('/notifications/subscribe', {
         locationCode: communeCode,
         language,
-        channel: subChannel,
-        target: resolvedTarget,
+        channel,
+        target: clean,
       });
-      setSubTarget('');
+      setShowEmailConnect(false);
+      setConnectEmailInput('');
       setNoticeMsg(
         t.L(
-          `${subChannel === 'EMAIL' ? 'Email' : 'Telegram'} alerts enabled for this commune!`,
-          `បានជាវការព្រមានតាម ${subChannel === 'EMAIL' ? 'Email' : 'Telegram'} សម្រាប់ឃុំនេះរួចរាល់!`,
+          `${channel === 'EMAIL' ? 'Email' : 'Telegram'} alerts connected for this commune!`,
+          `បានភ្ជាប់ការព្រមានតាម ${channel === 'EMAIL' ? 'Email' : 'Telegram'} សម្រាប់ឃុំនេះរួចរាល់!`,
         ),
       );
       subs.retry();
     });
+  }
+
+  function handleEmailConnectSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    subscribeChannel('EMAIL', connectEmailInput);
   }
 
   // Signed-in User Profile & Account Dashboard
@@ -488,87 +501,238 @@ export default function AccountPage() {
               </div>
             </section>
 
-            {/* Automatic Alert Subscriptions */}
+            {/* Automatic Alert Subscriptions — 1-Click Connect Email & Telegram */}
             <section className="glass-card space-y-4 rounded-[26px] p-5 sm:p-6">
-              <div className="flex items-center gap-2">
-                <IconBell size={19} className="text-accent" />
-                <h2 className="text-[18px] font-semibold text-fg">
-                  {t.L('Automatic weather alerts', 'ការព្រមានអាកាសធាតុស្វ័យប្រវត្តិ')}
-                </h2>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <IconBell size={19} className="text-accent" />
+                  <h2 className="text-[18px] font-semibold text-fg">
+                    {t.L('Automatic weather alerts', 'ការព្រមានអាកាសធាតុស្វ័យប្រវត្តិ')}
+                  </h2>
+                </div>
+                <span className="rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-fg2">
+                  {place.fresh && place.data ? t.pick(place.data.data) : communeCode}
+                </span>
               </div>
               <p className="text-[13.5px] leading-relaxed text-fg2">
                 {t.L(
-                  'Subscribe once — our open-data monitor automatically alerts you for heatwaves, heavy rain, storms, flood risk, high UV, and poor air quality.',
-                  'ជាវតែម្ដង — ប្រព័ន្ធតាមដានទិន្នន័យផ្ទាល់នឹងផ្ញើការព្រមានដោយស្វ័យប្រវត្តិពេលមានរលកកម្ដៅ ភ្លៀងខ្លាំង ព្យុះ ទឹកជំនន់ UV ខ្ពស់ ឬខ្យល់ពុល។',
+                  'Connect Email or Telegram in one click to receive automatic heatwave, storm, flood, UV, and air-quality warnings.',
+                  'ភ្ជាប់ Email ឬ Telegram ដោយចុចតែម្ដង ដើម្បីទទួលការព្រមានរលកកម្ដៅ ព្យុះ ទឹកជំនន់ UV និងខ្យល់ពុលដោយស្វ័យប្រវត្តិ។',
                 )}
               </p>
+
               {noticeMsg && (
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-[13px] font-medium text-emerald-700 dark:text-emerald-300">
                   <span>{noticeMsg}</span>
                   <button type="button" onClick={() => setNoticeMsg(null)} className="text-xs opacity-70 hover:opacity-100">✕</button>
                 </div>
               )}
-              <form onSubmit={handleSubscribe} className="grid gap-3">
-                <GlassSelect
-                  name="channel"
-                  value={subChannel}
-                  onChange={(v) => setSubChannel(v as 'EMAIL' | 'TELEGRAM')}
-                  ariaLabel={t.L('Notification channel', 'បណ្ដាញផ្ញើសារ')}
-                  options={[
-                    { value: 'EMAIL', label: 'Email' },
-                    { value: 'TELEGRAM', label: 'Telegram' },
-                  ]}
-                />
-                <input
-                  required
-                  maxLength={255}
-                  name="target"
-                  value={subTarget || (subChannel === 'EMAIL' ? (me?.email ?? '') : '')}
-                  onChange={(e) => setSubTarget(e.target.value)}
-                  placeholder={
-                    subChannel === 'EMAIL'
-                      ? t.L('Your email (e.g. name@gmail.com)', 'អ៊ីមែលរបស់អ្នក (ឧ. name@gmail.com)')
-                      : t.L('Your Telegram Chat ID (from @userinfobot)', 'Telegram Chat ID (យកពី @userinfobot)')
-                  }
-                  className="min-h-11 w-full rounded-xl border border-hair bg-well px-3.5 text-[15px] text-fg placeholder:text-fg2"
-                />
-                <button
-                  type="submit"
-                  disabled={busy || !place.fresh}
-                  className="v2-press min-h-11 rounded-xl bg-accent px-4 text-[15px] font-semibold text-on-accent disabled:opacity-50"
-                >
-                  {t.L('Subscribe for this commune', 'ជាវសម្រាប់ឃុំនេះ')}
-                </button>
-              </form>
-              <div className="space-y-2">
-                {subs.fresh &&
-                  subs.data
-                    ?.filter((s) => s.userId === session.userId)
-                    .map((s) => (
-                      <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2.5 text-[14px]">
-                        <div className="min-w-0">
-                          <span className="inline-block rounded-md bg-accent/15 px-1.5 py-0.5 text-[11px] font-bold text-accent">
-                            {s.channel}
+
+              {(() => {
+                const mySubs = (subs.fresh ? subs.data : [])?.filter((s) => s.userId === session.userId) ?? [];
+                const emailSub = mySubs.find((s) => s.channel === 'EMAIL' && s.locationCode === communeCode);
+                const tgSub = mySubs.find((s) => s.channel === 'TELEGRAM' && s.locationCode === communeCode);
+                const otherSubs = mySubs.filter((s) => s.locationCode !== communeCode);
+
+                return (
+                  <div className="space-y-3">
+                    {/* 1. Telegram Connect Row */}
+                    <div className="rounded-2xl border border-hair bg-well/65 p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#2AABEE]/15 text-[#2AABEE]">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                              <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
+                            </svg>
                           </span>
-                          <span className="ml-2 truncate font-medium text-fg">{s.target}</span>
-                          <span className="ml-1.5 text-[12px] text-fg2">({s.locationCode})</span>
+                          <div className="min-w-0">
+                            <p className="text-[15px] font-semibold text-fg">Telegram</p>
+                            <p className="truncate text-[12.5px] text-fg2">
+                              {tgSub
+                                ? `${t.L('Connected', 'បានភ្ជាប់')} · ${tgSub.target}`
+                                : me?.telegramChatId
+                                  ? `${t.L('Ready to enable', 'រួចរាល់សម្រាប់បើក')} · ${me.telegramChatId}`
+                                  : t.L('Instant bot alerts via @CambodiaWeatherAlertBot', 'ទទួលការព្រមានភ្លាមៗតាម @CambodiaWeatherAlertBot')}
+                            </p>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() =>
-                            run(async () => {
-                              await request('/notifications/subscriptions/' + s.id, undefined, true);
-                              subs.retry();
-                            })
-                          }
-                          className="shrink-0 text-[13px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
-                        >
-                          {t.L('Unsubscribe', 'ឈប់ជាវ')}
-                        </button>
+
+                        {tgSub ? (
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">
+                              ✓ {t.L('Active', 'កំពុងដំណើរការ')}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                run(async () => {
+                                  await request('/notifications/subscriptions/' + tgSub.id, undefined, true);
+                                  subs.retry();
+                                })
+                              }
+                              className="cursor-pointer rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-fg2 hover:bg-well hover:text-[var(--lvc-red)]"
+                            >
+                              {t.L('Disconnect', 'ផ្តាច់')}
+                            </button>
+                          </div>
+                        ) : me?.telegramChatId ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => subscribeChannel('TELEGRAM', me.telegramChatId!)}
+                            className="v2-press cursor-pointer rounded-xl bg-[#2AABEE] px-4 py-2 text-[13.5px] font-semibold text-white hover:brightness-105 disabled:opacity-50"
+                          >
+                            {t.L('Connect Telegram', 'ភ្ជាប់ Telegram')}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setShowTelegramConnect((v) => !v)}
+                            className="v2-press cursor-pointer rounded-xl bg-[#2AABEE] px-4 py-2 text-[13.5px] font-semibold text-white hover:brightness-105 disabled:opacity-50"
+                          >
+                            {showTelegramConnect ? t.L('Close', 'បិទ') : t.L('Connect Telegram', 'ភ្ជាប់ Telegram')}
+                          </button>
+                        )}
                       </div>
-                    ))}
-              </div>
+
+                      {!tgSub && !me?.telegramChatId && showTelegramConnect && (
+                        <div className="mt-3 border-t border-hair pt-3">
+                          <TelegramLoginButton
+                            locationCode={communeCode}
+                            preferredLang={language}
+                            disabled={busy}
+                            onSuccess={(account) => {
+                              setShowTelegramConnect(false);
+                              handleTelegramSuccess(account);
+                              subs.retry();
+                              profileMe.retry();
+                            }}
+                            onError={(msg) => setErrorMsg(msg)}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 2. Email Connect Row */}
+                    <div className="rounded-2xl border border-hair bg-well/65 p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                              <path d="m3 7 9 6 9-6" />
+                            </svg>
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[15px] font-semibold text-fg">Email</p>
+                            <p className="truncate text-[12.5px] text-fg2">
+                              {emailSub
+                                ? `${t.L('Connected', 'បានភ្ជាប់')} · ${emailSub.target}`
+                                : me?.email
+                                  ? `${t.L('Ready to enable', 'រួចរាល់សម្រាប់បើក')} · ${me.email}`
+                                  : t.L('Receive daily summaries & weather alerts by email', 'ទទួលសេចក្ដីសង្ខេប និងការព្រមានអាកាសធាតុតាម Email')}
+                            </p>
+                          </div>
+                        </div>
+
+                        {emailSub ? (
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">
+                              ✓ {t.L('Active', 'កំពុងដំណើរការ')}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                run(async () => {
+                                  await request('/notifications/subscriptions/' + emailSub.id, undefined, true);
+                                  subs.retry();
+                                })
+                              }
+                              className="cursor-pointer rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-fg2 hover:bg-well hover:text-[var(--lvc-red)]"
+                            >
+                              {t.L('Disconnect', 'ផ្តាច់')}
+                            </button>
+                          </div>
+                        ) : me?.email ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => subscribeChannel('EMAIL', me.email!)}
+                            className="v2-press cursor-pointer rounded-xl bg-accent px-4 py-2 text-[13.5px] font-semibold text-on-accent hover:opacity-95 disabled:opacity-50"
+                          >
+                            {t.L('Connect Email', 'ភ្ជាប់ Email')}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setShowEmailConnect((v) => !v)}
+                            className="v2-press cursor-pointer rounded-xl bg-accent px-4 py-2 text-[13.5px] font-semibold text-on-accent hover:opacity-95 disabled:opacity-50"
+                          >
+                            {showEmailConnect ? t.L('Close', 'បិទ') : t.L('Connect Email', 'ភ្ជាប់ Email')}
+                          </button>
+                        )}
+                      </div>
+
+                      {!emailSub && !me?.email && showEmailConnect && (
+                        <form onSubmit={handleEmailConnectSubmit} className="mt-3 flex flex-col gap-2 border-t border-hair pt-3 sm:flex-row">
+                          <input
+                            type="email"
+                            required
+                            value={connectEmailInput}
+                            onChange={(e) => setConnectEmailInput(e.target.value)}
+                            placeholder={t.L('Enter your email (e.g. name@gmail.com)', 'បញ្ចូល Email របស់អ្នក (ឧ. name@gmail.com)')}
+                            className="min-h-10 flex-1 rounded-xl border border-hair bg-surface px-3.5 text-[14px] text-fg placeholder:text-fg2"
+                          />
+                          <button
+                            type="submit"
+                            disabled={busy}
+                            className="v2-press min-h-10 shrink-0 rounded-xl bg-accent px-4 text-[13.5px] font-semibold text-on-accent disabled:opacity-50"
+                          >
+                            {t.L('Connect', 'ភ្ជាប់')}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+
+                    {/* Other commune subscriptions, if any */}
+                    {otherSubs.length > 0 && (
+                      <div className="space-y-1.5 pt-1">
+                        <p className="text-[12px] font-semibold uppercase tracking-wide text-fg2">
+                          {t.L('Other subscribed communes', 'ឃុំផ្សេងទៀតដែលបានភ្ជាប់')}
+                        </p>
+                        {otherSubs.map((s) => (
+                          <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2 text-[13.5px]">
+                            <div className="min-w-0">
+                              <span className="inline-block rounded-md bg-accent/15 px-1.5 py-0.5 text-[11px] font-bold text-accent">
+                                {s.channel}
+                              </span>
+                              <span className="ml-2 truncate font-medium text-fg">{s.target}</span>
+                              <span className="ml-1.5 text-[12px] text-fg2">({s.locationCode})</span>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() =>
+                                run(async () => {
+                                  await request('/notifications/subscriptions/' + s.id, undefined, true);
+                                  subs.retry();
+                                })
+                              }
+                              className="shrink-0 cursor-pointer text-[12.5px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
+                            >
+                              {t.L('Disconnect', 'ផ្តាច់')}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </section>
           </div>
         </div>
