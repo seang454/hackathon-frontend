@@ -53,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<SheetName>(null);
   const shell = useMemo(() => ({ openSheet: setSheet }), []);
   const { t, lang, setLang } = useLanguage();
-  const { scenario, setScenario, session } = useAppState();
+  const { scenario, setScenario, session, locating, locateError, clearLocateError, detectLocation } = useAppState();
   const { commune } = useWeather();
   const [sheetsReady, setSheetsReady] = useState(false);
   useEffect(() => {
@@ -85,6 +85,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="hidden flex-1 lg:block" />
           <button
             type="button"
+            onClick={() => void detectLocation()}
+            disabled={locating}
+            aria-label={t.L('Detect my current location', 'រកទីតាំងបច្ចុប្បន្នរបស់ខ្ញុំ')}
+            title={t.L('Detect my current GPS location', 'រកទីតាំង GPS បច្ចុប្បន្នរបស់ខ្ញុំ')}
+            className="v2-press flex h-11 items-center gap-1.5 rounded-2xl bg-accent/10 px-2.5 text-[14px] font-semibold text-accent transition hover:bg-accent/15 disabled:opacity-60 sm:px-3.5"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+              <circle cx="12" cy="12" r="7" />
+            </svg>
+            <span className="hidden sm:inline">{locating ? t.L('Locating…', 'កំពុងរក…') : t.L('Locate me', 'ទីតាំងខ្ញុំ')}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
             lang={lang === 'kh' ? 'en' : 'km'}
             aria-label={lang === 'kh' ? 'Switch to English' : 'ប្ដូរទៅភាសាខ្មែរ'}
@@ -99,6 +114,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             <IconUser size={18} /> {t.L('Sign in', 'ចូលគណនី')}
           </Link>
         </div>
+        {locateError && (
+          <div role="status" className="v2-glass mt-2 flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-amber-500/35 px-4 py-1.5 text-[13.5px] font-medium text-fg">
+            <p className="leading-snug">
+              {locateError === 'denied'
+                ? t.L('Location permission denied. Allow location access in your browser.', 'បានបដិសេធសិទ្ធិទីតាំង។ សូមអនុញ្ញាតទីតាំងក្នុង Browser របស់អ្នក។')
+                : locateError === 'unsupported'
+                  ? t.L('This browser does not support GPS location.', 'Browser នេះមិនគាំទ្រទីតាំង GPS ទេ។')
+                  : t.L('Could not detect your current location. Please try again.', 'មិនអាចរកទីតាំងបច្ចុប្បន្នបានទេ។ សូមសាកម្ដងទៀត។')}
+            </p>
+            <button type="button" onClick={clearLocateError} aria-label={t.L('Close', 'បិទ')} className="v2-press min-h-9 shrink-0 rounded-xl px-2.5 text-[13px] font-semibold text-fg2 hover:bg-fg/8 hover:text-fg">
+              ✕
+            </button>
+          </div>
+        )}
         {drill && (
           <div role="status" className="mt-2 flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-[#a3142a] pl-4 pr-1 text-white">
             <p className="py-1.5 text-[14px] font-semibold leading-snug">{t.L('DRILL, NOT REAL. No alert is sent.', 'សមយុទ្ធ មិនមែនពិត។ មិនមានការផ្ញើការព្រមានទេ។')}</p>

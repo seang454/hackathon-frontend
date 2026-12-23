@@ -13,7 +13,6 @@ import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/c
 
 type Favorite = { id: number; locationCode: string; label: string };
 type Subscription = { id: number; userId: number; channel: string; locationCode: string; target: string };
-type AlertRule = { id: number; locationCode: string; metric: string; threshold: number; severity: string; active: boolean };
 type ProfileMe = { userId: number; fullName: string; email?: string | null; phone?: string | null; role?: string | null; preferredLang?: string | null };
 type BillingSub = { effectivePlan?: { code: string; nameEn: string; nameKh: string; aiDailyLimit: number } };
 
@@ -60,9 +59,6 @@ export default function AccountPage() {
   );
   const subs = useResource(session ? 'subscriptions:' + session.userId : null, () =>
     request<Subscription[]>('/notifications/subscriptions'),
-  );
-  const rules = useResource(session ? 'alert-rules:' + session.userId : null, () =>
-    request<AlertRule[]>('/alerts/rules'),
   );
   const profileMe = useResource(session ? 'profile-me:' + session.userId : null, () =>
     request<ProfileMe>('/auth/me'),
@@ -125,22 +121,6 @@ export default function AccountPage() {
         target: data.get('target'),
       });
       subs.retry();
-    });
-  }
-
-  function handleAddRule(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const threshold = Number(data.get('threshold'));
-    if (!Number.isFinite(threshold)) return;
-    void run(async () => {
-      await request('/alerts/rules', {
-        locationCode: communeCode.slice(0, 2),
-        metric: String(data.get('metric') ?? 'TEMP_C'),
-        threshold,
-        severity: String(data.get('severity') ?? 'HIGH'),
-      });
-      rules.retry();
     });
   }
 
@@ -276,7 +256,7 @@ export default function AccountPage() {
 
                   <div>
                     <p className="text-[12px] font-semibold uppercase tracking-wider text-fg2">
-                      {t.L('Quick communes & rules', 'ឃុំសង្កាត់ និងច្បាប់សកម្ម')}
+                      {t.L('Quick communes', 'ឃុំសង្កាត់សំខាន់ៗ')}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5 lg:justify-end">
                       {favorites.fresh && favorites.data?.length ? (
@@ -292,7 +272,7 @@ export default function AccountPage() {
                         ))
                       ) : (
                         <span className="rounded-full bg-well px-3 py-1 text-[12.5px] text-fg2">
-                          {t.L(`${rules.data?.length ?? 0} alert rules`, `ច្បាប់ព្រមាន ${t.digits(rules.data?.length ?? 0)}`)}
+                          {t.L('Auto alerts active', 'ការព្រមានស្វ័យប្រវត្តិសកម្ម')}
                         </span>
                       )}
                     </div>
@@ -424,14 +404,20 @@ export default function AccountPage() {
               </div>
             </section>
 
-            {/* Alert Subscriptions */}
+            {/* Automatic Alert Subscriptions */}
             <section className="glass-card space-y-4 rounded-[26px] p-5 sm:p-6">
               <div className="flex items-center gap-2">
                 <IconBell size={19} className="text-accent" />
                 <h2 className="text-[18px] font-semibold text-fg">
-                  {t.L('Weather alert subscriptions', 'ការជាវការព្រមានអាកាសធាតុ')}
+                  {t.L('Automatic weather alerts', 'ការព្រមានអាកាសធាតុស្វ័យប្រវត្តិ')}
                 </h2>
               </div>
+              <p className="text-[13.5px] leading-relaxed text-fg2">
+                {t.L(
+                  'Subscribe once — our open-data monitor automatically alerts you for heatwaves, heavy rain, storms, flood risk, high UV, and poor air quality.',
+                  'ជាវតែម្ដង — ប្រព័ន្ធតាមដានទិន្នន័យផ្ទាល់នឹងផ្ញើការព្រមានដោយស្វ័យប្រវត្តិពេលមានរលកកម្ដៅ ភ្លៀងខ្លាំង ព្យុះ ទឹកជំនន់ UV ខ្ពស់ ឬខ្យល់ពុល។',
+                )}
+              </p>
               <form onSubmit={handleSubscribe} className="grid gap-3">
                 <GlassSelect
                   name="channel"
@@ -484,101 +470,6 @@ export default function AccountPage() {
               </div>
             </section>
           </div>
-
-          {/* Custom Alert Threshold Rules Manager */}
-          <section className="glass-card space-y-4 rounded-[26px] p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <IconSparkles size={19} className="text-accent" />
-                <h2 className="text-[18px] font-semibold text-fg">
-                  {t.L('Custom weather alert rules', 'ច្បាប់ព្រមានអាកាសធាតុផ្ទាល់ខ្លួន')}
-                </h2>
-              </div>
-              <span className="rounded-full bg-well px-3 py-1 text-[12px] font-semibold text-fg2">
-                {t.L('Province', 'ខេត្ត')}: {place.fresh && place.data ? t.pick(place.data.data.province) : communeCode.slice(0, 2)}
-              </span>
-            </div>
-
-            <form onSubmit={handleAddRule} className="grid gap-3 sm:grid-cols-4">
-              <GlassSelect
-                name="metric"
-                defaultValue="TEMP_C"
-                ariaLabel={t.L('Weather metric', 'ប្រភេទទិន្នន័យ')}
-                options={[
-                  { value: 'TEMP_C', label: t.L('Temperature (°C)', 'សីតុណ្ហភាព (°C)') },
-                  { value: 'PRECIP_MM', label: t.L('Rainfall (mm)', 'ទឹកភ្លៀង (ម.ម)') },
-                  { value: 'WIND_KPH', label: t.L('Wind speed (km/h)', 'ល្បឿនខ្យល់ (គ.ម/ម៉)') },
-                  { value: 'PM25', label: 'PM2.5 (µg/m³)' },
-                  { value: 'UV', label: 'UV Index' },
-                ]}
-              />
-              <input
-                name="threshold"
-                type="number"
-                step="any"
-                defaultValue="35"
-                required
-                placeholder={t.L('Threshold', 'កម្រិតព្រមាន')}
-                className="min-h-11 rounded-xl border border-hair bg-well px-3 text-[14px] text-fg"
-              />
-              <GlassSelect
-                name="severity"
-                defaultValue="HIGH"
-                ariaLabel={t.L('Severity', 'កម្រិតធ្ងន់ធ្ងរ')}
-                options={[
-                  { value: 'LOW', label: 'LOW' },
-                  { value: 'MEDIUM', label: 'MEDIUM' },
-                  { value: 'HIGH', label: 'HIGH' },
-                  { value: 'CRITICAL', label: 'CRITICAL' },
-                ]}
-              />
-              <button
-                type="submit"
-                disabled={busy}
-                className="v2-press min-h-11 rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent disabled:opacity-50"
-              >
-                {t.L('+ Add Rule', '+ បន្ថែមច្បាប់')}
-              </button>
-            </form>
-
-            <div className="space-y-2">
-              {rules.fresh && rules.data?.length ? (
-                rules.data.map((r) => (
-                  <div
-                    key={r.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2.5 text-[14px]"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-accent/15 px-2 py-0.5 text-[12px] font-bold text-accent">
-                        {r.severity}
-                      </span>
-                      <span className="font-semibold text-fg">
-                        {r.metric} ≥ {r.threshold}
-                      </span>
-                      <span className="text-[12.5px] text-fg2">({t.L('Code', 'កូដ')} {r.locationCode})</span>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          await request('/alerts/rules/' + r.id, undefined, true);
-                          rules.retry();
-                        })
-                      }
-                      className="text-[13px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
-                    >
-                      {t.L('Delete', 'លុប')}
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <p className="text-[14px] text-fg2">
-                  {t.L('No custom threshold rules yet.', 'មិនទាន់មានច្បាប់ព្រមានផ្ទាល់ខ្លួនទេ។')}
-                </p>
-              )}
-            </div>
-          </section>
         </div>
       </div>
     );

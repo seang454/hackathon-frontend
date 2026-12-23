@@ -68,6 +68,8 @@ export interface MapCommune extends Name {
   path: string | null;
   x: number;
   y: number;
+  lat?: number;
+  lon?: number;
   approximate: boolean;
 }
 

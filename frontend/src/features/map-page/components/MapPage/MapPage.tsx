@@ -1,5 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useShell } from '@/components/layout/AppShell';
@@ -7,6 +8,7 @@ import { LoadingLines, MissingNote, SolidCard } from '@/components/ui/SolidCard'
 import { Segmented } from '@/components/ui/Segmented';
 import { IconChevron, IconPin } from '@/components/ui/Icons';
 import { useLanguage } from '@/providers/LanguageProvider';
+import { useAppState } from '@/providers/AppStateProvider';
 import { useWeather } from '@/providers/WeatherProvider';
 import { useCommuneForecasts, useCommuneMap, useProvinceForecasts, useProvinceMap } from '@/hooks/useWeatherData';
 import { ageText } from '@/lib/domain/age';
@@ -17,12 +19,16 @@ import { CommuneSummary } from '../CommuneSummary';
 import { LevelLegend } from '../LevelLegend';
 import { MapCanvas, type Zoom } from '../MapCanvas';
 
+const LeafletMap = dynamic(() => import('../LeafletMap/LeafletMap'), { ssr: false });
+
 type Source = 'forecast' | 'readings';
+type MapStyle = 'vector' | 'street' | 'satellite';
 
 /** Country, province, commune: one map that glides between them, coloured by warning level. */
 export function MapPage() {
   const { t } = useLanguage();
   const { openSheet } = useShell();
+  const { userPos } = useAppState();
   const wx = useWeather();
   const { commune, communeCode, setCommuneCode, scenario, drill, readings, reading, now } = wx;
 
@@ -33,6 +39,7 @@ export function MapPage() {
   const [source, setSource] = useState<Source>('forecast');
   const [day, setDay] = useState<DayChoice>('all');
   const [hovered, setHovered] = useState<string | null>(null);
+  const [mapStyle, setMapStyle] = useState<MapStyle>('street');
 
   // Picking another place in the search sheet moves the map there.
   const [lastCode, setLastCode] = useState(communeCode);
@@ -127,20 +134,37 @@ export function MapPage() {
             )}
           </div>
 
-          <div className="relative h-[min(58svh,440px)] min-h-[320px] overflow-hidden bg-[var(--map-water)]/45 lg:h-[580px]">
+          <div className="relative isolate h-[min(58svh,440px)] min-h-[320px] overflow-hidden bg-[var(--map-water)]/45 lg:h-[580px]">
             {map.data ? (
-              <MapCanvas
-                map={map.data.data}
-                communes={communes}
-                provinceLevels={provinceLevels}
-                communeLevels={communeLevels}
-                zoom={zoom}
-                province={province}
-                selected={commune}
-                hovered={hovered}
-                onProvince={openProvince}
-                onCommune={openCommune}
-              />
+              mapStyle === 'vector' ? (
+                <MapCanvas
+                  map={map.data.data}
+                  communes={communes}
+                  provinceLevels={provinceLevels}
+                  communeLevels={communeLevels}
+                  zoom={zoom}
+                  province={province}
+                  selected={commune}
+                  hovered={hovered}
+                  onProvince={openProvince}
+                  onCommune={openCommune}
+                />
+              ) : (
+                <LeafletMap
+                  mode={mapStyle}
+                  provinces={map.data.data.provinces}
+                  communes={communes}
+                  provinceLevels={provinceLevels}
+                  communeLevels={communeLevels}
+                  zoom={zoom}
+                  province={province}
+                  selected={commune}
+                  userPos={userPos}
+                  hovered={hovered}
+                  onProvince={openProvince}
+                  onCommune={openCommune}
+                />
+              )
             ) : (
               <div className="grid h-full place-items-center p-6">
                 {map.error ? (
@@ -150,7 +174,7 @@ export function MapPage() {
                 )}
               </div>
             )}
-            <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+            <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex items-start justify-between gap-2">
               {!inCountry ? (
                 <button type="button" onClick={back} className="v2-glass v2-press pointer-events-auto flex min-h-11 max-w-[75%] items-center gap-1.5 rounded-2xl pl-2.5 pr-4 text-left text-[15px] font-semibold text-fg">
                   <IconChevron size={18} className="shrink-0 rotate-90" />
@@ -160,12 +184,41 @@ export function MapPage() {
                 <span />
               )}
               {zoom !== 'commune' && commune && (
-                <button type="button" onClick={() => openCommune(commune.code)} className="v2-glass v2-press pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-2xl px-3.5 text-[15px] font-semibold text-fg">
-                  <IconPin size={18} /> {t.L('My commune', 'ឃុំរបស់ខ្ញុំ')}
+                <button type="button" onClick={() => openCommune(commune.code)} className={`v2-glass v2-press pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-2xl px-3.5 text-[14px] font-semibold text-fg ${mapStyle !== 'vector' ? 'mr-10' : ''}`}>
+                  <IconPin size={17} /> {t.L('My commune', 'ឃុំរបស់ខ្ញុំ')}
                 </button>
               )}
             </div>
-            <p className="v2-glass absolute bottom-3 left-3 max-w-[80%] rounded-xl px-3 py-1.5 text-[13px] font-semibold leading-snug text-fg">{note}</p>
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[500] flex flex-wrap items-end justify-between gap-2">
+              <p className="v2-glass pointer-events-auto max-w-[60%] rounded-xl px-3 py-1.5 text-[13px] font-semibold leading-snug text-fg">{note}</p>
+              <div
+                role="group"
+                aria-label={t.L('Map layers', 'ស្រទាប់ផែនទី')}
+                className={`v2-glass pointer-events-auto flex items-center gap-1 rounded-2xl p-1 shadow-lg ${mapStyle !== 'vector' ? 'mb-5' : ''}`}
+              >
+                {(
+                  [
+                    { id: 'street', label: t.L('Map', 'ផែនទី') },
+                    { id: 'satellite', label: t.L('Satellite', 'ផ្កាយរណប') },
+                    { id: 'vector', label: t.L('Vector', 'វ៉ិចទ័រ') },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setMapStyle(opt.id)}
+                    aria-pressed={mapStyle === opt.id}
+                    className={`rounded-xl px-3 py-1.5 text-[13px] font-semibold transition ${
+                      mapStyle === opt.id
+                        ? 'bg-accent text-on-accent shadow-sm'
+                        : 'text-fg hover:bg-well'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 

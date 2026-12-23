@@ -6,6 +6,7 @@ import { GlassSelect } from '@/components/ui/GlassSelect';
 import { IconOpen, IconShield } from '@/components/ui/Icons';
 import { LoadingLines, SolidCard } from '@/components/ui/SolidCard';
 import { env } from '@/config/env';
+import { useProvinces } from '@/hooks/useWeatherData';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
 
@@ -46,13 +47,47 @@ interface NotifLog {
   createdAt?: string;
 }
 
+interface AlertRule {
+  id: number;
+  locationCode: string;
+  metric: string;
+  threshold: number;
+  severity: string;
+  active: boolean;
+}
+
 export function AdminPage() {
   const { t } = useLanguage();
   const { session } = useAppState();
+  const provinces = useProvinces();
+  const provinceList = provinces.data?.data ?? [];
+
+  const provinceName = (code: string) => {
+    const p = provinceList.find((item) => item.code === code.slice(0, 2));
+    return p ? t.pick(p) : `${t.L('Code', 'កូដ')} ${code}`;
+  };
+
+  const metricLabel = (metric: string, threshold: number) => {
+    switch (metric) {
+      case 'TEMP_C':
+        return `${t.L('Temperature', 'សីតុណ្ហភាព')} ≥ ${t.num(threshold, 1)}°C`;
+      case 'PRECIP_MM':
+        return `${t.L('Rainfall', 'ទឹកភ្លៀង')} ≥ ${t.num(threshold, 1)} ${t.unit.mm}`;
+      case 'WIND_KPH':
+        return `${t.L('Wind speed', 'ល្បឿនខ្យល់')} ≥ ${t.num(threshold, 0)} ${t.unit.kmh}`;
+      case 'PM25':
+        return `PM2.5 ≥ ${t.num(threshold, 1)} µg/m³`;
+      case 'UV':
+        return `UV ≥ ${t.num(threshold, 1)}`;
+      default:
+        return `${metric} ≥ ${threshold}`;
+    }
+  };
 
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
   const [logs, setLogs] = useState<NotifLog[]>([]);
+  const [rules, setRules] = useState<AlertRule[]>([]);
   const [docSearch, setDocSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
@@ -69,10 +104,11 @@ export function AdminPage() {
     setLoading(true);
     setBanner(null);
     try {
-      const [sRes, dRes, lRes] = await Promise.all([
+      const [sRes, dRes, lRes, rRes] = await Promise.all([
         fetch(`${env.apiUrl}/admin/status`, { headers: authHeaders(), cache: 'no-store' }),
         fetch(`${env.apiUrl}/ai/documents`, { headers: authHeaders(), cache: 'no-store' }),
         fetch(`${env.apiUrl}/notifications/logs`, { headers: authHeaders(), cache: 'no-store' }),
+        fetch(`${env.apiUrl}/alerts/rules`, { headers: authHeaders(), cache: 'no-store' }),
       ]);
       if (sRes.status === 403 || sRes.status === 401) {
         setBanner({
@@ -87,6 +123,7 @@ export function AdminPage() {
       if (sRes.ok) setStatus((await sRes.json()) as SystemStatus);
       if (dRes.ok) setDocs((await dRes.json()) as KnowledgeDoc[]);
       if (lRes.ok) setLogs((await lRes.json()) as NotifLog[]);
+      if (rRes.ok) setRules((await rRes.json()) as AlertRule[]);
     } catch {
       setBanner({ kind: 'err', text: t.L('Could not load admin telemetry.', 'មិនអាចផ្ទុកទិន្នន័យគ្រប់គ្រងបានទេ។') });
     } finally {
@@ -150,6 +187,50 @@ export function AdminPage() {
         headers: authHeaders(),
       });
       if (res.ok) setDocs((prev) => prev.filter((d) => d.id !== id));
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function handleAddRule(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!session?.token) return;
+    const fd = new FormData(e.currentTarget);
+    const threshold = Number(fd.get('threshold'));
+    const locationCode = String(fd.get('locationCode') ?? '12').trim();
+    if (!Number.isFinite(threshold) || !locationCode) return;
+    setActionBusy('add-rule');
+    setBanner(null);
+    try {
+      const res = await fetch(`${env.apiUrl}/alerts/rules`, {
+        method: 'POST',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          locationCode,
+          metric: String(fd.get('metric') ?? 'TEMP_C'),
+          threshold,
+          severity: String(fd.get('severity') ?? 'HIGH'),
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setBanner({ kind: 'ok', text: t.L('Global alert threshold rule added!', 'បានបន្ថែមច្បាប់ព្រមានរួចរាល់!') });
+      void loadAll();
+    } catch (err) {
+      setBanner({ kind: 'err', text: `Failed (${err instanceof Error ? err.message : 'error'})` });
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function handleDeleteRule(id: number) {
+    if (!session?.token) return;
+    setActionBusy(`del-rule-${id}`);
+    try {
+      const res = await fetch(`${env.apiUrl}/alerts/rules/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      if (res.ok) setRules((prev) => prev.filter((r) => r.id !== id));
     } finally {
       setActionBusy(null);
     }
@@ -368,6 +449,99 @@ export function AdminPage() {
             </form>
           </SolidCard>
         </div>
+
+        {/* Global Automatic Alert Threshold Rules (Admin-managed) */}
+        <SolidCard
+          title={t.L('Global Automatic Alert Thresholds', 'ច្បាប់ព្រមានស្វ័យប្រវត្តិ (គ្រប់គ្រងដោយ Admin)')}
+          note={
+            <button
+              type="button"
+              disabled={actionBusy !== null}
+              onClick={() => void triggerPost('Evaluate Alert Rules', '/alerts/evaluate')}
+              className="v2-press rounded-xl bg-well px-3 py-1.5 text-[12.5px] font-semibold text-fg hover:bg-fg/10 disabled:opacity-50"
+            >
+              {actionBusy === 'Evaluate Alert Rules' ? '…' : t.L('Evaluate Now', 'ពិនិត្យឥឡូវ')}
+            </button>
+          }
+        >
+          <form onSubmit={handleAddRule} className="mb-4 grid gap-2.5 sm:grid-cols-5">
+            <GlassSelect
+              name="locationCode"
+              defaultValue="12"
+              ariaLabel={t.L('Province', 'ខេត្ត')}
+              options={
+                provinceList.length
+                  ? provinceList.map((p) => ({ value: p.code, label: t.pick(p) }))
+                  : [{ value: '12', label: t.L('Phnom Penh', 'រាជធានីភ្នំពេញ') }]
+              }
+            />
+            <GlassSelect
+              name="metric"
+              defaultValue="TEMP_C"
+              ariaLabel="Metric"
+              options={[
+                { value: 'TEMP_C', label: t.L('Temperature (°C)', 'សីតុណ្ហភាព (°C)') },
+                { value: 'PRECIP_MM', label: t.L('Rainfall (mm)', 'ទឹកភ្លៀង (ម.ម)') },
+                { value: 'WIND_KPH', label: t.L('Wind speed (km/h)', 'ល្បឿនខ្យល់') },
+                { value: 'PM25', label: 'PM2.5 (µg/m³)' },
+                { value: 'UV', label: 'UV Index' },
+              ]}
+            />
+            <input
+              name="threshold"
+              type="number"
+              step="any"
+              defaultValue="38"
+              required
+              placeholder={t.L('Threshold', 'កម្រិតព្រមាន')}
+              className="min-h-11 rounded-xl border border-hair bg-well px-3 text-[14px] text-fg"
+            />
+            <GlassSelect
+              name="severity"
+              defaultValue="HIGH"
+              ariaLabel="Severity"
+              options={[
+                { value: 'LOW', label: 'LOW' },
+                { value: 'MEDIUM', label: 'MEDIUM' },
+                { value: 'HIGH', label: 'HIGH' },
+                { value: 'CRITICAL', label: 'CRITICAL' },
+              ]}
+            />
+            <button
+              type="submit"
+              disabled={actionBusy !== null}
+              className="v2-press min-h-11 rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent disabled:opacity-50"
+            >
+              {t.L('+ Add Rule', '+ បន្ថែមច្បាប់')}
+            </button>
+          </form>
+
+          <div className="space-y-1.5">
+            {rules.length > 0 ? (
+              rules.map((r) => (
+                <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2.5 text-[13.5px]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-accent/15 px-2 py-0.5 text-[11.5px] font-bold text-accent">{r.severity}</span>
+                    <span className="font-semibold text-fg">{metricLabel(r.metric, r.threshold)}</span>
+                    <span className="rounded-full bg-surface/80 px-2.5 py-0.5 text-[12px] font-medium text-fg2">
+                      {provinceName(r.locationCode)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={actionBusy === `del-rule-${r.id}`}
+                    onClick={() => void handleDeleteRule(r.id)}
+                    className="text-[12.5px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
+                  >
+                    {t.L('Delete', 'លុប')}
+                  </button>
+                </div>
+              ))
+            ) : (
+              <p className="text-[13.5px] text-fg2">{t.L('No threshold rules configured.', 'មិនទាន់មានច្បាប់ព្រមានទេ។')}</p>
+            )}
+          </div>
+        </SolidCard>
 
         {/* Indexed PDFs List */}
         <SolidCard

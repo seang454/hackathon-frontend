@@ -2,11 +2,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { env } from '@/config/env';
-import { detectCurrentCommune } from '@/lib/domain/currentCommune';
+import { detectCurrentCommune, detectCurrentPosition } from '@/lib/domain/currentCommune';
 import type { Scenario } from '@/types/api';
 import type { Audience } from '@/types/domain';
 
 export type Session = { token:string; fullName:string; userId:number };
+export interface UserGeoPosition {
+  lat: number;
+  lng: number;
+  accuracy: number;
+}
 interface AppState {
   session: Session|null;
   setSession: (s:Session|null)=>void;
@@ -14,6 +19,11 @@ interface AppState {
   ready: boolean;
   communeCode: string;
   setCommuneCode: (code: string) => void;
+  userPos: UserGeoPosition | null;
+  locating: boolean;
+  locateError: 'denied' | 'unsupported' | 'failed' | null;
+  clearLocateError: () => void;
+  detectLocation: () => Promise<string | null>;
   showLocationPrompt: boolean;
   allowLocation: () => void;
   dismissLocationPrompt: () => void;
@@ -36,9 +46,35 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [communeCode, setCommune] = useState<string>(env.defaultCommune);
   const [scenario, setScenario] = useState<Scenario>('normal');
   const [audience, setAudienceState] = useState<Audience>('farmer');
+  const [userPos, setUserPos] = useState<UserGeoPosition | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<'denied' | 'unsupported' | 'failed' | null>(null);
   const manualChoice = useRef(false);
   const locationLookup = useRef<Promise<string | null> | null>(null);
   const [locationStep, setLocationStep] = useState<'idle' | 'prompt' | 'locating' | 'done'>('idle');
+
+  const detectLocation = useCallback(async (): Promise<string | null> => {
+    setLocating(true);
+    setLocateError(null);
+    try {
+      const loc = await detectCurrentPosition();
+      manualChoice.current = true;
+      setLocationStep('done');
+      setUserPos({ lat: loc.lat, lng: loc.lng, accuracy: loc.accuracy });
+      setCommune(loc.communeCode);
+      localStorage.setItem(COMMUNE_KEY, loc.communeCode);
+      return loc.communeCode;
+    } catch (err) {
+      const msg = (err as Error)?.message;
+      const geoCode = (err as GeolocationPositionError)?.code;
+      if (geoCode === 1) setLocateError('denied');
+      else if (msg === 'UNSUPPORTED') setLocateError('unsupported');
+      else setLocateError('failed');
+      return null;
+    } finally {
+      setLocating(false);
+    }
+  }, []);
 
   const allowLocation = useCallback(() => {
     if (manualChoice.current || locationLookup.current) return;
@@ -99,6 +135,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setCommune(code);
         localStorage.setItem(COMMUNE_KEY, code);
       },
+      userPos,
+      locating,
+      locateError,
+      clearLocateError: () => setLocateError(null),
+      detectLocation,
       showLocationPrompt: pathname === '/' && locationStep === 'prompt',
       allowLocation,
       dismissLocationPrompt: () => setLocationStep('done'),
@@ -110,7 +151,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(AUDIENCE_KEY, a);
       },
     }),
-    [session, ready, communeCode, scenario, audience, pathname, locationStep, allowLocation],
+    [session, ready, communeCode, userPos, locating, locateError, detectLocation, scenario, audience, pathname, locationStep, allowLocation],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

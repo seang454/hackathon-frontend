@@ -2,7 +2,7 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useAppState } from '@/providers/AppStateProvider';
-import { useCommune, useCommuneSearch, useCommunesOf, useDistricts, useProvinces } from '@/hooks/useWeatherData';
+import { useCommune, useCommuneSearch, useCommunesOf, useDistricts, useProvinces, useVillagesOf } from '@/hooks/useWeatherData';
 import { getJson } from '@/lib/api/client';
 import { repository } from '@/lib/api/repository';
 import { Sheet } from '@/components/ui/Sheet';
@@ -39,6 +39,8 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
   const districtCode = communeCode.slice(0, 4);
   const districts = useDistricts(provinceCode);
   const communes = useCommunesOf(districtCode);
+  const villages = useVillagesOf(communeCode);
+  const [villageCode, setVillageCode] = useState('');
   const listError = provinces.error ?? districts.error ?? communes.error;
 
   const waitText = (error: Error | null) => (error ? t.L('Not loaded', 'មិនអាចបើកបាន') : t.L('Loading…', 'កំពុងបើក…'));
@@ -51,12 +53,17 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setFailed(false);
     try {
-      const {coords} = await new Promise<GeolocationPosition>((resolve,reject)=>
-        navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:10000}));
-      const {communeCode:code}=await getJson<{communeCode:string}>(
-        '/locations/nearest?lat='+coords.latitude+'&lng='+coords.longitude);
-      const place=await repository.commune(code);
-      if(window.confirm(t.L('Use nearest commune? ', 'ប្រើឃុំដែលនៅជិតបំផុត? ')+t.pick(place.data))) choose(code);
+      const { coords } = await new Promise<GeolocationPosition>((resolve, reject) =>
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 60_000,
+        }),
+      );
+      const { communeCode: code } = await getJson<{ communeCode: string }>(
+        `/locations/nearest?lat=${encodeURIComponent(coords.latitude)}&lng=${encodeURIComponent(coords.longitude)}`,
+      );
+      choose(code);
     } catch {
       setFailed(true);
     } finally {
@@ -87,7 +94,19 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
 
   return (
     <div>
-        <button type="button" disabled={busy} onClick={locate} className="min-h-11 text-accent">{t.L('Use my location','ប្រើទីតាំងរបស់ខ្ញុំ')}</button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={locate}
+        className="v2-press mb-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-accent/25 bg-accent/10 px-4 text-[15px] font-semibold text-accent transition hover:bg-accent/15 disabled:opacity-60"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={busy ? 'animate-spin' : ''}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          <circle cx="12" cy="12" r="7" />
+        </svg>
+        <span>{busy ? t.L('Detecting your location…', 'កំពុងរកទីតាំងរបស់អ្នក…') : t.L('Detect my current location', 'រកទីតាំងបច្ចុប្បន្នរបស់ខ្ញុំ')}</span>
+      </button>
       <div className="relative">
         <IconSearch size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg2" />
         <input
@@ -171,7 +190,25 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
             placeholder={waitText(communes.error)}
             disabled={busy || !communes.fresh}
             options={options(communes.fresh ? communes.data?.data : undefined)}
-            onChange={setCommuneCode}
+            onChange={(code) => {
+              setVillageCode('');
+              setCommuneCode(code);
+            }}
+          />
+          <SearchSelect
+            label={t.L('Village (optional)', 'ភូមិ (ជម្រើសបន្ថែម)')}
+            searchLabel={t.L('Search villages', 'ស្វែងរកភូមិ')}
+            value={villageCode}
+            placeholder={
+              villages.loading
+                ? t.L('Loading villages…', 'កំពុងផ្ទុកភូមិ…')
+                : villages.data?.length
+                  ? t.L(`All ${villages.data.length} villages in commune`, `ភូមិទាំង ${t.digits(villages.data.length)} ក្នុងឃុំ`)
+                  : t.L('No villages listed', 'គ្មានបញ្ជីភូមិ')
+            }
+            disabled={busy || !villages.data?.length}
+            options={(villages.data ?? []).map((v) => ({ value: v.code, kh: v.nameKh, en: v.nameEn }))}
+            onChange={setVillageCode}
           />
         </div>
         {current.fresh && current.data?.data.approximate && <p className="mt-2 text-[13px] text-fg2">{t.L('* Map position is approximate.', '* ទីតាំងលើផែនទីគ្រាន់តែប្រហាក់ប្រហែល។')}</p>}

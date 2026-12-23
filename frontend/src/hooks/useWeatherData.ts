@@ -1,8 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { getJson } from '@/lib/api/client';
 import { repository } from '@/lib/api/repository';
 import type { Scenario } from '@/types/api';
 import { useResource } from './useResource';
+
+export interface VillageItem {
+  code: string;
+  communeCode: string;
+  nameKh: string;
+  nameEn: string;
+  lat: number | null;
+  lng: number | null;
+}
 
 // One hook per backend resource. UI code never calls fetch directly.
 
@@ -19,6 +29,10 @@ export const useDistricts = (province: string | null) =>
   useResource(province ? `districts:${province}` : null, () => repository.districts(province!));
 export const useCommunesOf = (district: string | null) =>
   useResource(district ? `communes:${district}` : null, () => repository.communes({ district: district! }));
+export const useVillagesOf = (communeCode: string | null) =>
+  useResource(communeCode ? `villages:${communeCode}` : null, () =>
+    getJson<VillageItem[]>(`/locations/communes/${encodeURIComponent(communeCode!)}/villages`),
+  );
 export const useCommuneMap = (province: string | null) =>
   useResource(province ? `commune-map:${province}` : null, () => repository.communeMap(province!));
 
