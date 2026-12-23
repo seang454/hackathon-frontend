@@ -100,7 +100,7 @@ export function AdminPage() {
   }, [session?.token]);
 
   const loadAll = useCallback(async () => {
-    if (!session?.token) return;
+    if (!session?.token || session.role !== 'ROLE_ADMIN') return;
     setLoading(true);
     setBanner(null);
     try {
@@ -129,7 +129,7 @@ export function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [session?.token, authHeaders, t]);
+  }, [session?.token, session?.role, authHeaders, t]);
 
   useEffect(() => {
     void loadAll();
@@ -279,6 +279,48 @@ export function AdminPage() {
             {t.L('Sign in', 'ចូលគណនី')}
           </Link>
         </div>
+      </>
+    );
+  }
+
+  const isAdmin = session?.role === 'ROLE_ADMIN';
+
+  if (!isAdmin) {
+    return (
+      <>
+        <PageHeader title={t.L('Admin Console', 'ផ្ទាំងគ្រប់គ្រង Admin')}>
+          {t.L('Restricted to platform administrators.', 'សម្រាប់តែអ្នកគ្រប់គ្រងប្រព័ន្ធប៉ុណ្ណោះ។')}
+        </PageHeader>
+        <section className="glass-card mx-auto max-w-lg rounded-[26px] p-8 text-center">
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-accent/15 text-accent">
+            <IconShield size={28} />
+          </div>
+          <h2 className="mt-4 text-[20px] font-bold text-fg">
+            {t.L('Administrator access required', 'ត្រូវការសិទ្ធិអ្នកគ្រប់គ្រង')}
+          </h2>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-fg2">
+            {t.L(
+              'This dashboard is only visible to accounts with the ROLE_ADMIN permission.',
+              'ផ្ទាំងគ្រប់គ្រងនេះអាចចូលមើលបានតែគណនីដែលមានសិទ្ធិ ROLE_ADMIN ប៉ុណ្ណោះ។',
+            )}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+            <Link
+              href="/"
+              className="v2-press inline-flex min-h-11 items-center rounded-xl bg-accent px-5 text-[14px] font-semibold text-on-accent"
+            >
+              ← {t.L('Back to Home', 'ត្រឡប់ទៅទំព័រដើម')}
+            </Link>
+            {!session && (
+              <Link
+                href="/sign-in"
+                className="v2-press inline-flex min-h-11 items-center rounded-xl bg-well px-5 text-[14px] font-semibold text-fg hover:bg-fg/10"
+              >
+                {t.L('Sign in', 'ចូលគណនី')}
+              </Link>
+            )}
+          </div>
+        </section>
       </>
     );
   }

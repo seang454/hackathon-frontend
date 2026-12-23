@@ -6,7 +6,24 @@ import { detectCurrentCommune, detectCurrentPosition } from '@/lib/domain/curren
 import type { Scenario } from '@/types/api';
 import type { Audience } from '@/types/domain';
 
-export type Session = { token:string; fullName:string; userId:number };
+export type Session = { token: string; fullName: string; userId: number; role?: string };
+
+function extractRoleFromJwt(token: string): string | undefined {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return undefined;
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    const payload = JSON.parse(json) as { role?: string };
+    return typeof payload.role === 'string' ? payload.role : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function normalizeSession(s: Session | null): Session | null {
+  if (!s) return null;
+  return s.role ? s : { ...s, role: extractRoleFromJwt(s.token) };
+}
 export interface UserGeoPosition {
   lat: number;
   lng: number;
@@ -89,7 +106,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const rawSession = localStorage.getItem(SESSION_KEY);
       if (rawSession) {
         const parsed = JSON.parse(rawSession) as Session;
-        if (parsed?.token && typeof parsed.userId === 'number') setSession(parsed);
+        if (parsed?.token && typeof parsed.userId === 'number') setSession(normalizeSession(parsed));
       }
     } catch {
       /* ignore corrupted session */
@@ -139,8 +156,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       setSession: (s) => {
-        setSession(s);
-        if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+        const normalized = normalizeSession(s);
+        setSession(normalized);
+        if (normalized) localStorage.setItem(SESSION_KEY, JSON.stringify(normalized));
         else localStorage.removeItem(SESSION_KEY);
       },
       ready,

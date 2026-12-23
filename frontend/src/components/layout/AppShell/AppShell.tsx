@@ -442,8 +442,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 /** `warm`: the page has settled, so the other pages may load in the background. */
 function NavItems({ side = false, warm, onNavigate }: { side?: boolean; warm: boolean; onNavigate?: () => void }) {
   const { t } = useLanguage();
+  const { session } = useAppState();
   const path = usePathname();
-  const items = side ? APP_NAV : APP_NAV.filter((item) => !item.desktopOnly);
+  const isAdmin = session?.role === 'ROLE_ADMIN';
+  const items = (side ? APP_NAV : APP_NAV.filter((item) => !item.desktopOnly)).filter(
+    (item) => !item.adminOnly || isAdmin,
+  );
   return (
     <ul className={side ? 'space-y-1' : 'flex'}>
       {items.map(({ href, label, mobileLabel, icon: Icon }) => {

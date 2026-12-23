@@ -7,6 +7,7 @@ interface AppNavItem {
   label: Bilingual;
   mobileLabel?: Bilingual;
   desktopOnly?: boolean;
+  adminOnly?: boolean;
   icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
 }
 
@@ -26,6 +27,6 @@ export const APP_NAV: AppNavItem[] = [
     icon: IconSprout,
   },
   { href: '/billing', label: { en: 'Plans & Billing', kh: 'គម្រោង និងទូទាត់' }, desktopOnly: true, icon: IconCreditCard },
-  { href: '/admin', label: { en: 'Admin', kh: 'គ្រប់គ្រង' }, desktopOnly: true, icon: IconShield },
+  { href: '/admin', label: { en: 'Admin', kh: 'គ្រប់គ្រង' }, desktopOnly: true, adminOnly: true, icon: IconShield },
   { href: '/about', label: { en: 'Data', kh: 'ទិន្នន័យ' }, icon: IconInfo },
 ];
