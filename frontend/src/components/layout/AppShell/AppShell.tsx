@@ -3,11 +3,50 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useWeather } from '@/providers/WeatherProvider';
-import { IconPin, IconSearch, IconSliders, IconUser } from '@/components/ui/Icons';
+import { IconMap, IconPin, IconSearch, IconSliders, IconUser } from '@/components/ui/Icons';
 import { APP_NAV } from '../appNav';
+
+const HOME_PILL_NAV = [
+  { href: '/', label: { en: 'Home', kh: 'ទំព័រដើម' }, icon: 'home' },
+  { href: '/overview', label: { en: 'Dashboard', kh: 'ផ្ទាំងគ្រប់គ្រង' }, icon: 'dashboard' },
+  { href: '/map', label: { en: 'Map', kh: 'ផែនទី' }, icon: 'map' },
+  { href: '/chat', label: { en: 'AI Chat', kh: 'ជំនួយការ AI' }, icon: 'chat' },
+  { href: '/sign-in', label: { en: 'Profile', kh: 'គណនី' }, icon: 'profile' },
+] as const;
+
+function PillIcon({ name }: { name: (typeof HOME_PILL_NAV)[number]['icon']; active?: boolean }) {
+  const cls = 'shrink-0';
+  if (name === 'home') {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cls}>
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+      </svg>
+    );
+  }
+  if (name === 'dashboard') {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cls}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" />
+      </svg>
+    );
+  }
+  if (name === 'map') return <IconMap size={17} className={cls} />;
+  if (name === 'chat') {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cls}>
+        <path d="M12 3l1.9 4.7L18.5 9.5l-4.6 1.8L12 16l-1.9-4.7-4.6-1.8 4.6-1.8z" />
+        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" />
+      </svg>
+    );
+  }
+  return <IconUser size={17} className={cls} />;
+}
 
 // Loaded after the page is up, so a slow phone shows the warning first.
 const PlaceSheet = dynamic(() => import('@/features/places').then((m) => m.PlaceSheet), { ssr: false });
@@ -49,8 +88,12 @@ function Brand({ showTag = false }: { showTag?: boolean }) {
 /** Version 2 frame: floating glass bars over the page. */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const reduce = useReducedMotion();
   const standalone = pathname === '/sign-in' || pathname === '/chat' || pathname === '/billing';
+  const isHome = pathname === '/';
   const [sheet, setSheet] = useState<SheetName>(null);
+  const [hoveredPill, setHoveredPill] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const shell = useMemo(() => ({ openSheet: setSheet }), []);
   const { t, lang, setLang } = useLanguage();
   const { scenario, setScenario, session, locating, locateError, clearLocateError, detectLocation } = useAppState();
@@ -59,6 +102,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const id = setTimeout(() => setSheetsReady(true), 2500);
     return () => clearTimeout(id);
+  }, []);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
   const drill = scenario !== 'normal';
   const close = () => setSheet(null);
@@ -70,64 +119,220 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       {!standalone && (
-        <header className="fixed inset-x-3 top-[max(10px,env(safe-area-inset-top))] z-40 lg:left-[264px] lg:right-6 lg:top-4">
-        <div className="v2-glass flex h-14 items-center gap-1 rounded-[20px] pl-3 pr-1.5 lg:pl-1.5">
+        <motion.header
+          initial={reduce ? false : { opacity: 0, y: -14 }}
+          animate={{ opacity: 1, y: scrolled && isHome ? 4 : 0 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+          className={`fixed inset-x-4 top-[max(14px,env(safe-area-inset-top))] z-40 lg:top-5 ${isHome ? 'lg:inset-x-10' : 'lg:left-[264px] lg:right-6'}`}
+        >
+        {isHome ? (
+          <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-3">
+            {/* Left: Brand + Search */}
+            <div
+              data-scrolled={scrolled}
+              className={`flex h-13 items-center gap-1 rounded-full pl-2.5 pr-1.5 transition-all duration-300 ${
+                scrolled ? 'liquid-glass-bar' : 'bg-transparent'
+              }`}
+            >
+              <div className={`min-w-0 pr-1 transition-colors ${scrolled ? 'text-fg' : 'text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]'}`}><Brand /></div>
+              <motion.button
+                type="button"
+                whileHover={reduce ? undefined : { scale: 1.04 }}
+                whileTap={reduce ? undefined : { scale: 0.95 }}
+                onClick={() => setSheet('place')}
+                aria-label={t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}
+                title={t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}
+                className={`flex h-9 items-center gap-2 rounded-full px-3 text-[13.5px] font-medium transition-colors ${
+                  scrolled
+                    ? 'bg-fg/[0.06] text-fg2 hover:bg-fg/12 hover:text-fg'
+                    : 'border border-white/25 bg-white/12 text-white backdrop-blur-md hover:bg-white/20'
+                }`}
+              >
+                <IconSearch size={16} className="shrink-0" />
+                <span className="hidden xl:inline">{t.L('Search…', 'ស្វែងរក…')}</span>
+              </motion.button>
+            </div>
+
+            {/* Center: Liquid Glass Floating Pill Navigation */}
+            <nav
+              aria-label={t.L('Primary navigation', 'ម៉ឺនុយចម្បង')}
+              data-scrolled={scrolled}
+              onMouseLeave={() => setHoveredPill(null)}
+              className="liquid-glass-bar hidden h-13 items-center gap-1 rounded-full p-1.5 lg:flex"
+            >
+              {HOME_PILL_NAV.map((item) => {
+                const isActive = pathname === item.href;
+                const showBubble = hoveredPill ? hoveredPill === item.href : isActive;
+                const label =
+                  item.href === '/sign-in' && session?.fullName
+                    ? session.fullName.split(' ')[0]
+                    : t.pick(item.label);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onMouseEnter={() => setHoveredPill(item.href)}
+                    className={`relative flex h-10 items-center gap-2 rounded-full px-4 text-[13.5px] transition-colors ${
+                      showBubble
+                        ? 'font-semibold text-fg'
+                        : scrolled
+                          ? 'font-medium text-fg2 hover:text-fg'
+                          : 'font-medium text-white/90 hover:text-white'
+                    }`}
+                  >
+                    {showBubble && (
+                      <motion.span
+                        layoutId="liquid-nav-pill"
+                        transition={reduce ? { duration: 0.1 } : { type: 'spring', stiffness: 380, damping: 30 }}
+                        className="liquid-glass-pill pointer-events-none absolute inset-0 rounded-full"
+                      />
+                    )}
+                    <span className="relative z-10 flex items-center gap-2">
+                      <PillIcon name={item.icon} active={showBubble} />
+                      <span className="whitespace-nowrap">{label}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Right: Locate me + Language + Display */}
+            <div
+              data-scrolled={scrolled}
+              className={`flex h-13 items-center gap-1 rounded-full px-1.5 transition-all duration-300 ${
+                scrolled ? 'liquid-glass-bar' : 'bg-transparent'
+              }`}
+            >
+              <motion.button
+                type="button"
+                whileHover={reduce ? undefined : { scale: 1.04 }}
+                whileTap={reduce ? undefined : { scale: 0.95 }}
+                onClick={() => void detectLocation()}
+                disabled={locating}
+                aria-label={t.L('Detect my current location', 'រកទីតាំងបច្ចុប្បន្នរបស់ខ្ញុំ')}
+                title={t.L('Detect my current GPS location', 'រកទីតាំង GPS បច្ចុប្បន្នរបស់ខ្ញុំ')}
+                className={`flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition-colors disabled:opacity-60 sm:px-3.5 ${
+                  scrolled
+                    ? 'bg-accent/12 text-accent hover:bg-accent/20'
+                    : 'border border-white/25 bg-white/14 text-white backdrop-blur-md hover:bg-white/24'
+                }`}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                  <circle cx="12" cy="12" r="7" />
+                </svg>
+                <span className="hidden sm:inline">{locating ? t.L('Locating…', 'កំពុងរក…') : t.L('Locate me', 'ទីតាំងខ្ញុំ')}</span>
+              </motion.button>
+              <motion.button
+                type="button"
+                whileHover={reduce ? undefined : { scale: 1.05 }}
+                whileTap={reduce ? undefined : { scale: 0.94 }}
+                onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
+                lang={lang === 'kh' ? 'en' : 'km'}
+                aria-label={lang === 'kh' ? 'Switch to English' : 'ប្ដូរទៅភាសាខ្មែរ'}
+                className={`h-9 min-w-9 rounded-full px-2.5 text-[13px] font-semibold transition-colors ${
+                  scrolled ? 'text-fg hover:bg-fg/10' : 'text-white hover:bg-white/15'
+                }`}
+              >
+                {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
+              </motion.button>
+              <motion.button
+                type="button"
+                whileHover={reduce ? undefined : { scale: 1.05 }}
+                whileTap={reduce ? undefined : { scale: 0.94 }}
+                onClick={() => setSheet('menu')}
+                aria-label={t.L('Display and more', 'ការបង្ហាញ និងផ្សេងៗ')}
+                className={`grid size-9 place-items-center rounded-full transition-colors ${
+                  scrolled ? 'text-fg hover:bg-fg/10' : 'text-white hover:bg-white/15'
+                }`}
+              >
+                <IconSliders size={17} />
+              </motion.button>
+            </div>
+          </div>
+        ) : (
+        <div className="v2-glass flex h-14 items-center gap-1.5 rounded-[22px] pl-3 pr-2 shadow-[0_10px_32px_-12px_rgb(8_28_38/0.35)] lg:pl-3">
           <div className="min-w-0 flex-1 lg:hidden"><Brand /></div>
-          <button
+          <motion.button
             type="button"
+            whileHover={reduce ? undefined : { scale: 1.015 }}
+            whileTap={reduce ? undefined : { scale: 0.985 }}
             onClick={() => setSheet('place')}
             aria-label={t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}
-            className="v2-press flex h-11 min-w-11 items-center justify-center gap-2.5 rounded-2xl hover:bg-fg/8 lg:w-[360px] lg:justify-start lg:px-3"
+            className="flex h-10 min-w-10 items-center justify-center gap-2.5 rounded-2xl bg-fg/[0.05] text-fg transition-colors hover:bg-fg/10 lg:w-[290px] lg:justify-start lg:px-3.5"
           >
-            <IconSearch size={20} />
-            <span className="hidden text-[15px] lg:inline">{t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}</span>
-          </button>
+            <IconSearch size={18} className="shrink-0 text-fg2" />
+            <span className="hidden truncate text-[14px] text-fg2 lg:inline">{t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}</span>
+          </motion.button>
           <div className="hidden flex-1 lg:block" />
-          <button
+          <motion.button
             type="button"
+            whileHover={reduce ? undefined : { scale: 1.03 }}
+            whileTap={reduce ? undefined : { scale: 0.96 }}
             onClick={() => void detectLocation()}
             disabled={locating}
             aria-label={t.L('Detect my current location', 'រកទីតាំងបច្ចុប្បន្នរបស់ខ្ញុំ')}
             title={t.L('Detect my current GPS location', 'រកទីតាំង GPS បច្ចុប្បន្នរបស់ខ្ញុំ')}
-            className="v2-press flex h-11 items-center gap-1.5 rounded-2xl bg-accent/10 px-2.5 text-[14px] font-semibold text-accent transition hover:bg-accent/15 disabled:opacity-60 sm:px-3.5"
+            className="flex h-10 items-center gap-1.5 rounded-2xl bg-accent/12 px-2.5 text-[13.5px] font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-60 sm:px-3.5"
           >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
               <circle cx="12" cy="12" r="3" />
               <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
               <circle cx="12" cy="12" r="7" />
             </svg>
-            <span className="hidden sm:inline">{locating ? t.L('Locating…', 'កំពុងរក…') : t.L('Locate me', 'ទីតាំងខ្ញុំ')}</span>
-          </button>
-          <button
+            <span className="hidden md:inline">{locating ? t.L('Locating…', 'កំពុងរក…') : t.L('Locate me', 'ទីតាំងខ្ញុំ')}</span>
+          </motion.button>
+          <motion.button
             type="button"
+            whileHover={reduce ? undefined : { scale: 1.05 }}
+            whileTap={reduce ? undefined : { scale: 0.94 }}
             onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
             lang={lang === 'kh' ? 'en' : 'km'}
             aria-label={lang === 'kh' ? 'Switch to English' : 'ប្ដូរទៅភាសាខ្មែរ'}
-            className="v2-press h-11 min-w-11 rounded-2xl px-2 text-[14px] font-semibold hover:bg-fg/8"
+            className="h-10 min-w-10 rounded-2xl px-2.5 text-[13.5px] font-semibold transition-colors hover:bg-fg/10"
           >
             {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
-          </button>
-          <button type="button" onClick={() => setSheet('menu')} aria-label={t.L('Display and more', 'ការបង្ហាញ និងផ្សេងៗ')} className="v2-press grid size-11 place-items-center rounded-2xl hover:bg-fg/8">
-            <IconSliders size={20} />
-          </button>
-          <Link href="/sign-in" className="v2-press hidden h-11 items-center gap-2 rounded-2xl px-3 text-[14px] font-semibold hover:bg-fg/8 lg:flex">
-            <IconUser size={18} /> {t.L('Sign in', 'ចូលគណនី')}
-          </Link>
+          </motion.button>
+          <motion.button
+            type="button"
+            whileHover={reduce ? undefined : { scale: 1.05 }}
+            whileTap={reduce ? undefined : { scale: 0.94 }}
+            onClick={() => setSheet('menu')}
+            aria-label={t.L('Display and more', 'ការបង្ហាញ និងផ្សេងៗ')}
+            className="grid size-10 place-items-center rounded-2xl transition-colors hover:bg-fg/10"
+          >
+            <IconSliders size={19} />
+          </motion.button>
+          <motion.div whileHover={reduce ? undefined : { scale: 1.03 }} whileTap={reduce ? undefined : { scale: 0.96 }} className="hidden lg:block">
+            <Link href="/sign-in" className="flex h-10 items-center gap-2 rounded-2xl px-3 text-[13.5px] font-semibold transition-colors hover:bg-fg/10">
+              <IconUser size={17} /> {session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូលគណនី')}
+            </Link>
+          </motion.div>
         </div>
-        {locateError && (
-          <div role="status" className="v2-glass mt-2 flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-amber-500/35 px-4 py-1.5 text-[13.5px] font-medium text-fg">
-            <p className="leading-snug">
-              {locateError === 'denied'
-                ? t.L('Location permission denied. Allow location access in your browser.', 'បានបដិសេធសិទ្ធិទីតាំង។ សូមអនុញ្ញាតទីតាំងក្នុង Browser របស់អ្នក។')
-                : locateError === 'unsupported'
-                  ? t.L('This browser does not support GPS location.', 'Browser នេះមិនគាំទ្រទីតាំង GPS ទេ។')
-                  : t.L('Could not detect your current location. Please try again.', 'មិនអាចរកទីតាំងបច្ចុប្បន្នបានទេ។ សូមសាកម្ដងទៀត។')}
-            </p>
-            <button type="button" onClick={clearLocateError} aria-label={t.L('Close', 'បិទ')} className="v2-press min-h-9 shrink-0 rounded-xl px-2.5 text-[13px] font-semibold text-fg2 hover:bg-fg/8 hover:text-fg">
-              ✕
-            </button>
-          </div>
         )}
+        <AnimatePresence>
+          {locateError && (
+            <motion.div
+              role="status"
+              initial={reduce ? false : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="v2-glass mt-2 flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-amber-500/35 px-4 py-1.5 text-[13.5px] font-medium text-fg"
+            >
+              <p className="leading-snug">
+                {locateError === 'denied'
+                  ? t.L('Location permission denied. Allow location access in your browser.', 'បានបដិសេធសិទ្ធិទីតាំង។ សូមអនុញ្ញាតទីតាំងក្នុង Browser របស់អ្នក។')
+                  : locateError === 'unsupported'
+                    ? t.L('This browser does not support GPS location.', 'Browser នេះមិនគាំទ្រទីតាំង GPS ទេ។')
+                    : t.L('Could not detect your current location. Please try again.', 'មិនអាចរកទីតាំងបច្ចុប្បន្នបានទេ។ សូមសាកម្ដងទៀត។')}
+              </p>
+              <button type="button" onClick={clearLocateError} aria-label={t.L('Close', 'បិទ')} className="v2-press min-h-9 shrink-0 rounded-xl px-2.5 text-[13px] font-semibold text-fg2 hover:bg-fg/8 hover:text-fg">
+                ✕
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
         {drill && (
           <div role="status" className="mt-2 flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-[#a3142a] pl-4 pr-1 text-white">
             <p className="py-1.5 text-[14px] font-semibold leading-snug">{t.L('DRILL, NOT REAL. No alert is sent.', 'សមយុទ្ធ មិនមែនពិត។ មិនមានការផ្ញើការព្រមានទេ។')}</p>
@@ -136,15 +341,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
         )}
-        </header>
+        </motion.header>
       )}
 
       {!standalone && (
         <>
-          <nav
-            aria-label={t.L('Pages', 'ទំព័រ')}
-            className="v2-glass fixed inset-y-4 left-4 z-40 hidden w-[232px] flex-col rounded-[26px] p-3.5 lg:flex"
-          >
+          {!isHome && (
+            <nav
+              aria-label={t.L('Pages', 'ទំព័រ')}
+              className="v2-glass fixed inset-y-4 left-4 z-40 hidden w-[232px] flex-col rounded-[26px] p-3.5 lg:flex"
+            >
         <div className="border-b border-hair pb-3.5 pl-1 pr-1">
           <Brand showTag />
         </div>
@@ -193,7 +399,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </div>
-      </nav>
+            </nav>
+          )}
       <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-[24px] p-1 lg:hidden">
         <NavItems warm={sheetsReady} />
       </nav>
@@ -214,7 +421,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /** `warm`: the page has settled, so the other pages may load in the background. */
-function NavItems({ side = false, warm }: { side?: boolean; warm: boolean }) {
+function NavItems({ side = false, warm, onNavigate }: { side?: boolean; warm: boolean; onNavigate?: () => void }) {
   const { t } = useLanguage();
   const path = usePathname();
   const items = side ? APP_NAV : APP_NAV.filter((item) => !item.desktopOnly);
@@ -226,6 +433,7 @@ function NavItems({ side = false, warm }: { side?: boolean; warm: boolean }) {
           <li key={href} className="min-w-0 flex-1">
             <Link
               href={href}
+              onClick={onNavigate}
               prefetch={warm ? undefined : false}
               aria-current={on ? 'page' : undefined}
               aria-label={!side && mobileLabel ? t.pick(label) : undefined}

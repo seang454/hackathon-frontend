@@ -9,6 +9,7 @@ import { env } from '@/config/env';
 import { useResource } from '@/hooks/useResource';
 import { useCommune } from '@/hooks/useWeatherData';
 import { GlassSelect } from '@/components/ui/GlassSelect';
+import { TelegramLoginButton, type TelegramAuthUser } from '@/components/auth/TelegramLoginButton';
 import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
 
 type Favorite = { id: number; locationCode: string; label: string };
@@ -24,13 +25,18 @@ export default function AccountPage() {
 
   const [register, setRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [autoSubscribe, setAutoSubscribe] = useState(true);
+  const [subChannel, setSubChannel] = useState<'EMAIL' | 'TELEGRAM'>('EMAIL');
+  const [subTarget, setSubTarget] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const language = lang === 'kh' ? 'km' : 'en';
 
-  async function request<T>(path: string, body?: object, remove = false): Promise<T> {
+  async function request<T>(path: string, body?: object, remove = false, tokenOverride?: string): Promise<T> {
     const headers = new Headers();
-    if (session) headers.set('Authorization', 'Bearer ' + session.token);
+    const bearer = tokenOverride ?? session?.token;
+    if (bearer) headers.set('Authorization', 'Bearer ' + bearer);
     if (body) headers.set('Content-Type', 'application/json');
     const res = await fetch(env.apiUrl + path, {
       method: remove ? 'DELETE' : body ? 'POST' : 'GET',
@@ -107,19 +113,86 @@ export default function AccountPage() {
         throw new Error(t.L('Authentication token was not returned.', 'មិនទទួលបានសញ្ញាសម្គាល់គណនីទេ។'));
       }
       setSession(account);
+
+      if (register && autoSubscribe) {
+        const subscribedChannels: string[] = [];
+        if (identifier.includes('@')) {
+          try {
+            await request(
+              '/notifications/subscribe',
+              { locationCode: communeCode, language, channel: 'EMAIL', target: identifier },
+              false,
+              account.token,
+            );
+            subscribedChannels.push('Email');
+          } catch {
+            /* keep registration successful even if subscription fails */
+          }
+        }
+        if (telegramChatId) {
+          try {
+            await request(
+              '/notifications/subscribe',
+              { locationCode: communeCode, language, channel: 'TELEGRAM', target: telegramChatId },
+              false,
+              account.token,
+            );
+            subscribedChannels.push('Telegram');
+          } catch {
+            /* keep registration successful even if subscription fails */
+          }
+        }
+        if (subscribedChannels.length > 0) {
+          setNoticeMsg(
+            t.L(
+              `Automatic weather alerts enabled via ${subscribedChannels.join(' & ')}!`,
+              `បានបើកការព្រមានអាកាសធាតុស្វ័យប្រវត្តិតាម ${subscribedChannels.join(' និង ')} រួចរាល់!`,
+            ),
+          );
+          subs.retry();
+        }
+      }
+    });
+  }
+
+  function handleTelegramAuth(user: TelegramAuthUser) {
+    void run(async () => {
+      const account = await request<Session>('/auth/telegram', {
+        ...user,
+        locationCode: communeCode,
+        preferredLang: language,
+      });
+      if (!account.token) {
+        throw new Error(t.L('Authentication token was not returned.', 'មិនទទួលបានសញ្ញាសម្គាល់គណនីទេ។'));
+      }
+      setSession(account);
+      setNoticeMsg(
+        t.L(
+          'Signed in with Telegram! Automatic Telegram weather alerts are now active.',
+          'បានចូលគណនីតាម Telegram ជោគជ័យ! ការព្រមានអាកាសធាតុតាម Telegram ត្រូវបានបើកដោយស្វ័យប្រវត្តិ។',
+        ),
+      );
     });
   }
 
   function handleSubscribe(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
+    const resolvedTarget = (subTarget.trim() || (subChannel === 'EMAIL' ? (profileMe.data?.email ?? '') : '')).trim();
+    if (!resolvedTarget) return;
     void run(async () => {
       await request('/notifications/subscribe', {
         locationCode: communeCode,
         language,
-        channel: data.get('channel'),
-        target: data.get('target'),
+        channel: subChannel,
+        target: resolvedTarget,
       });
+      setSubTarget('');
+      setNoticeMsg(
+        t.L(
+          `${subChannel === 'EMAIL' ? 'Email' : 'Telegram'} alerts enabled for this commune!`,
+          `បានជាវការព្រមានតាម ${subChannel === 'EMAIL' ? 'Email' : 'Telegram'} សម្រាប់ឃុំនេះរួចរាល់!`,
+        ),
+      );
       subs.retry();
     });
   }
@@ -418,10 +491,17 @@ export default function AccountPage() {
                   'ជាវតែម្ដង — ប្រព័ន្ធតាមដានទិន្នន័យផ្ទាល់នឹងផ្ញើការព្រមានដោយស្វ័យប្រវត្តិពេលមានរលកកម្ដៅ ភ្លៀងខ្លាំង ព្យុះ ទឹកជំនន់ UV ខ្ពស់ ឬខ្យល់ពុល។',
                 )}
               </p>
+              {noticeMsg && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-[13px] font-medium text-emerald-700 dark:text-emerald-300">
+                  <span>{noticeMsg}</span>
+                  <button type="button" onClick={() => setNoticeMsg(null)} className="text-xs opacity-70 hover:opacity-100">✕</button>
+                </div>
+              )}
               <form onSubmit={handleSubscribe} className="grid gap-3">
                 <GlassSelect
                   name="channel"
-                  defaultValue="EMAIL"
+                  value={subChannel}
+                  onChange={(v) => setSubChannel(v as 'EMAIL' | 'TELEGRAM')}
                   ariaLabel={t.L('Notification channel', 'បណ្ដាញផ្ញើសារ')}
                   options={[
                     { value: 'EMAIL', label: 'Email' },
@@ -432,7 +512,13 @@ export default function AccountPage() {
                   required
                   maxLength={255}
                   name="target"
-                  placeholder={t.L('Your email or Telegram chat ID', 'អ៊ីមែល ឬ Telegram chat ID របស់អ្នក')}
+                  value={subTarget || (subChannel === 'EMAIL' ? (me?.email ?? '') : '')}
+                  onChange={(e) => setSubTarget(e.target.value)}
+                  placeholder={
+                    subChannel === 'EMAIL'
+                      ? t.L('Your email (e.g. name@gmail.com)', 'អ៊ីមែលរបស់អ្នក (ឧ. name@gmail.com)')
+                      : t.L('Your Telegram Chat ID (from @userinfobot)', 'Telegram Chat ID (យកពី @userinfobot)')
+                  }
                   className="min-h-11 w-full rounded-xl border border-hair bg-well px-3.5 text-[15px] text-fg placeholder:text-fg2"
                 />
                 <button
@@ -449,9 +535,13 @@ export default function AccountPage() {
                     ?.filter((s) => s.userId === session.userId)
                     .map((s) => (
                       <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2.5 text-[14px]">
-                        <span className="truncate font-medium">
-                          {s.channel} · {s.locationCode}
-                        </span>
+                        <div className="min-w-0">
+                          <span className="inline-block rounded-md bg-accent/15 px-1.5 py-0.5 text-[11px] font-bold text-accent">
+                            {s.channel}
+                          </span>
+                          <span className="ml-2 truncate font-medium text-fg">{s.target}</span>
+                          <span className="ml-1.5 text-[12px] text-fg2">({s.locationCode})</span>
+                        </div>
                         <button
                           type="button"
                           disabled={busy}
@@ -461,7 +551,7 @@ export default function AccountPage() {
                               subs.retry();
                             })
                           }
-                          className="text-[13px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
+                          className="shrink-0 text-[13px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
                         >
                           {t.L('Unsubscribe', 'ឈប់ជាវ')}
                         </button>
@@ -707,21 +797,37 @@ export default function AccountPage() {
                   </div>
 
                   {register && (
-                    <div className="space-y-1.5">
-                      <label htmlFor="auth-tg" className="block text-[13px] font-semibold text-fg">
-                        {t.L('Telegram Chat ID', 'Telegram Chat ID')}{' '}
-                        <span className="font-normal text-fg2">({t.L('optional', 'មិនបាច់ក៏បាន')})</span>
-                      </label>
-                      <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 shadow-xs transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
-                        <IconBell size={18} className="shrink-0 text-fg2" />
-                        <input
-                          id="auth-tg"
-                          name="telegramChatId"
-                          placeholder={t.L('For instant Telegram weather alerts', 'សម្រាប់ទទួលការព្រមានតាម Telegram')}
-                          className="w-full bg-transparent text-[15px] text-fg placeholder:text-fg2/70 focus:outline-none"
-                        />
+                    <>
+                      <div className="space-y-1.5">
+                        <label htmlFor="auth-tg" className="block text-[13px] font-semibold text-fg">
+                          {t.L('Telegram Chat ID', 'Telegram Chat ID')}{' '}
+                          <span className="font-normal text-fg2">({t.L('optional', 'មិនបាច់ក៏បាន')})</span>
+                        </label>
+                        <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 shadow-xs transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
+                          <IconBell size={18} className="shrink-0 text-fg2" />
+                          <input
+                            id="auth-tg"
+                            name="telegramChatId"
+                            placeholder={t.L('e.g. 123456789 (get from @userinfobot)', 'ឧ. 123456789 (យកពី @userinfobot)')}
+                            className="w-full bg-transparent text-[15px] text-fg placeholder:text-fg2/70 focus:outline-none"
+                          />
+                        </div>
                       </div>
-                    </div>
+                      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-hair bg-well/60 px-3.5 py-2.5 text-[13px] text-fg">
+                        <input
+                          type="checkbox"
+                          checked={autoSubscribe}
+                          onChange={(e) => setAutoSubscribe(e.target.checked)}
+                          className="mt-0.5 size-4 accent-[var(--c-accent)]"
+                        />
+                        <span className="leading-snug">
+                          {t.L(
+                            'Automatically enable Email & Telegram weather alerts for my selected commune',
+                            'បើកការព្រមានអាកាសធាតុតាម Email និង Telegram ដោយស្វ័យប្រវត្តិសម្រាប់ឃុំរបស់ខ្ញុំ',
+                          )}
+                        </span>
+                      </label>
+                    </>
                   )}
 
                   <button
@@ -736,6 +842,26 @@ export default function AccountPage() {
                         : t.L('Sign in', 'ចូលគណនី')}
                   </button>
                 </form>
+
+                {/* Telegram Login Widget */}
+                <div className="mt-5">
+                  <div className="relative flex items-center py-2">
+                    <div className="flex-grow border-t border-hair" />
+                    <span className="mx-3 shrink-0 text-[12px] font-medium text-fg2">
+                      {t.L('or continue with Telegram', 'ឬចូលគណនីតាម Telegram')}
+                    </span>
+                    <div className="flex-grow border-t border-hair" />
+                  </div>
+                  <div className="mt-2 flex flex-col items-center gap-1.5 rounded-2xl border border-hair bg-well/50 p-3">
+                    <TelegramLoginButton onAuth={handleTelegramAuth} disabled={busy} />
+                    <p className="text-center text-[11.5px] text-fg2">
+                      {t.L(
+                        'Automatically links @CambodiaWeatherAlertBot for instant weather warnings.',
+                        'ភ្ជាប់ @CambodiaWeatherAlertBot ដោយស្វ័យប្រវត្តិដើម្បីទទួលការព្រមានអាកាសធាតុភ្លាមៗ។',
+                      )}
+                    </p>
+                  </div>
+                </div>
               </motion.div>
             </AnimatePresence>
           </div>

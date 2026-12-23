@@ -26,11 +26,13 @@ function Frame({ children }: { children: ReactNode }) {
   const arriving = first.current !== path;
   if (arriving) first.current = '';
   const standalone = path === '/sign-in' || path === '/chat' || path === '/billing';
+  const noSidebar = path === '/';
   return (
     <div
       className={s.page}
       data-home={path === '/overview' || undefined}
       data-standalone={standalone || undefined}
+      data-nosidebar={noSidebar || undefined}
       data-drill={drill || undefined}
     >
       <Sky scene={scene} />

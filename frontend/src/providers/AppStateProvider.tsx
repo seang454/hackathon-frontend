@@ -34,6 +34,7 @@ interface AppState {
 }
 
 const Ctx = createContext<AppState | null>(null);
+const SESSION_KEY = 'wfc-session';
 const COMMUNE_KEY = 'wfc-commune';
 const AUDIENCE_KEY = 'wfc-audience';
 const AUDIENCES: Audience[] = ['farmer', 'fisher', 'family', 'school'];
@@ -84,6 +85,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    try {
+      const rawSession = localStorage.getItem(SESSION_KEY);
+      if (rawSession) {
+        const parsed = JSON.parse(rawSession) as Session;
+        if (parsed?.token && typeof parsed.userId === 'number') setSession(parsed);
+      }
+    } catch {
+      /* ignore corrupted session */
+    }
     const code = localStorage.getItem(COMMUNE_KEY);
     if (code && /^\d{6}$/.test(code)) setCommune(code);
     const who = localStorage.getItem(AUDIENCE_KEY) as Audience | null;
@@ -127,7 +137,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppState>(
     () => ({
-      session, setSession, ready,
+      session,
+      setSession: (s) => {
+        setSession(s);
+        if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+        else localStorage.removeItem(SESSION_KEY);
+      },
+      ready,
       communeCode,
       setCommuneCode: (code) => {
         manualChoice.current = true;
