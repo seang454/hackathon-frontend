@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { PageHeader } from '@/components/layout/PageHeader';
+import Link from 'next/link';
 import { getJson } from '@/lib/api/client';
 import { useResource } from '@/hooks/useResource';
 import { useLanguage } from '@/providers/LanguageProvider';
@@ -227,7 +227,7 @@ interface RainViewerResponse {
 }
 
 export function LiveRadarPage() {
-  const { t, lang } = useLanguage();
+  const { t, lang, setLang } = useLanguage();
   const { readings, commune } = useWeather();
 
   const [mode, setMode] = useState<RadarMode>('global');
@@ -312,24 +312,23 @@ export function LiveRadarPage() {
     : t.L('Live now', 'ផ្ទាល់ឥឡូវ');
 
   return (
-    <>
-      <PageHeader title={t.L('Live Weather Radar', 'រ៉ាដា និងគំរូអាកាសធាតុផ្ទាល់')}>
-        {t.L(
-          'Animated wind flow, live rain radar, satellite clouds, temperature, and air quality.',
-          'លំហូរខ្យល់មានចលនា រ៉ាដាភ្លៀងផ្ទាល់ ផ្កាយរណប សីតុណ្ហភាព និងគុណភាពខ្យល់។',
-        )}
-      </PageHeader>
-
-      <section className="glass-card overflow-hidden rounded-[28px] shadow-[0_20px_54px_-22px_rgb(8_28_38/0.38)]">
-        {/* Top Mode & Model Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-hair px-3.5 py-3 sm:px-5">
+    <section className="glass-card flex h-[calc(100svh-24px)] w-full flex-col overflow-hidden rounded-[26px] shadow-[0_20px_54px_-22px_rgb(8_28_38/0.38)]">
+      {/* Top Mode & Model Bar */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-hair px-3.5 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/overview"
+            className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-2xl bg-well px-3.5 text-[13.5px] font-semibold text-fg hover:bg-fg/10"
+          >
+            ← {t.L('Back', 'ត្រឡប់ក្រោយ')}
+          </Link>
           <div role="tablist" className="inline-flex rounded-2xl bg-well p-1">
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'global'}
               onClick={() => setMode('global')}
-              className={`v2-press rounded-xl px-3.5 py-2 text-[13.5px] font-semibold transition ${
+              className={`v2-press rounded-xl px-3.5 py-1.5 text-[13.5px] font-semibold transition ${
                 mode === 'global' ? 'bg-accent text-on-accent shadow-sm' : 'text-fg2 hover:text-fg'
               }`}
             >
@@ -340,59 +339,67 @@ export function LiveRadarPage() {
               role="tab"
               aria-selected={mode === 'cambodia'}
               onClick={() => setMode('cambodia')}
-              className={`v2-press rounded-xl px-3.5 py-2 text-[13.5px] font-semibold transition ${
+              className={`v2-press rounded-xl px-3.5 py-1.5 text-[13.5px] font-semibold transition ${
                 mode === 'cambodia' ? 'bg-accent text-on-accent shadow-sm' : 'text-fg2 hover:text-fg'
               }`}
             >
               {t.L('Cambodia Live Radar', 'រ៉ាដាកម្ពុជាផ្ទាល់')}
             </button>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {mode === 'global' ? (
-              <div className="inline-flex items-center gap-1 rounded-2xl bg-well p-1 text-[12.5px] font-semibold">
-                <span className="px-2 text-fg2">{t.L('Model:', 'គំរូ៖')}</span>
-                {(['ecmwf', 'gfs', 'icon'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setModel(m)}
-                    className={`rounded-xl px-2.5 py-1 uppercase transition ${
-                      model === m ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1 rounded-2xl bg-well p-1 text-[12.5px] font-semibold">
-                <span className="px-2 text-fg2">{t.L('Wind Animation:', 'ចលនាខ្យល់៖')}</span>
-                {(
-                  [
-                    { id: 'normal', label: t.L('Normal', 'ធម្មតា') },
-                    { id: 'fast', label: t.L('Fast', 'លឿន') },
-                    { id: 'off', label: t.L('Off', 'បិទ') },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setWindSpeed(opt.id)}
-                    className={`rounded-xl px-2.5 py-1 transition ${
-                      windSpeed === opt.id ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* Full-Bleed Animated Radar Viewport */}
-        <div className="relative isolate h-[min(74svh,680px)] min-h-[500px] w-full bg-[#0b1926]">
+        <div className="flex flex-wrap items-center gap-2">
+          {mode === 'global' ? (
+            <div className="inline-flex items-center gap-1 rounded-2xl bg-well p-1 text-[12.5px] font-semibold">
+              <span className="px-2 text-fg2">{t.L('Model:', 'គំរូ៖')}</span>
+              {(['ecmwf', 'gfs', 'icon'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setModel(m)}
+                  className={`rounded-xl px-2.5 py-1 uppercase transition ${
+                    model === m ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-1 rounded-2xl bg-well p-1 text-[12.5px] font-semibold">
+              <span className="px-2 text-fg2">{t.L('Wind Animation:', 'ចលនាខ្យល់៖')}</span>
+              {(
+                [
+                  { id: 'normal', label: t.L('Normal', 'ធម្មតា') },
+                  { id: 'fast', label: t.L('Fast', 'លឿន') },
+                  { id: 'off', label: t.L('Off', 'បិទ') },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setWindSpeed(opt.id)}
+                  className={`rounded-xl px-2.5 py-1 transition ${
+                    windSpeed === opt.id ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
+            className="v2-press min-h-9 rounded-2xl bg-well px-3 text-[13px] font-semibold text-fg hover:bg-fg/10"
+          >
+            {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
+          </button>
+        </div>
+      </div>
+
+      {/* Full-Bleed Animated Radar Viewport */}
+      <div className="relative isolate min-h-0 flex-1 w-full bg-[#0b1926]">
           {mode === 'global' ? (
             <iframe
               key={`${activeLayerDef.windyOverlay}-${model}`}
@@ -501,6 +508,5 @@ export function LiveRadarPage() {
           )}
         </div>
       </section>
-    </>
   );
 }

@@ -25,7 +25,7 @@ function Frame({ children }: { children: ReactNode }) {
   const first = useRef(path);
   const arriving = first.current !== path;
   if (arriving) first.current = '';
-  const standalone = path === '/sign-in' || path === '/chat' || path === '/billing';
+  const standalone = path === '/sign-in' || path === '/chat' || path === '/billing' || path === '/radar';
   const noSidebar = path === '/';
   return (
     <div

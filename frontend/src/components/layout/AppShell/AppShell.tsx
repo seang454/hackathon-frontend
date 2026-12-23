@@ -89,7 +89,7 @@ function Brand({ showTag = false }: { showTag?: boolean }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const reduce = useReducedMotion();
-  const standalone = pathname === '/sign-in' || pathname === '/chat' || pathname === '/billing';
+  const standalone = pathname === '/sign-in' || pathname === '/chat' || pathname === '/billing' || pathname === '/radar';
   const isHome = pathname === '/';
   const [sheet, setSheet] = useState<SheetName>(null);
   const [hoveredPill, setHoveredPill] = useState<string | null>(null);
