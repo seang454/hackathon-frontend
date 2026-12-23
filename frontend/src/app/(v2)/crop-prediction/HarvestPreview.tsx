@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { IconChevronRight } from '@/components/ui/Icons';
+import { IconChevronRight, IconSparkles } from '@/components/ui/Icons';
 import { MarkdownText } from '@/components/ui/MarkdownText';
 import { SourceCitations } from '@/features/ai-chat/SourceCitations';
 import { useLanguage } from '@/providers/LanguageProvider';
@@ -65,7 +65,7 @@ export interface CropAdvisory {
 }
 
 export interface LiveHarvestReport {
-  province: Name;
+  province: Name & { code: string };
   crop: CropProfile;
   plantingDate: string;
   water: 'rain' | 'irrigation';
@@ -91,11 +91,17 @@ const DAY_MS = 86_400_000;
 export function HarvestPreview({
   report,
   error,
+  aiLoading,
+  quotaReached,
+  onAskAi,
   fieldName,
   className,
 }: {
   report: LiveHarvestReport | null;
   error: string | null;
+  aiLoading: boolean;
+  quotaReached: boolean;
+  onAskAi: () => void;
   fieldName: string;
   className: string;
 }) {
@@ -122,7 +128,7 @@ export function HarvestPreview({
           {t.L('Live field & harvest analysis', 'ការវិភាគដីដាំដុះ និងទិន្នផលផ្ទាល់')}
         </h2>
         <p className="text-xs text-fg2">
-          {t.L('Live Open-Meteo + AI RAG', 'ទិន្នន័យផ្ទាល់ Open-Meteo + AI')}
+          {t.L('Live telemetry', 'ទិន្នន័យផ្ទាល់')}
         </p>
       </header>
 
@@ -173,18 +179,69 @@ export function HarvestPreview({
               </div>
             )}
 
-            <div className="mt-3 rounded-xl bg-well p-4 text-[15px] leading-relaxed">
-              <p className="text-xs font-semibold uppercase tracking-wide text-fg2">
-                {t.L('AI Yield & Agronomy Estimate', 'ការប៉ាន់ស្មានទិន្នផលដោយ AI')}
-              </p>
-              {report.aiText ? (
+            <div className="mt-3 rounded-xl border border-hair bg-well p-4 text-[15px] leading-relaxed">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-fg2">
+                  <IconSparkles size={14} className="text-accent" />
+                  {t.L('AI Yield & Agronomy Estimate', 'ការប៉ាន់ស្មានទិន្នផលដោយ AI')}
+                </p>
+                {report.aiText && !report.streaming && (
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={onAskAi}
+                    className="v2-press cursor-pointer rounded-lg bg-surface px-2.5 py-1 text-xs font-semibold text-accent hover:bg-fg/10 disabled:opacity-50"
+                  >
+                    {t.L('Regenerate with AI', 'បង្កើតឡើងវិញដោយ AI')}
+                  </button>
+                )}
+              </div>
+
+              {quotaReached ? (
+                <div className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-sm">
+                  <p className="font-semibold text-fg">
+                    {t.L('Daily AI limit reached', 'បានប្រើប្រាស់កូតា AI ប្រចាំថ្ងៃអស់ហើយ')}
+                  </p>
+                  <p className="mt-1 text-xs text-fg2">
+                    {t.L(
+                      'Upgrade your plan with Bakong KHQR for up to 50 or 500 daily AI questions.',
+                      'ដំឡើងគម្រោងតាម Bakong KHQR ដើម្បីទទួលបាន ៥០ ឬ ៥០០ សំណួរ AI ក្នុងមួយថ្ងៃ។',
+                    )}
+                  </p>
+                  <Link
+                    href="/billing"
+                    className="v2-press mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent"
+                  >
+                    {t.L('Upgrade plan', 'ដំឡើងគម្រោង')} →
+                  </Link>
+                </div>
+              ) : report.aiText ? (
                 <MarkdownText content={report.aiText} className="mt-2" />
               ) : report.streaming ? (
-                <p className="mt-2 text-fg2">{t.L('Generating live estimate…', 'កំពុងបង្កើតការប៉ាន់ស្មានផ្ទាល់…')}</p>
-              ) : null}
+                <p className="mt-2 text-fg2">{t.L('Generating live AI estimate…', 'កំពុងបង្កើតការប៉ាន់ស្មានដោយ AI…')}</p>
+              ) : (
+                <div className="mt-3 flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-fg2">
+                    {t.L(
+                      'Open-data telemetry is loaded above. Click to generate a tailored AI yield & risk estimate (counts as 1 AI question).',
+                      'ទិន្នន័យផ្ទាល់ត្រូវបានបង្ហាញខាងលើ។ ចុចដើម្បីឱ្យ AI វិភាគទិន្នផល និងហានិភ័យដំណាំ (រាប់ជា ១ សំណួរ AI)។',
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={onAskAi}
+                    className="v2-press inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent shadow-sm hover:opacity-95 disabled:opacity-50"
+                  >
+                    <IconSparkles size={16} />
+                    {t.L('Ask AI to generate', 'សួរ AI វិភាគដំណាំ')}
+                  </button>
+                </div>
+              )}
+
               {error && (
                 <p role="alert" className="mt-2 text-sm font-medium text-[var(--lvc-red)]">
-                  {t.L('Could not reach the AI advisor right now.', 'មិនអាចភ្ជាប់ទៅ AI បានទេនៅពេលនេះ។')}
+                  {error}
                 </p>
               )}
               {report.sources.length > 0 && <SourceCitations sources={report.sources} compact />}

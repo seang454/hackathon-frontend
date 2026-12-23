@@ -34,7 +34,9 @@ export default function CropPredictionPage() {
 
   const [report, setReport] = useState<LiveHarvestReport | null>(null);
   const [loading, setLoading] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [quotaReached, setQuotaReached] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -46,7 +48,7 @@ export default function CropPredictionPage() {
     [provinces.data],
   );
 
-  const cropList = crops.data ?? [];
+  const cropList = useMemo(() => crops.data ?? [], [crops.data]);
   const selectedCrop = cropList.find(({ code }) => code === cropCode) ?? cropList[0];
   const cropOptions = useMemo(
     () => cropList.map(({ code, nameEn, nameKh }) => ({ value: code, en: nameEn, kh: nameKh })),
@@ -57,6 +59,7 @@ export default function CropPredictionPage() {
   const validArea = Number.isFinite(area) && area >= MIN_AREA && area <= MAX_AREA;
   const areaError = showErrors && !validArea;
 
+  /** Step 1: Load live Open-Data agricultural telemetry only (0 AI quota used). */
   async function runEstimate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!province || !selectedCrop || !plantingDate || !validArea) {
@@ -66,11 +69,11 @@ export default function CropPredictionPage() {
 
     setShowErrors(false);
     abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
+    setAiLoading(false);
     setLoading(true);
     setError(null);
+    setQuotaReached(false);
+
     setReport({
       province,
       crop: selectedCrop,
@@ -80,62 +83,81 @@ export default function CropPredictionPage() {
       advisory: null,
       aiText: '',
       sources: [],
-      streaming: true,
+      streaming: false,
     });
 
-    const waterLabelEn = water === 'irrigation' ? 'rain and irrigation' : 'rain-fed only';
-    const waterLabelKh = water === 'irrigation' ? 'ទឹកភ្លៀង និងទឹកស្រោចស្រព' : 'ទឹកភ្លៀងប៉ុណ្ណោះ';
+    try {
+      const advisory = await getJson<CropAdvisory>(
+        `/agriculture/advisory?code=${encodeURIComponent(province.code)}&crop=${encodeURIComponent(selectedCrop.code)}`,
+      );
+      setReport((prev) => (prev ? { ...prev, advisory } : prev));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Request failed');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /** Step 2: On-demand AI generation — counts toward the user's normal daily AI quota. */
+  async function runAiGenerate() {
+    if (!report || aiLoading) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setAiLoading(true);
+    setError(null);
+    setQuotaReached(false);
+    setReport((prev) => (prev ? { ...prev, aiText: '', sources: [], streaming: true } : prev));
+
+    const waterLabelEn = report.water === 'irrigation' ? 'rain and irrigation' : 'rain-fed only';
+    const waterLabelKh = report.water === 'irrigation' ? 'ទឹកភ្លៀង និងទឹកស្រោចស្រព' : 'ទឹកភ្លៀងប៉ុណ្ណោះ';
     const prompt =
       lang === 'kh'
-        ? `សូមប៉ាន់ស្មានទិន្នផលដំណាំ ${selectedCrop.nameKh} នៅខេត្ត${province.kh} លើផ្ទៃដី ${area} ហិកតា ដាំនៅថ្ងៃ ${plantingDate} ប្រើប្រភពទឹក ${waterLabelKh}។ សូមប្រាប់ជួរទិន្នផលសរុប (តោន) និងក្នុងមួយហិកតា ព្រមទាំងហានិភ័យអាកាសធាតុសំខាន់ៗ។`
-        : `Estimate the harvest yield for ${selectedCrop.nameEn} in ${province.en} province on ${area} hectares planted on ${plantingDate} using ${waterLabelEn}. Provide expected yield range (tonnes/ha and total tonnes), key weather risks, and practical field actions.`;
+        ? `សូមប៉ាន់ស្មានទិន្នផលដំណាំ ${report.crop.nameKh} នៅខេត្ត${report.province.kh} លើផ្ទៃដី ${report.area} ហិកតា ដាំនៅថ្ងៃ ${report.plantingDate} ប្រើប្រភពទឹក ${waterLabelKh}។ សូមប្រាប់ជួរទិន្នផលសរុប (តោន) និងក្នុងមួយហិកតា ព្រមទាំងហានិភ័យអាកាសធាតុសំខាន់ៗ។`
+        : `Estimate the harvest yield for ${report.crop.nameEn} in ${report.province.en} province on ${report.area} hectares planted on ${report.plantingDate} using ${waterLabelEn}. Provide expected yield range (tonnes/ha and total tonnes), key weather risks, and practical field actions.`;
 
-    const advisoryPromise = getJson<CropAdvisory>(
-      `/agriculture/advisory?code=${encodeURIComponent(province.code)}&crop=${encodeURIComponent(selectedCrop.code)}`,
-    )
-      .then((advisory) => {
-        if (!controller.signal.aborted) {
-          setReport((prev) => (prev ? { ...prev, advisory } : prev));
-        }
-      })
-      .catch(() => {
-        /* Advisory error handled below if AI also fails */
+    try {
+      await streamAiAsk({
+        code: report.province.code,
+        crop: report.crop.code,
+        question: prompt,
+        token: session?.token,
+        signal: controller.signal,
+        onMeta: (meta) => {
+          if (!controller.signal.aborted && meta.sources?.length) {
+            setReport((prev) => (prev ? { ...prev, sources: meta.sources ?? [] } : prev));
+          }
+        },
+        onChunk: (chunk) => {
+          if (!controller.signal.aborted) {
+            setReport((prev) => (prev ? { ...prev, aiText: prev.aiText + chunk } : prev));
+          }
+        },
+        onDone: (meta) => {
+          if (!controller.signal.aborted) {
+            setReport((prev) =>
+              prev ? { ...prev, sources: meta.sources ?? prev.sources, streaming: false } : prev,
+            );
+          }
+        },
       });
-
-    const aiPromise = streamAiAsk({
-      code: province.code,
-      crop: selectedCrop.code,
-      question: prompt,
-      token: session?.token,
-      signal: controller.signal,
-      onMeta: (meta) => {
-        if (!controller.signal.aborted && meta.sources?.length) {
-          setReport((prev) => (prev ? { ...prev, sources: meta.sources ?? [] } : prev));
-        }
-      },
-      onChunk: (chunk) => {
-        if (!controller.signal.aborted) {
-          setReport((prev) => (prev ? { ...prev, aiText: prev.aiText + chunk } : prev));
-        }
-      },
-      onDone: (meta) => {
-        if (!controller.signal.aborted) {
-          setReport((prev) =>
-            prev ? { ...prev, sources: meta.sources ?? prev.sources, streaming: false } : prev,
-          );
-        }
-      },
-    }).catch((err) => {
+    } catch (err) {
       if (!controller.signal.aborted) {
-        setError(err instanceof Error ? err.message : 'Request failed');
+        const msg = err instanceof Error ? err.message : 'Request failed';
+        if (/429|limit|quota|upgrade/i.test(msg)) {
+          setQuotaReached(true);
+        } else {
+          setError(msg);
+        }
         setReport((prev) => (prev ? { ...prev, streaming: false } : prev));
       }
-    });
-
-    await Promise.allSettled([advisoryPromise, aiPromise]);
-    if (!controller.signal.aborted) {
-      setLoading(false);
-      setReport((prev) => (prev ? { ...prev, streaming: false } : prev));
+    } finally {
+      if (!controller.signal.aborted) {
+        setAiLoading(false);
+        setReport((prev) => (prev ? { ...prev, streaming: false } : prev));
+      }
     }
   }
 
@@ -276,7 +298,7 @@ export default function CropPredictionPage() {
             disabled={!province || !selectedCrop || loading}
             className="v2-press min-h-11 rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-50"
           >
-            {loading ? t.L('Analyzing field…', 'កំពុងវិភាគដីដាំដុះ…') : t.L('Estimate yield', 'ប៉ាន់ស្មានទិន្នផល')}
+            {loading ? t.L('Loading field data…', 'កំពុងផ្ទុកទិន្នន័យដីដាំដុះ…') : t.L('Check field data', 'ពិនិត្យទិន្នន័យដីដាំដុះ')}
           </button>
         </form>
 
@@ -284,6 +306,9 @@ export default function CropPredictionPage() {
           className={panelClass}
           report={report}
           error={error}
+          aiLoading={aiLoading}
+          quotaReached={quotaReached}
+          onAskAi={() => void runAiGenerate()}
           fieldName={
             report
               ? [
