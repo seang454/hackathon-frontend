@@ -8,7 +8,7 @@ type Place = Pick<CommuneDetail,'code'|'en'|'kh'|'lat'|'lon'> & {
   district_en:string; district_kh:string; province_en:string; province_kh:string;
 };
 const fields=['precipitation_sum','precipitation_probability_max','temperature_2m_max','wind_gusts_10m_max'] as const;
-type Daily = {time:string[]; uv_index_max?: (number|null)[]} & Record<typeof fields[number], (number|null)[]>;
+type Daily = {time:string[]; temperature_2m_min?: (number|null)[]; uv_index_max?: (number|null)[]} & Record<typeof fields[number], (number|null)[]>;
 type Hourly = {
   time?: string[];
   temperature_2m?: (number | null)[];
@@ -74,14 +74,16 @@ export function forecastDays(row:Point, scenario:Scenario):ForecastDay[]{
   const d=row.daily;
   if(!fresh(Date.parse(row.fetchedAt),9000000) || !Array.isArray(d?.time)) return [];
   const result:ForecastDay[]=[];
-  for(let n=0;n<3;n++){
+  for(let n=0;n<7;n++){
     const date=new Date(Date.now()+25200000+n*86400000).toISOString().slice(0,10);
     const i=d.time.indexOf(date);
     const values=fields.map(k=>d[k]?.[i]);
     if(i<0 || !values.every(Number.isFinite)) break;
     const [rainMm,rainChance,maxTempC,maxGustKmh]=values as number[];
     if(rainMm<0 || rainChance<0 || rainChance>100 || maxGustKmh<0) break;
-    const day={date,rainMm,rainChance,maxTempC,maxGustKmh};
+    const rawMin = d.temperature_2m_min?.[i];
+    const minTempC = typeof rawMin === 'number' && Number.isFinite(rawMin) ? rawMin : undefined;
+    const day:ForecastDay={date,rainMm,rainChance,maxTempC,maxGustKmh,...(minTempC!==undefined?{minTempC}:{})};
     if(scenario==='storm') Object.assign(day,{rainMm:60,rainChance:100,maxGustKmh:85});
     if(scenario==='heat') day.maxTempC=42;
     result.push(day);
@@ -190,7 +192,7 @@ export function springRepository(get= getJson):WeatherRepository {
     ]),
     dataCheck:async()=>{
       const [rows, obs] = await Promise.all([daily(), get<Observation[]>('/weather/dashboard/readings')]);
-      const forecastCount=rows.filter(r=>r.code.length===2&&forecastDays(r,'normal').length===3).length;
+      const forecastCount=rows.filter(r=>r.code.length===2&&forecastDays(r,'normal').length>=3).length;
       const readingCount=obs.filter(r=>fresh(parseReadingTime(r.last_updated)??0)).length;
       return pack([
         {kind:forecastCount===25?'ok':'warn',title:{en:'Live provincial forecasts (Open-Meteo)',kh:'ការព្យាករណ៍ខេត្តផ្ទាល់ (Open-Meteo)'},

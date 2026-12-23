@@ -13,30 +13,31 @@ import type { ForecastDay } from '@/types/api';
 import type { Level } from '@/types/domain';
 import type { WeatherState } from '@/providers/WeatherProvider';
 
-/** V3 Next 3 days card: pill warning chips and an active accent-highlighted row when expanded. */
+/** V3 Next 7 days (1-week) card: pill warning chips and an active accent-highlighted row when expanded. */
 export function V3ForecastCard({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
   const { days, drill, forecastLoading, forecast } = home;
   const [selected, setSelected] = useState<number | null>(1);
+  const visibleDays = days?.slice(0, 7) ?? [];
 
   return (
     <section
-      aria-label={t.L('Next 3 days', '៣ ថ្ងៃខាងមុខ')}
+      aria-label={t.L('Next 7 days', '៧ ថ្ងៃខាងមុខ')}
       className="glass-card rounded-[28px] p-5 text-fg"
     >
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-[18px] font-semibold leading-normal">{t.L('Next 3 days', '៣ ថ្ងៃខាងមុខ')}</h2>
+        <h2 className="text-[18px] font-semibold leading-normal">{t.L('Next 7 days', '៧ ថ្ងៃខាងមុខ')}</h2>
         <p className="text-[13px] font-medium text-fg2">
           {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Live', 'ផ្ទាល់')}
         </p>
       </div>
 
-      {days?.length ? (
+      {visibleDays.length ? (
         <ul className="flex flex-col gap-2">
-          {[0, 1, 2].map((i) => (
+          {visibleDays.map((day, i) => (
             <DayRow
-              key={i}
-              day={days[i]}
+              key={day.date || i}
+              day={day}
               index={i}
               open={selected === i}
               onToggle={() => setSelected((prev) => (prev === i ? null : i))}
@@ -119,7 +120,14 @@ function DayRow({
           </span>
         </span>
 
-        <span className="text-[24px] font-light leading-none tabular-nums">{t.num(day.maxTempC)}°</span>
+        <span className="shrink-0 text-right tabular-nums">
+          <span className="text-[22px] font-light leading-none">{t.num(day.maxTempC)}°</span>
+          {day.minTempC !== undefined && (
+            <span className={`ml-1 text-[13px] font-medium ${open ? 'opacity-80' : 'text-fg2'}`}>
+              / {t.num(day.minTempC)}°
+            </span>
+          )}
+        </span>
         <motion.span
           animate={{ rotate: open ? 180 : 0 }}
           transition={reduce ? { duration: 0 } : { type: 'spring', bounce: 0, duration: 0.35 }}

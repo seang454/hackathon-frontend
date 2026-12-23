@@ -52,9 +52,20 @@ export function makeT(lang: Lang) {
       : `${Number(m[3])} ${MONTH.en[mo]} ${m[1]}, ${m[4]}:${m[5]}`;
   };
   const condition = (c: string) => (kh ? CONDITION_KH[c.trim().toLowerCase()] ?? c : c);
-  const dayWord = (i: number) => (i < 0 ? L('right now', 'ពេលនេះ') : DAY_WORDS[lang][i]);
+  const dayWord = (i: number) =>
+    i < 0
+      ? L('right now', 'ពេលនេះ')
+      : i < DAY_WORDS[lang].length
+        ? DAY_WORDS[lang][i]
+        : L(`in ${i} days`, `${digits(i)} ថ្ងៃទៀត`);
   const dayHeading = (i: number, iso: string) =>
-    i < 2 ? capitalise(dayWord(i)) : kh ? dayWord(i) : WEEKDAY_LONG[parseDay(iso).getDay()];
+    i < 2
+      ? capitalise(dayWord(i))
+      : kh
+        ? i === 2
+          ? DAY_WORDS.kh[2]
+          : `ថ្ងៃ${WEEKDAY.kh[parseDay(iso).getDay()]}`
+        : WEEKDAY_LONG[parseDay(iso).getDay()];
 
   return {
     lang,

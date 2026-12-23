@@ -107,6 +107,7 @@ export interface ForecastDay {
   rainMm: number;
   rainChance: number; // %
   maxTempC: number;
+  minTempC?: number;
   maxGustKmh: number;
   hourly?: HourlyPoint[];
 }
