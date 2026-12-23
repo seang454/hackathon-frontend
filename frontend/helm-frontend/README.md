@@ -25,5 +25,5 @@ helm upgrade --install weather-frontend ./helm-frontend \
 
 ```bash
 kubectl -n weather get pods,svc,hpa,httproute
-curl -I https://weather.seang.shop
+curl -I https://weather-forecast.seang.shop
 ```

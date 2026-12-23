@@ -27,7 +27,7 @@ httpRoute:
     - name: traefik-gateway
       namespace: traefik
   hostnames:
-    - "weather.seang.shop"
+    - "weather-forecast.seang.shop"
   redirectToHttps: true
   httpSectionName: web
   httpsSectionName: websecure
@@ -42,7 +42,7 @@ ingress:
   className: traefik
   annotations: {}
   hosts:
-    - host: weather.seang.shop
+    - host: weather-forecast.seang.shop
       paths:
         - path: /
           pathType: Prefix
