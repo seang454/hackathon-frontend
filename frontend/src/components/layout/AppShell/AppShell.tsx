@@ -249,6 +249,20 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <IconSliders size={17} />
               </motion.button>
+              <motion.div whileHover={reduce ? undefined : { scale: 1.05 }} whileTap={reduce ? undefined : { scale: 0.94 }} className="lg:hidden">
+                <Link
+                  href="/sign-in"
+                  aria-label={session?.fullName ? t.L('Profile', 'គណនី') : t.L('Sign in / Register', 'ចូលគណនី / បង្កើតគណនី')}
+                  className={`flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition-colors ${
+                    scrolled
+                      ? 'bg-accent text-on-accent'
+                      : 'border border-white/25 bg-white/16 text-white backdrop-blur-md hover:bg-white/25'
+                  }`}
+                >
+                  <IconUser size={16} />
+                  <span className="hidden xs:inline sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូល')}</span>
+                </Link>
+              </motion.div>
             </div>
           </div>
         ) : (
@@ -304,9 +318,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <IconSliders size={19} />
           </motion.button>
-          <motion.div whileHover={reduce ? undefined : { scale: 1.03 }} whileTap={reduce ? undefined : { scale: 0.96 }} className="hidden lg:block">
-            <Link href="/sign-in" className="flex h-10 items-center gap-2 rounded-2xl px-3 text-[13.5px] font-semibold transition-colors hover:bg-fg/10">
-              <IconUser size={17} /> {session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូលគណនី')}
+          <motion.div whileHover={reduce ? undefined : { scale: 1.03 }} whileTap={reduce ? undefined : { scale: 0.96 }}>
+            <Link
+              href="/sign-in"
+              aria-label={session?.fullName ? t.L('Profile', 'គណនី') : t.L('Sign in / Register', 'ចូលគណនី / បង្កើតគណនី')}
+              className="flex h-10 items-center gap-2 rounded-2xl px-2.5 text-[13.5px] font-semibold transition-colors hover:bg-fg/10 lg:px-3"
+            >
+              <IconUser size={17} />
+              <span className="hidden sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូលគណនី')}</span>
             </Link>
           </motion.div>
         </div>
