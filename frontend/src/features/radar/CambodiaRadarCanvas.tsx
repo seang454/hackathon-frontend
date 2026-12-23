@@ -45,6 +45,14 @@ export interface CommunePin {
   lon: number;
 }
 
+export interface VillagePin {
+  code: string;
+  nameEn: string;
+  nameKh: string;
+  lat: number;
+  lng: number;
+}
+
 interface Props {
   layer: RadarLayerId;
   windSpeed: WindAnimSpeed;
@@ -55,6 +63,7 @@ interface Props {
   focusProvince?: string | null;
   communePins?: CommunePin[];
   focusCommune?: CommunePin | null;
+  focusVillage?: VillagePin | null;
   onSelectProvince?: (code: string) => void;
   onSelectCommune?: (commune: CommunePin) => void;
 }
@@ -222,6 +231,7 @@ export default function CambodiaRadarCanvas({
   focusProvince,
   communePins,
   focusCommune,
+  focusVillage,
   onSelectProvince,
   onSelectCommune,
 }: Props) {
@@ -246,7 +256,7 @@ export default function CambodiaRadarCanvas({
       center: [12.565, 104.991],
       zoom: 7,
       minZoom: 5,
-      maxZoom: 12,
+      maxZoom: 15,
       zoomControl: false,
       attributionControl: false,
     });
@@ -400,7 +410,9 @@ export default function CambodiaRadarCanvas({
       });
     }
 
-    if (focusCommune && Number.isFinite(focusCommune.lat) && Number.isFinite(focusCommune.lon)) {
+    if (focusVillage && Number.isFinite(focusVillage.lat) && Number.isFinite(focusVillage.lng)) {
+      map.flyTo([focusVillage.lat, focusVillage.lng], 14, { duration: 0.65 });
+    } else if (focusCommune && Number.isFinite(focusCommune.lat) && Number.isFinite(focusCommune.lon)) {
       map.flyTo([focusCommune.lat, focusCommune.lon], 12, { duration: 0.65 });
     } else if (focusProvince) {
       const b = provinceBoundsRef.current.get(focusProvince);
@@ -414,16 +426,15 @@ export default function CambodiaRadarCanvas({
         { padding: [24, 24], duration: 0.65 },
       );
     }
-  }, [focusProvince, focusCommune]);
+  }, [focusProvince, focusCommune, focusVillage]);
 
-  // 3c. Render clickable commune pins when drilling into a province/district
+  // 3c. Render clickable commune pins & selected village marker when drilling down
   useEffect(() => {
     const group = communeGroupRef.current;
     if (!group) return;
     group.clearLayers();
-    if (!communePins?.length) return;
 
-    for (const c of communePins) {
+    for (const c of communePins ?? []) {
       if (!Number.isFinite(c.lat) || !Number.isFinite(c.lon)) continue;
       const isSelected = focusCommune?.code === c.code;
       const m = L.circleMarker([c.lat, c.lon], {
@@ -434,14 +445,30 @@ export default function CambodiaRadarCanvas({
         fillOpacity: 0.92,
       });
       m.bindTooltip(lang === 'kh' ? c.kh : c.en, {
-        permanent: isSelected,
+        permanent: isSelected && !focusVillage,
         direction: 'top',
         offset: [0, -8],
       });
       m.on('click', () => stateRef.current.onSelectCommune?.(c));
       m.addTo(group);
     }
-  }, [communePins, focusCommune, lang]);
+
+    if (focusVillage && Number.isFinite(focusVillage.lat) && Number.isFinite(focusVillage.lng)) {
+      const vm = L.circleMarker([focusVillage.lat, focusVillage.lng], {
+        radius: 9,
+        color: '#ffffff',
+        weight: 3,
+        fillColor: '#facc15',
+        fillOpacity: 1,
+      });
+      vm.bindTooltip(lang === 'kh' ? focusVillage.nameKh : focusVillage.nameEn, {
+        permanent: true,
+        direction: 'top',
+        offset: [0, -10],
+      });
+      vm.addTo(group);
+    }
+  }, [communePins, focusCommune, focusVillage, lang]);
 
   // 4. HTML5 Canvas animated wind particles + smooth interpolated heatmap overlay
   useEffect(() => {

@@ -5,10 +5,10 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { getJson } from '@/lib/api/client';
 import { useResource } from '@/hooks/useResource';
-import { useCommunesOf, useDistricts, useVillagesOf } from '@/hooks/useWeatherData';
+import { useCommunesOf, useDistricts, useVillagesOf, type VillageItem } from '@/hooks/useWeatherData';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
-import type { CommunePin, ProvinceStation, RadarLayerId, RainViewerFrame, WindAnimSpeed } from './CambodiaRadarCanvas';
+import type { CommunePin, ProvinceStation, RadarLayerId, RainViewerFrame, VillagePin, WindAnimSpeed } from './CambodiaRadarCanvas';
 
 const CambodiaRadarCanvas = dynamic(() => import('./CambodiaRadarCanvas'), { ssr: false });
 
@@ -241,6 +241,7 @@ export function LiveRadarPage() {
   const [inspectProvince, setInspectProvince] = useState<string | null>(null);
   const [inspectDistrict, setInspectDistrict] = useState<string | null>(null);
   const [inspectCommune, setInspectCommune] = useState<CommunePin | null>(null);
+  const [inspectVillage, setInspectVillage] = useState<VillageItem | null>(null);
 
   const districtsRes = useDistricts(inspectProvince);
   const communesRes = useCommunesOf(inspectDistrict);
@@ -322,25 +323,49 @@ export function LiveRadarPage() {
     setInspectProvince(code);
     setInspectDistrict(null);
     setInspectCommune(null);
+    setInspectVillage(null);
     setInspectorOpen(true);
   };
   const selectDistrict = (code: string) => {
     setInspectDistrict(code);
     setInspectCommune(null);
+    setInspectVillage(null);
   };
   const selectCommune = (c: CommunePin) => {
     setInspectCommune(c);
+    setInspectVillage(null);
     setCommuneCode(c.code);
   };
   const stepBackInspect = () => {
-    if (inspectCommune) setInspectCommune(null);
+    if (inspectVillage) setInspectVillage(null);
+    else if (inspectCommune) setInspectCommune(null);
     else if (inspectDistrict) setInspectDistrict(null);
     else if (inspectProvince) setInspectProvince(null);
   };
 
-  const centerLat = inspectCommune?.lat ?? selectedStation?.lat ?? commune?.lat ?? 12.565;
-  const centerLon = inspectCommune?.lon ?? selectedStation?.lng ?? commune?.lon ?? 104.991;
-  const windyZoom = inspectCommune ? 10 : inspectProvince ? 8 : 7;
+  const activeVillagePin = useMemo<VillagePin | null>(() => {
+    if (!inspectVillage) return null;
+    const lat =
+      inspectVillage.lat !== null && Number.isFinite(inspectVillage.lat)
+        ? inspectVillage.lat
+        : inspectCommune?.lat ?? selectedStation?.lat;
+    const lng =
+      inspectVillage.lng !== null && Number.isFinite(inspectVillage.lng)
+        ? inspectVillage.lng
+        : inspectCommune?.lon ?? selectedStation?.lng;
+    if (lat === undefined || lng === undefined) return null;
+    return {
+      code: inspectVillage.code,
+      nameEn: inspectVillage.nameEn,
+      nameKh: inspectVillage.nameKh,
+      lat,
+      lng,
+    };
+  }, [inspectVillage, inspectCommune, selectedStation]);
+
+  const centerLat = activeVillagePin?.lat ?? inspectCommune?.lat ?? selectedStation?.lat ?? commune?.lat ?? 12.565;
+  const centerLon = activeVillagePin?.lng ?? inspectCommune?.lon ?? selectedStation?.lng ?? commune?.lon ?? 104.991;
+  const windyZoom = activeVillagePin ? 11 : inspectCommune ? 10 : inspectProvince ? 8 : 7;
   const windyUrl =
     `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km/h` +
     `&zoom=${windyZoom}&overlay=${encodeURIComponent(activeLayerDef.windyOverlay)}&product=${encodeURIComponent(model)}` +
@@ -455,7 +480,7 @@ export function LiveRadarPage() {
       <div className="relative isolate min-h-0 flex-1 w-full bg-[#0b1926]">
           {mode === 'global' ? (
             <iframe
-              key={`${activeLayerDef.windyOverlay}-${model}-${inspectProvince ?? 'kh'}-${inspectCommune?.code ?? 'none'}`}
+              key={`${activeLayerDef.windyOverlay}-${model}-${inspectProvince ?? 'kh'}-${inspectCommune?.code ?? 'none'}-${activeVillagePin?.code ?? 'none'}`}
               src={windyUrl}
               title={t.L('Global live animated weather map', 'ផែនទីអាកាសធាតុមានចលនាសកល')}
               className="h-full w-full border-0"
@@ -473,6 +498,7 @@ export function LiveRadarPage() {
               focusProvince={inspectProvince}
               communePins={communePins}
               focusCommune={inspectCommune}
+              focusVillage={activeVillagePin}
               onSelectProvince={selectProvince}
               onSelectCommune={selectCommune}
             />
@@ -637,22 +663,54 @@ export function LiveRadarPage() {
                 ) : (
                   <div className="space-y-2.5 p-1">
                     <p className="text-[12px] font-semibold text-white/80">
-                      {t.L(`Villages (${villageList.length})`, `ភូមិទាំងអស់ (${t.digits(villageList.length)})`)}
+                      {t.L(`Villages (${villageList.length}) · Click to inspect`, `ភូមិទាំងអស់ (${t.digits(villageList.length)}) · ចុចដើម្បីពិនិត្យ`)}
                     </p>
                     {villageList.length ? (
                       <div className="flex flex-wrap gap-1.5">
-                        {villageList.map((v) => (
-                          <span
-                            key={v.code}
-                            className="rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[12px] font-medium text-white/95"
-                          >
-                            {lang === 'kh' ? v.nameKh : v.nameEn}
-                          </span>
-                        ))}
+                        {villageList.map((v) => {
+                          const selected = inspectVillage?.code === v.code;
+                          return (
+                            <button
+                              key={v.code}
+                              type="button"
+                              onClick={() => setInspectVillage(selected ? null : v)}
+                              className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[12px] font-medium transition ${
+                                selected
+                                  ? 'border-amber-400 bg-amber-400/25 text-amber-200 ring-1 ring-amber-400/60'
+                                  : 'border-white/15 bg-white/10 text-white/95 hover:border-cyan-300/60 hover:bg-white/20'
+                              }`}
+                            >
+                              {lang === 'kh' ? v.nameKh : v.nameEn}
+                            </button>
+                          );
+                        })}
                       </div>
                     ) : (
                       <p className="text-[12px] text-white/65">{t.L('Loading villages…', 'កំពុងផ្ទុកបញ្ជីភូមិ…')}</p>
                     )}
+
+                    {inspectVillage && (
+                      <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-2.5 text-[12px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="truncate text-[13px] font-bold text-amber-200">
+                            📍 {lang === 'kh' ? inspectVillage.nameKh : inspectVillage.nameEn}
+                          </strong>
+                          <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10.5px] text-white/75">
+                            {inspectVillage.code}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11.5px] text-white/80">
+                          {lang === 'kh' ? inspectCommune.kh : inspectCommune.en}
+                          {selectedDistrictObj ? ` · ${t.pick(selectedDistrictObj)}` : ''}
+                        </p>
+                        {activeVillagePin && (
+                          <p className="mt-0.5 font-mono text-[11px] text-cyan-300/90">
+                            {activeVillagePin.lat.toFixed(4)}°N, {activeVillagePin.lng.toFixed(4)}°E
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     <div className="flex gap-1.5 pt-2">
                       <Link
                         href="/"
