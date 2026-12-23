@@ -194,7 +194,7 @@ export function MapPage() {
               <div
                 role="group"
                 aria-label={t.L('Map layers', 'ស្រទាប់ផែនទី')}
-                className={`v2-glass pointer-events-auto flex items-center gap-1 rounded-2xl p-1 shadow-lg ${mapStyle !== 'vector' ? 'mb-5' : ''}`}
+                className="v2-glass pointer-events-auto flex items-center gap-1 rounded-2xl p-1 shadow-lg"
               >
                 {(
                   [

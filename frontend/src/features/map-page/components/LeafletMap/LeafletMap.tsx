@@ -117,7 +117,6 @@ export default function LeafletMap({
     });
 
     L.control.zoom({ position: 'topright' }).addTo(map);
-    L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
 
     tileGroupRef.current = L.layerGroup().addTo(map);
     communeGroupRef.current = L.layerGroup().addTo(map);
