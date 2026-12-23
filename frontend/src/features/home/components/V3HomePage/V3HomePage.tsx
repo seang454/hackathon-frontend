@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useShell } from '@/components/layout/AppShell';
 import { IconPin } from '@/components/ui/Icons';
@@ -17,12 +18,39 @@ import { V3TodayCard } from './V3TodayCard';
 
 /** Version 3 Home: compact place header, Hero Today card, warning, hourly strip, advice, 3-day forecast, and readings. */
 export function V3HomePage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { openSheet } = useShell();
   const home = useWeather();
   const desktop = useMediaQuery('(min-width: 1024px)');
   const reduce = useReducedMotion();
   const c = home.commune;
+  const [clockNow, setClockNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    const tick = () => setClockNow(new Date());
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const liveTimeText = clockNow
+    ? new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-US', {
+        timeZone: 'Asia/Phnom_Penh',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: lang !== 'kh',
+      }).format(clockNow)
+    : null;
+
+  const liveDateText = clockNow
+    ? new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-GB', {
+        timeZone: 'Asia/Phnom_Penh',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      }).format(clockNow)
+    : null;
 
   const subtitle = c
     ? t.pick(c.district) === t.pick(c.province)
@@ -88,14 +116,31 @@ export function V3HomePage() {
             </motion.div>
           </AnimatePresence>
 
-          <button
-            type="button"
-            onClick={home.communeError ? home.retryCommune : () => openSheet('place')}
-            className="v2-press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-fg shadow-[var(--c-shadow)] [text-shadow:none]"
-          >
-            {!home.communeError && <IconPin size={17} />}
-            {home.communeError ? t.L('Try again', 'សាកម្ដងទៀត') : t.L('Change', 'ប្ដូរទីតាំង')}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {liveTimeText && (
+              <div
+                aria-live="off"
+                className="inline-flex min-h-10 items-center gap-2 rounded-full bg-surface/90 px-3.5 text-fg shadow-[var(--c-shadow)] backdrop-blur-md [text-shadow:none]"
+              >
+                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
+                <span className="text-[14px] font-semibold tabular-nums">{liveTimeText}</span>
+                {liveDateText && (
+                  <span className="hidden text-[12.5px] font-medium text-fg2 sm:inline">
+                    · {liveDateText}
+                  </span>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={home.communeError ? home.retryCommune : () => openSheet('place')}
+              className="v2-press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-fg shadow-[var(--c-shadow)] [text-shadow:none]"
+            >
+              {!home.communeError && <IconPin size={17} />}
+              {home.communeError ? t.L('Try again', 'សាកម្ដងទៀត') : t.L('Change', 'ប្ដូរទីតាំង')}
+            </button>
+          </div>
         </div>
       </SkyText>
 
