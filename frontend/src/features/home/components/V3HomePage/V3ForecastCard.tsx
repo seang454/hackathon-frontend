@@ -27,7 +27,7 @@ export function V3ForecastCard({ home }: { home: WeatherState }) {
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="text-[18px] font-semibold leading-normal">{t.L('Next 3 days', '៣ ថ្ងៃខាងមុខ')}</h2>
         <p className="text-[13px] font-medium text-fg2">
-          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Live · Open-Meteo', 'ផ្ទាល់ · Open-Meteo')}
+          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Live', 'ផ្ទាល់')}
         </p>
       </div>
 

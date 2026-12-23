@@ -30,18 +30,25 @@ export function V3HourlyCard({ home }: { home: WeatherState }) {
       className="glass-card rounded-[28px] p-5 text-fg"
     >
       <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h2 className="text-[18px] font-semibold leading-normal">{t.L('Today by the hour', 'តាមម៉ោងថ្ងៃនេះ')}</h2>
+        <h2 className="text-[18px] font-semibold leading-normal">{t.L('Upcoming hours', 'ម៉ោងបន្ទាប់')}</h2>
         <p className="text-[13px] font-medium text-fg2">
-          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Live · Open-Meteo', 'ផ្ទាល់ · Open-Meteo')}
+          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Live', 'ផ្ទាល់')}
         </p>
       </div>
 
       {hours.length ? (
         <ol className="grid grid-cols-5 gap-1.5">
-          {hours.map((h) => (
-            <li key={h.time} className="flex flex-col items-center gap-2 text-center">
-              <span className="text-[13px] tabular-nums text-fg2">{t.digits(h.time)}</span>
-              <span className="grid size-10 place-items-center rounded-full bg-well text-fg">
+          {hours.map((h, idx) => (
+            <li
+              key={`${h.time}-${idx}`}
+              className={`flex flex-col items-center gap-2 rounded-2xl py-2 text-center ${
+                idx === 0 ? 'bg-accent/10 ring-1 ring-accent/25' : ''
+              }`}
+            >
+              <span className={`text-[13px] tabular-nums ${idx === 0 ? 'font-semibold text-accent' : 'text-fg2'}`}>
+                {idx === 0 ? t.L('Now', 'ឥឡូវ') : t.digits(h.time)}
+              </span>
+              <span className={`grid size-10 place-items-center rounded-full ${idx === 0 ? 'bg-accent text-on-accent' : 'bg-well text-fg'}`}>
                 <WeatherIcon icon={hourlyIcon(h)} size={22} />
               </span>
               <span className="text-[15px] font-semibold tabular-nums">{t.num(h.tempC)}°</span>

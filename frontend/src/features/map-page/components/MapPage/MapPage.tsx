@@ -100,7 +100,7 @@ export function MapPage() {
       ? `${t.L('Live readings', 'លេខវាស់ផ្ទាល់')}, ${reading && now !== null ? ageText(reading.updated, now, t) : t.L('age unknown', 'មិនដឹងអាយុ')}`
       : drill
         ? t.L('Drill numbers, not real', 'លេខសមយុទ្ធ មិនមែនពិត')
-        : t.L('Live · Open-Meteo', 'ផ្ទាល់ · Open-Meteo');
+        : t.L('Live forecast', 'ការព្យាករណ៍ផ្ទាល់');
 
   return (
     <>
@@ -130,7 +130,7 @@ export function MapPage() {
                 ]}
               />
             ) : (
-              <p className="flex min-h-12 items-center text-[14px] leading-snug text-fg2">{t.L('One live DataEF reading covers the whole province.', 'លេខវាស់ DataEF ផ្ទាល់មួយសម្រាប់ខេត្តទាំងមូល។')}</p>
+              <p className="flex min-h-12 items-center text-[14px] leading-snug text-fg2">{t.L('One live reading covers the whole province.', 'លេខវាស់ផ្ទាល់មួយសម្រាប់ខេត្តទាំងមូល។')}</p>
             )}
           </div>
 

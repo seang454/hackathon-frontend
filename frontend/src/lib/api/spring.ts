@@ -17,15 +17,25 @@ type Hourly = {
   weather_code?: (number | null)[];
 };
 type Point = {code:string; fetchedAt:string; daily:Daily};
-const HOURLY_SLOTS = ['06:00', '09:00', '12:00', '15:00', '18:00'] as const;
 function hourlyPoints(hourly: Hourly | undefined, date: string, scenario: Scenario): HourlyPoint[] {
-  if (!Array.isArray(hourly?.time)) return [];
+  if (!Array.isArray(hourly?.time) || !hourly.time.length) return [];
+  // Start from the current Cambodia hour (UTC+7) and pick 5 upcoming 3-hour slots
+  const cambodiaNow = new Date(Date.now() + 25200000);
+  const currentIsoHour = `${cambodiaNow.toISOString().slice(0, 13)}:00`;
+  let startIdx = hourly.time.findIndex((t) => t >= currentIsoHour);
+  if (startIdx < 0) {
+    startIdx = hourly.time.findIndex((t) => t.startsWith(`${date}T`));
+  }
+  if (startIdx < 0) startIdx = 0;
+
   const points: HourlyPoint[] = [];
-  for (const slot of HOURLY_SLOTS) {
-    const idx = hourly.time.indexOf(`${date}T${slot}`);
-    if (idx < 0) continue;
+  for (let step = 0; step < 5; step++) {
+    const idx = startIdx + step * 3;
+    if (idx >= hourly.time.length) break;
+    const rawTime = hourly.time[idx];
+    const slot = rawTime?.slice(11, 16) ?? '';
     const temp = hourly.temperature_2m?.[idx];
-    if (typeof temp !== 'number' || !Number.isFinite(temp)) continue;
+    if (!slot || typeof temp !== 'number' || !Number.isFinite(temp)) continue;
     const rawChance = hourly.precipitation_probability?.[idx];
     const rawRain = hourly.precipitation?.[idx];
     const rawCode = hourly.weather_code?.[idx];
@@ -62,7 +72,7 @@ function fresh(ms:number,limit=5400000){
 }
 export function forecastDays(row:Point, scenario:Scenario):ForecastDay[]{
   const d=row.daily;
-  if(!fresh(Date.parse(row.fetchedAt),7200000) || !Array.isArray(d?.time)) return [];
+  if(!fresh(Date.parse(row.fetchedAt),9000000) || !Array.isArray(d?.time)) return [];
   const result:ForecastDay[]=[];
   for(let n=0;n<3;n++){
     const date=new Date(Date.now()+25200000+n*86400000).toISOString().slice(0,10);

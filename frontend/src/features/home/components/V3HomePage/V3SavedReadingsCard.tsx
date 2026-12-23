@@ -24,7 +24,7 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
         </h2>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-fg2">
           <span aria-hidden="true" className={`size-2 rounded-full ${home.liveConnected ? 'bg-emerald-500 motion-safe:animate-pulse' : 'bg-sky-500'}`} />
-          {t.L('Live · DataEF', 'ផ្ទាល់ · DataEF')}
+          {t.L('Live', 'ផ្ទាល់')}
         </span>
       </div>
 
@@ -33,7 +33,7 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
           <div className="mt-2.5 text-[15px] leading-relaxed">
             <strong className="block font-semibold">{now === null ? ' ' : ageText(r.updated, now, t)}</strong>
             <span className="text-[14px] text-fg2">
-              {t.L(`Updated ${t.dateTime(r.updated)} · Real-time DataEF.`, `ធ្វើបច្ចុប្បន្នភាព ${t.dateTime(r.updated)} · DataEF ផ្ទាល់។`)}
+              {t.L(`Updated ${t.dateTime(r.updated)}`, `ធ្វើបច្ចុប្បន្នភាព ${t.dateTime(r.updated)}`)}
             </span>
           </div>
 
@@ -49,7 +49,7 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
           </dl>
 
           <p className="mt-3 text-[13px] leading-relaxed text-fg2">
-            {t.L(`From DataEF. One reading covers all of ${province}.`, `ប្រភព DataEF។ លេខវាស់មួយសម្រាប់ខេត្ត${province}ទាំងមូល។`)}
+            {t.L(`Provincial station reading covering all of ${province}.`, `លេខវាស់ស្ថានីយ៍សម្រាប់ខេត្ត${province}ទាំងមូល។`)}
           </p>
         </>
       ) : readingsLoading ? (

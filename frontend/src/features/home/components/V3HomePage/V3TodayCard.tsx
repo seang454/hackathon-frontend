@@ -1,24 +1,40 @@
 'use client';
 import type { ReactNode } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
+import { ageText } from '@/lib/domain/age';
 import { IconDrop, IconUmbrella, IconWind } from '@/components/ui/Icons';
 import { LoadingLines, MissingNote } from '@/components/ui/SolidCard';
 import type { WeatherState } from '@/providers/WeatherProvider';
 import { V3WeatherArt } from './V3WeatherArt';
 
+function translateLiveCondition(raw: string, L: (en: string, kh: string) => string): string {
+  const s = raw.trim().toLowerCase();
+  if (s === 'clear') return L('Clear sky', 'មេឃស្រឡះ');
+  if (s === 'sunny') return L('Sunny', 'មានពន្លឺថ្ងៃ');
+  if (s.includes('partly cloudy')) return L('Partly cloudy', 'មានពពកខ្លះ');
+  if (s.includes('overcast') || s.includes('cloudy')) return L('Cloudy', 'មានពពកច្រើន');
+  if (s.includes('thunder') || s.includes('storm')) return L('Thunderstorm', 'មានផ្គររន្ទះ');
+  if (s.includes('heavy rain')) return L('Heavy rain', 'ភ្លៀងធ្លាក់ខ្លាំង');
+  if (s.includes('rain') || s.includes('drizzle') || s.includes('shower')) return L('Rain showers', 'មានភ្លៀងធ្លាក់');
+  if (s.includes('mist') || s.includes('fog')) return L('Misty', 'មានអ័ព្ទ');
+  return raw;
+}
+
 /** Hero Today card from V3 Home, using the webpage's surface/well/accent tokens for light & dark mode. */
 export function V3TodayCard({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
-  const { today, condition, reading, drill, forecastLoading, forecast } = home;
+  const { today, condition, reading, drill, forecastLoading, forecast, now } = home;
 
   const hasLiveTemp = !drill && typeof reading?.tempC === 'number' && Number.isFinite(reading.tempC);
   const displayTemp = hasLiveTemp ? reading.tempC : today?.maxTempC;
+  const liveConditionText =
+    !drill && reading?.condition?.trim()
+      ? translateLiveCondition(reading.condition, t.L)
+      : condition
+        ? t.pick(condition.label)
+        : '';
 
-  const badgeText = drill
-    ? t.L('Drill numbers', 'លេខសមយុទ្ធ')
-    : hasLiveTemp
-      ? t.L('Live · DataEF', 'ផ្ទាល់ · DataEF')
-      : t.L('Live · Open-Meteo', 'ផ្ទាល់ · Open-Meteo');
+  const badgeText = drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Live', 'ផ្ទាល់');
 
   const windVal =
     typeof reading?.windKmh === 'number' && Number.isFinite(reading.windKmh)
@@ -72,8 +88,11 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
           </div>
 
           <div className="mt-1">
-            <p className="text-[18px] font-semibold leading-snug">{t.pick(condition.label)}</p>
-            <p className="mt-0.5 text-[15px] text-fg2">{feelsLike}</p>
+            <p className="text-[18px] font-semibold leading-snug">{liveConditionText}</p>
+            <p className="mt-0.5 text-[15px] text-fg2">
+              {feelsLike}
+              {!drill && reading?.updated && now !== null ? ` · ${ageText(reading.updated, now, t)}` : ''}
+            </p>
           </div>
 
           <dl className="mt-4 grid grid-cols-3 gap-2">
