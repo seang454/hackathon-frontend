@@ -434,7 +434,7 @@ export function LiveRadarPage() {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-hair px-3.5 py-2.5 sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/overview"
+            href="/"
             className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-2xl bg-well px-3.5 text-[13.5px] font-semibold text-fg hover:bg-fg/10"
           >
             ← {t.L('Back', 'ត្រឡប់ក្រោយ')}

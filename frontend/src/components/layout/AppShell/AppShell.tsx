@@ -12,7 +12,7 @@ import { APP_NAV } from '../appNav';
 
 const HOME_PILL_NAV = [
   { href: '/', label: { en: 'Home', kh: 'ទំព័រដើម' }, icon: 'home' },
-  { href: '/overview', label: { en: 'Dashboard', kh: 'ផ្ទាំងគ្រប់គ្រង' }, icon: 'dashboard' },
+  { href: '/radar', label: { en: 'Live Radar', kh: 'រ៉ាដាផ្ទាល់' }, icon: 'radar' },
   { href: '/map', label: { en: 'Map', kh: 'ផែនទី' }, icon: 'map' },
   { href: '/chat', label: { en: 'AI Chat', kh: 'ជំនួយការ AI' }, icon: 'chat' },
   { href: '/sign-in', label: { en: 'Profile', kh: 'គណនី' }, icon: 'profile' },
@@ -28,11 +28,10 @@ function PillIcon({ name }: { name: (typeof HOME_PILL_NAV)[number]['icon']; acti
       </svg>
     );
   }
-  if (name === 'dashboard') {
+  if (name === 'radar') {
     return (
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cls}>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" />
+        <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
       </svg>
     );
   }

@@ -1,8 +1,8 @@
 'use client';
-import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useShell } from '@/components/layout/AppShell';
 import { IconPin } from '@/components/ui/Icons';
+import { Sheet } from '@/components/ui/Sheet';
 import { SkyText } from '@/features/sky';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useLanguage } from '@/providers/LanguageProvider';
@@ -32,6 +32,36 @@ export function V3HomePage() {
 
   return (
     <>
+      <Sheet
+        open={home.showLocationPrompt}
+        onClose={home.dismissLocationPrompt}
+        title={t.L('Use your current location?', 'ប្រើទីតាំងបច្ចុប្បន្នរបស់អ្នក?')}
+      >
+        <p className="text-[15px] leading-relaxed text-fg2">
+          {t.L(
+            'Allow location access to find your commune and show your local weather.',
+            'អនុញ្ញាតឱ្យប្រើទីតាំង ដើម្បីរកឃុំ ឬសង្កាត់របស់អ្នក និងបង្ហាញអាកាសធាតុក្នុងតំបន់។',
+          )}
+        </p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            data-autofocus
+            onClick={home.dismissLocationPrompt}
+            className="v2-press min-h-11 rounded-xl border border-hair px-4 font-semibold hover:bg-well"
+          >
+            {t.L('Not now', 'ពេលក្រោយ')}
+          </button>
+          <button
+            type="button"
+            onClick={home.allowLocation}
+            className="v2-press min-h-11 rounded-xl bg-accent px-4 font-semibold text-on-accent"
+          >
+            {t.L('Allow location', 'អនុញ្ញាតឱ្យប្រើទីតាំង')}
+          </button>
+        </div>
+      </Sheet>
+
       <SkyText
         scene={home.scene}
         className="px-1 pb-4 pt-[var(--head)] lg:pb-5"
@@ -100,12 +130,6 @@ export function V3HomePage() {
           >
             {t.L('Storm and heat drills, for judges', 'សមយុទ្ធព្យុះ និងកម្ដៅ សម្រាប់គណៈកម្មការ')}
           </button>
-          <Link
-            href="/overview"
-            className="v2-press -mx-1 inline-flex min-h-10 items-center rounded-xl px-1 font-medium text-fg2 underline underline-offset-4 hover:text-fg"
-          >
-            {t.L('Sky overview', 'ទិដ្ឋភាពមេឃ')}
-          </Link>
         </div>
       </footer>
     </>

@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from 'react';
-import { IconBulb, IconChart, IconCreditCard, IconHome, IconInfo, IconMap, IconShield, IconSparkles, IconSprout, IconSun, IconWind } from '@/components/ui/Icons';
+import { IconBulb, IconChart, IconCreditCard, IconHome, IconInfo, IconMap, IconShield, IconSparkles, IconSprout, IconWind } from '@/components/ui/Icons';
 import type { Bilingual } from '@/types/domain';
 
 interface AppNavItem {
@@ -11,10 +11,9 @@ interface AppNavItem {
   icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
 }
 
-/** Main pages. Previous sky-first Home lives at /overview; Version 1 stays at /classic as a backup. */
+/** Main pages. Unified Home lives at /; Version 1 stays at /classic as a backup. */
 export const APP_NAV: AppNavItem[] = [
   { href: '/', label: { en: 'Home', kh: 'ទំព័រដើម' }, icon: IconHome },
-  { href: '/overview', label: { en: 'Overview', kh: 'ទិដ្ឋភាពទូទៅ' }, desktopOnly: true, icon: IconSun },
   { href: '/chat', label: { en: 'AI Chat', kh: 'ជំនួយការ AI' }, mobileLabel: { en: 'AI', kh: 'AI' }, icon: IconSparkles },
   { href: '/map', label: { en: 'Map', kh: 'ផែនទី' }, icon: IconMap },
   { href: '/radar', label: { en: 'Live Radar', kh: 'រ៉ាដាផ្ទាល់' }, mobileLabel: { en: 'Radar', kh: 'រ៉ាដា' }, desktopOnly: true, icon: IconWind },
