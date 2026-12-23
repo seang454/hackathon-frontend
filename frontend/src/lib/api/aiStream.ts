@@ -97,6 +97,9 @@ export async function streamAiAsk({
         if (typeof payload.text === 'string') onChunk(payload.text);
       } else if (ev === 'done') {
         onDone?.(payload as AiStreamMeta);
+      } else if (ev === 'partial') {
+        onChunk('\n\n_⚠️ ' + (typeof payload.message === 'string' ? payload.message : 'Response interrupted. Please retry.') + '_');
+        onDone?.(payload as AiStreamMeta);
       } else if (ev === 'error') {
         throw new Error(typeof payload.message === 'string' ? payload.message : 'AI stream error');
       }
@@ -109,13 +112,13 @@ export async function streamAiAsk({
     const { done, value } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-    let sepIndex = buffer.indexOf('\n\n');
-    while (sepIndex !== -1) {
-      const block = buffer.slice(0, sepIndex).trim();
-      buffer = buffer.slice(sepIndex + 2);
+    let match = /\r?\n\r?\n/.exec(buffer);
+    while (match) {
+      const block = buffer.slice(0, match.index).trim();
+      buffer = buffer.slice(match.index + match[0].length);
       if (block) processBlock(block);
       eventName = 'message';
-      sepIndex = buffer.indexOf('\n\n');
+      match = /\r?\n\r?\n/.exec(buffer);
     }
   }
   if (buffer.trim()) processBlock(buffer.trim());
