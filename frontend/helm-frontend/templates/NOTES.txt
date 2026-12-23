@@ -1,0 +1,12 @@
+Cambodia Weather Frontend has been deployed!
+
+{{- if .Values.httpRoute.enabled }}
+Live URL:
+{{- range .Values.httpRoute.hostnames }}
+  https://{{ . }}
+{{- end }}
+{{- end }}
+
+Check rollout status:
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "weather-frontend.fullname" . }}
+  kubectl -n {{ .Release.Namespace }} get pods,hpa,httproute

@@ -1,0 +1,88 @@
+replicaCount: 1
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+image:
+  repository: ghcr.io/seang454/hackathon-frontend
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 3000
+
+# Traefik Gateway API HTTPRoute (uses cluster-wide traefik/traefik-gateway & *.seang.shop wildcard TLS)
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik
+  hostnames:
+    - "weather.seang.shop"
+  redirectToHttps: true
+  httpSectionName: web
+  httpsSectionName: websecure
+  sseTimeouts:
+    enabled: true
+    request: "0s"
+    backendRequest: "0s"
+
+# Optional fallback classic Ingress (disabled by default since Traefik Gateway HTTPRoute is enabled)
+ingress:
+  enabled: false
+  className: traefik
+  annotations: {}
+  hosts:
+    - host: weather.seang.shop
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Runtime environment variables mounted via ConfigMap
+config:
+  nodeEnv: "production"
+  hostname: "0.0.0.0"
+  port: "3000"
+  nextTelemetryDisabled: "1"
+  # Used by the Next.js /api/v1/[...path] server-side proxy route
+  backendOrigin: "https://backend-weather.seang.shop"
+
+# Extra custom env vars if needed
+extraEnv: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  liveness:
+    path: /
+    initialDelaySeconds: 20
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readiness:
+    path: /
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
