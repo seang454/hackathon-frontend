@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useShell } from '@/components/layout/AppShell';
-import { IconPin } from '@/components/ui/Icons';
+import { IconChart, IconChevronRight, IconPin, IconSparkles, IconSprout, IconWind } from '@/components/ui/Icons';
 import { Sheet } from '@/components/ui/Sheet';
 import { SkyText } from '@/features/sky';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -158,6 +159,76 @@ export function V3HomePage() {
           <V3SavedReadingsCard home={home} />
         </div>
       </div>
+
+      {/* Quick Explore Platform / Dashboard Strip */}
+      <section aria-label={t.L('Explore platform', 'ស្វែងយល់ពីប្រព័ន្ធ')} className="mt-5">
+        <div className="mb-3 flex items-center justify-between gap-3 px-1">
+          <h2 className="text-[16px] font-semibold text-fg">
+            {t.L('Open full dashboard & tools', 'បើកផ្ទាំងគ្រប់គ្រង និងឧបករណ៍ពេញលេញ')}
+          </h2>
+          <Link
+            href="/analytics"
+            className="v2-press inline-flex items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-on-accent shadow-sm"
+          >
+            {t.L('Open Dashboard', 'បើកផ្ទាំងគ្រប់គ្រង')}
+            <IconChevronRight size={15} />
+          </Link>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {(
+            [
+              {
+                href: '/analytics',
+                icon: IconChart,
+                title: t.L('Analytics Dashboard', 'ផ្ទាំងវិភាគទិន្នន័យ'),
+                desc: t.L('25-province weather charts, trends & rankings', 'ក្រាហ្វ និងការប្រៀបធៀបអាកាសធាតុទាំង ២៥ ខេត្ត'),
+              },
+              {
+                href: '/crop-prediction',
+                icon: IconSprout,
+                title: t.L('Crop Prediction', 'ការព្យាករណ៍ដំណាំ'),
+                desc: t.L('Instant yield forecast, soil telemetry & AI plan', 'ការព្យាករណ៍ទិន្នផល សំណើមដី និងផែនការ AI'),
+              },
+              {
+                href: '/radar',
+                icon: IconWind,
+                title: t.L('Live Weather Radar', 'រ៉ាដាអាកាសធាតុផ្ទាល់'),
+                desc: t.L('Animated wind, rain & village drill-down map', 'ចលនាខ្យល់ ភ្លៀង និងការពិនិត្យដល់ថ្នាក់ភូមិ'),
+              },
+              {
+                href: '/chat',
+                icon: IconSparkles,
+                title: t.L('AI Weather Advisor', 'ជំនួយការអាកាសធាតុ AI'),
+                desc: t.L('Ask farming & weather advice in Khmer or English', 'សួរដំបូន្មានកសិកម្ម និងអាកាសធាតុជាភាសាខ្មែរ/អង់គ្លេស'),
+              },
+            ] as const
+          ).map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link
+                key={card.href}
+                href={card.href}
+                className="glass-card v2-press group flex flex-col justify-between gap-3 rounded-[24px] p-4 text-fg transition hover:ring-1 hover:ring-accent/40"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent/12 text-accent">
+                    <Icon size={20} />
+                  </span>
+                  <IconChevronRight
+                    size={18}
+                    className="text-fg2 transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                  />
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-semibold leading-snug">{card.title}</h3>
+                  <p className="mt-1 text-[13px] leading-relaxed text-fg2">{card.desc}</p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       <footer className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-1 text-[13px] leading-relaxed text-fg2">
         <p>

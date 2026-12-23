@@ -12,10 +12,10 @@ import { APP_NAV } from '../appNav';
 
 const HOME_PILL_NAV = [
   { href: '/', label: { en: 'Home', kh: 'ទំព័រដើម' }, icon: 'home' },
+  { href: '/analytics', label: { en: 'Dashboard', kh: 'ផ្ទាំងគ្រប់គ្រង' }, icon: 'dashboard' },
   { href: '/radar', label: { en: 'Live Radar', kh: 'រ៉ាដាផ្ទាល់' }, icon: 'radar' },
   { href: '/map', label: { en: 'Map', kh: 'ផែនទី' }, icon: 'map' },
   { href: '/chat', label: { en: 'AI Chat', kh: 'ជំនួយការ AI' }, icon: 'chat' },
-  { href: '/sign-in', label: { en: 'Profile', kh: 'គណនី' }, icon: 'profile' },
 ] as const;
 
 function PillIcon({ name }: { name: (typeof HOME_PILL_NAV)[number]['icon']; active?: boolean }) {
@@ -25,6 +25,16 @@ function PillIcon({ name }: { name: (typeof HOME_PILL_NAV)[number]['icon']; acti
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cls}>
         <path d="M3 10.5 12 3l9 7.5" />
         <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+      </svg>
+    );
+  }
+  if (name === 'dashboard') {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cls}>
+        <rect x="3" y="3" width="7" height="9" rx="1.5" />
+        <rect x="14" y="3" width="7" height="5" rx="1.5" />
+        <rect x="14" y="12" width="7" height="9" rx="1.5" />
+        <rect x="3" y="16" width="7" height="5" rx="1.5" />
       </svg>
     );
   }
@@ -159,10 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {HOME_PILL_NAV.map((item) => {
                 const isActive = pathname === item.href;
                 const showBubble = hoveredPill ? hoveredPill === item.href : isActive;
-                const label =
-                  item.href === '/sign-in' && session?.fullName
-                    ? session.fullName.split(' ')[0]
-                    : t.pick(item.label);
+                const label = t.pick(item.label);
                 return (
                   <Link
                     key={item.href}
@@ -240,18 +247,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <IconSliders size={17} />
               </motion.button>
-              <motion.div whileHover={reduce ? undefined : { scale: 1.05 }} whileTap={reduce ? undefined : { scale: 0.94 }} className="lg:hidden">
+              <motion.div whileHover={reduce ? undefined : { scale: 1.05 }} whileTap={reduce ? undefined : { scale: 0.94 }}>
                 <Link
                   href="/sign-in"
                   aria-label={session?.fullName ? t.L('Profile', 'គណនី') : t.L('Sign in / Register', 'ចូលគណនី / បង្កើតគណនី')}
-                  className={`flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition-colors ${
+                  className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${
                     scrolled
                       ? 'bg-accent text-on-accent'
                       : 'border border-white/25 bg-white/16 text-white backdrop-blur-md hover:bg-white/25'
                   }`}
                 >
-                  <IconUser size={16} />
-                  <span className="hidden xs:inline sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូល')}</span>
+                  <IconUser size={15} />
+                  <span className="hidden sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូល')}</span>
                 </Link>
               </motion.div>
             </div>
