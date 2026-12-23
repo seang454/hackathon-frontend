@@ -125,14 +125,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={`fixed inset-x-4 top-[max(14px,env(safe-area-inset-top))] z-40 lg:top-5 ${isHome ? 'lg:inset-x-10' : 'lg:left-[264px] lg:right-6'}`}
         >
         {isHome ? (
-          <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-3">
+          <div
+            data-scrolled={scrolled}
+            className="liquid-glass-bar mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-2 rounded-full px-2.5 transition-all duration-300"
+          >
             {/* Left: Brand + Search */}
-            <div
-              data-scrolled={scrolled}
-              className={`flex h-13 items-center gap-1 rounded-full pl-2.5 pr-1.5 transition-all duration-300 ${
-                scrolled ? 'liquid-glass-bar' : 'bg-transparent'
-              }`}
-            >
+            <div className="flex min-w-0 items-center gap-1.5">
               <div className={`min-w-0 pr-1 transition-colors ${scrolled ? 'text-fg' : 'text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]'}`}><Brand /></div>
               <motion.button
                 type="button"
@@ -144,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className={`flex h-9 items-center gap-2 rounded-full px-3 text-[13.5px] font-medium transition-colors ${
                   scrolled
                     ? 'bg-fg/[0.06] text-fg2 hover:bg-fg/12 hover:text-fg'
-                    : 'border border-white/25 bg-white/12 text-white backdrop-blur-md hover:bg-white/20'
+                    : 'border border-white/20 bg-white/12 text-white hover:bg-white/22'
                 }`}
               >
                 <IconSearch size={16} className="shrink-0" />
@@ -155,9 +153,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             {/* Center: Liquid Glass Floating Pill Navigation */}
             <nav
               aria-label={t.L('Primary navigation', 'ម៉ឺនុយចម្បង')}
-              data-scrolled={scrolled}
               onMouseLeave={() => setHoveredPill(null)}
-              className="liquid-glass-bar hidden h-13 items-center gap-1 rounded-full p-1.5 lg:flex"
+              className="hidden h-10 items-center gap-1 rounded-full lg:flex"
             >
               {HOME_PILL_NAV.map((item) => {
                 const isActive = pathname === item.href;
@@ -196,12 +193,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
 
             {/* Right: Locate me + Language + Display */}
-            <div
-              data-scrolled={scrolled}
-              className={`flex h-13 items-center gap-1 rounded-full px-1.5 transition-all duration-300 ${
-                scrolled ? 'liquid-glass-bar' : 'bg-transparent'
-              }`}
-            >
+            <div className="flex shrink-0 items-center gap-1">
               <motion.button
                 type="button"
                 whileHover={reduce ? undefined : { scale: 1.04 }}
