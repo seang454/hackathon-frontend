@@ -20,6 +20,28 @@ export interface CropProfile {
   descriptionKh: string;
 }
 
+export interface SprayWindow {
+  startTime: string;
+  endTime: string;
+  avgWindKph: number;
+  maxRainProbPct: number;
+  avgTempC: number;
+  rating: string;
+}
+
+export interface DryingWindow {
+  date: string;
+  sunrise: string;
+  sunset: string;
+  daylightHours: number;
+  maxRainProbPct: number;
+  totalRainMm: number;
+  avgDaytimeHumidityPct: number;
+  rating: string;
+  adviceEn: string;
+  adviceKh: string;
+}
+
 export interface CropAdvisory {
   locationCode: string;
   locationNameEn: string;
@@ -34,6 +56,8 @@ export interface CropAdvisory {
     adviceEn: string;
     adviceKh: string;
   } | null;
+  bestSprayWindows?: SprayWindow[];
+  dryingWindows?: DryingWindow[];
   cropStressLevel: string | null;
   currentVpdKpa: number | null;
   fieldRisksEn: string[];
@@ -205,6 +229,76 @@ export function HarvestPreview({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {adv?.bestSprayWindows && adv.bestSprayWindows.length > 0 && (
+        <div className="mt-5">
+          <h3 className="font-semibold">
+            {t.L('Best 3-hour spraying windows (48h)', 'ម៉ោងល្អបំផុតសម្រាប់បាញ់ថ្នាំ/ជី (៤៨ ម៉ោង)')}
+          </h3>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {adv.bestSprayWindows.slice(0, 4).map((w) => (
+              <div key={`${w.startTime}-${w.endTime}`} className="rounded-xl border border-hair bg-well p-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-fg">
+                    {w.startTime.slice(5, 16).replace('T', ' ')} → {w.endTime.slice(11, 16)}
+                  </span>
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                    style={{
+                      background: w.rating === 'IDEAL' || w.rating === 'GOOD' ? 'var(--lvb-green)' : 'var(--lvb-yellow)',
+                      color: w.rating === 'IDEAL' || w.rating === 'GOOD' ? 'var(--lvc-green)' : 'var(--lvc-yellow)',
+                    }}
+                  >
+                    {w.rating}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-fg2">
+                  {t.L(
+                    `Wind ${t.num(w.avgWindKph, 1)} km/h · Rain ${t.num(w.maxRainProbPct, 0)}% · ${t.num(w.avgTempC, 1)}°C`,
+                    `ខ្យល់ ${t.num(w.avgWindKph, 1)} គ.ម/ម៉ · ភ្លៀង ${t.num(w.maxRainProbPct, 0)}% · ${t.num(w.avgTempC, 1)}°C`,
+                  )}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {adv?.dryingWindows && adv.dryingWindows.length > 0 && (
+        <div className="mt-5">
+          <h3 className="font-semibold">
+            {t.L('5-day sun-drying windows', 'ថ្ងៃល្អសម្រាប់ហាលកសិផល (៥ ថ្ងៃ)')}
+          </h3>
+          <div className="mt-2 space-y-2">
+            {adv.dryingWindows.slice(0, 5).map((d) => {
+              const good = d.rating === 'IDEAL' || d.rating === 'GOOD';
+              const poor = d.rating === 'POOR' || d.rating === 'AVOID';
+              return (
+                <div key={d.date} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hair bg-well px-3.5 py-2.5 text-xs">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-fg">{t.dayMonth(d.date)}</span>
+                      <span className="text-fg2">
+                        {t.num(d.daylightHours, 1)}h · {t.L('Rain', 'ភ្លៀង')} {t.num(d.maxRainProbPct, 0)}% · {t.L('Humidity', 'សំណើម')} {t.num(d.avgDaytimeHumidityPct, 0)}%
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-fg2">{lang === 'kh' ? d.adviceKh : d.adviceEn}</p>
+                  </div>
+                  <span
+                    className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                    style={{
+                      background: good ? 'var(--lvb-green)' : poor ? 'var(--lvb-red)' : 'var(--lvb-yellow)',
+                      color: good ? 'var(--lvc-green)' : poor ? 'var(--lvc-red)' : 'var(--lvc-yellow)',
+                    }}
+                  >
+                    {d.rating}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

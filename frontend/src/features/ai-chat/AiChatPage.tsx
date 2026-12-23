@@ -17,6 +17,7 @@ import {
   IconUser,
   IconWind,
 } from '@/components/ui/Icons';
+import { GlassSelect } from '@/components/ui/GlassSelect';
 import { MarkdownText } from '@/components/ui/MarkdownText';
 import { env } from '@/config/env';
 import { useResource } from '@/hooks/useResource';
@@ -1065,19 +1066,21 @@ export function AiChatPage() {
                     {t.L('Attach', 'ភ្ជាប់រូប')}
                   </button>
 
-                  <select
-                    aria-label={t.L('Crop context', 'ប្រភេទដំណាំ')}
+                  <GlassSelect
+                    compact
+                    up
+                    ariaLabel={t.L('Crop context', 'ប្រភេទដំណាំ')}
                     value={selectedCrop}
-                    onChange={(e) => setSelectedCrop(e.target.value)}
-                    className="min-h-9 rounded-xl bg-well px-3 text-[13px] font-medium text-fg focus:outline-none"
-                  >
-                    <option value="">{t.L('Auto-detect crop', 'ស្វែងរកដំណាំស្វ័យប្រវត្តិ')}</option>
-                    {(crops.data ?? []).map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {lang === 'kh' ? c.nameKh : c.nameEn}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedCrop}
+                    className="min-w-[180px]"
+                    options={[
+                      { value: '', label: t.L('Auto-detect crop', 'ស្វែងរកដំណាំស្វ័យប្រវត្តិ') },
+                      ...(crops.data ?? []).map((c) => ({
+                        value: c.code,
+                        label: lang === 'kh' ? c.nameKh : c.nameEn,
+                      })),
+                    ]}
+                  />
                 </div>
 
                 <div className="flex items-center gap-3">

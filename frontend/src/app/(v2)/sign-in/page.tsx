@@ -8,10 +8,14 @@ import { useAppState, type Session } from '@/providers/AppStateProvider';
 import { env } from '@/config/env';
 import { useResource } from '@/hooks/useResource';
 import { useCommune } from '@/hooks/useWeatherData';
-import { IconBell, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
+import { GlassSelect } from '@/components/ui/GlassSelect';
+import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
 
 type Favorite = { id: number; locationCode: string; label: string };
 type Subscription = { id: number; userId: number; channel: string; locationCode: string; target: string };
+type AlertRule = { id: number; locationCode: string; metric: string; threshold: number; severity: string; active: boolean };
+type ProfileMe = { userId: number; fullName: string; email?: string | null; phone?: string | null; role?: string | null; preferredLang?: string | null };
+type BillingSub = { effectivePlan?: { code: string; nameEn: string; nameKh: string; aiDailyLimit: number } };
 
 export default function AccountPage() {
   const { lang, setLang, t } = useLanguage();
@@ -56,6 +60,15 @@ export default function AccountPage() {
   );
   const subs = useResource(session ? 'subscriptions:' + session.userId : null, () =>
     request<Subscription[]>('/notifications/subscriptions'),
+  );
+  const rules = useResource(session ? 'alert-rules:' + session.userId : null, () =>
+    request<AlertRule[]>('/alerts/rules'),
+  );
+  const profileMe = useResource(session ? 'profile-me:' + session.userId : null, () =>
+    request<ProfileMe>('/auth/me'),
+  );
+  const billingSub = useResource(session ? 'profile-sub:' + session.userId : null, () =>
+    request<BillingSub>('/billing/subscription'),
   );
 
   async function run(action: () => Promise<void>) {
@@ -115,41 +128,231 @@ export default function AccountPage() {
     });
   }
 
-  // Signed-in Account Dashboard
+  function handleAddRule(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const threshold = Number(data.get('threshold'));
+    if (!Number.isFinite(threshold)) return;
+    void run(async () => {
+      await request('/alerts/rules', {
+        locationCode: communeCode.slice(0, 2),
+        metric: String(data.get('metric') ?? 'TEMP_C'),
+        threshold,
+        severity: String(data.get('severity') ?? 'HIGH'),
+      });
+      rules.retry();
+    });
+  }
+
+  // Signed-in User Profile & Account Dashboard
   if (session) {
+    const me = profileMe.data;
+    const plan = billingSub.data?.effectivePlan;
+    const initials = (me?.fullName || session.fullName || 'U')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('');
+    const contactLine = me?.email || me?.phone || t.L('Verified account', 'គណនីបានផ្ទៀងផ្ទាត់');
+    const locationLine =
+      place.fresh && place.data
+        ? `${t.pick(place.data.data)}, ${t.pick(place.data.data.province)}`
+        : communeCode;
+    const isAdmin = me?.role === 'ROLE_ADMIN';
+
     return (
-      <div className="py-4">
-        <div className="mx-auto max-w-4xl space-y-5">
-          <section className="glass-card flex flex-wrap items-center justify-between gap-4 rounded-[26px] p-5 sm:p-6">
-            <div className="flex items-center gap-3.5">
-              <span className="grid size-12 place-items-center rounded-2xl bg-accent text-on-accent shadow-sm">
-                <IconUser size={22} />
-              </span>
-              <div>
-                <h1 className="text-[22px] font-semibold leading-tight text-fg">{session.fullName}</h1>
-                <p className="text-[14px] text-fg2">
-                  {place.fresh && place.data ? t.pick(place.data.data) : communeCode}
-                </p>
+      <div className="py-3">
+        <div className="mx-auto max-w-[1180px] space-y-5">
+          {/* Hero Profile Card matching reference layout */}
+          <section className="glass-card overflow-hidden rounded-[30px] shadow-[0_20px_54px_-20px_rgb(8_28_38/0.3)]">
+            {/* Aurora Gradient Cover Banner */}
+            <div
+              className="relative h-32 w-full sm:h-40"
+              style={{
+                background:
+                  'linear-gradient(115deg, #0f5f73 0%, #22d3ee 32%, #f59e0b 68%, #38bdf8 100%)',
+              }}
+            >
+              <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-transparent" />
+              <div className="relative z-10 flex items-center justify-between gap-2 p-4">
+                <Link
+                  href="/"
+                  className="v2-press inline-flex min-h-9 items-center gap-1 rounded-full bg-white/85 px-3.5 text-[13px] font-semibold text-[#0f2236] shadow-xs backdrop-blur-md hover:bg-white"
+                >
+                  ← {t.L('Home', 'ទំព័រដើម')}
+                </Link>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
+                    className="v2-press min-h-9 rounded-full bg-white/85 px-3.5 text-[13px] font-semibold text-[#0f2236] shadow-xs backdrop-blur-md hover:bg-white"
+                  >
+                    {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setSession(null);
+                      setErrorMsg(null);
+                    }}
+                    className="v2-press min-h-9 rounded-full bg-white/85 px-3.5 text-[13px] font-semibold text-[#0f2236] shadow-xs backdrop-blur-md hover:bg-white"
+                  >
+                    {t.L('Sign out', 'ចាកចេញ')}
+                  </button>
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Link
-                href="/"
-                className="v2-press inline-flex min-h-10 items-center rounded-xl bg-well px-4 text-[14px] font-semibold text-fg hover:bg-fg/10"
-              >
-                ← {t.L('Home', 'ទំព័រដើម')}
-              </Link>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setSession(null);
-                  setErrorMsg(null);
-                }}
-                className="v2-press min-h-10 rounded-xl border border-hair px-4 text-[14px] font-semibold text-fg hover:bg-well"
-              >
-                {t.L('Sign out', 'ចាកចេញ')}
-              </button>
+
+            {/* Profile Body */}
+            <div className="bg-surface/88 px-5 pb-6 backdrop-blur-2xl sm:px-8 sm:pb-8">
+              <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+                {/* Left: Overlapping Avatar + Name + Contact + Action Pills */}
+                <div>
+                  <div className="-mt-12 mb-3 flex items-end gap-4 sm:-mt-14">
+                    <div
+                      className="grid size-24 shrink-0 place-items-center rounded-full border-4 border-surface text-[28px] font-bold text-white shadow-lg sm:size-28"
+                      style={{
+                        background: 'linear-gradient(145deg, #16849d 0%, #0f5f73 55%, #072d3b 100%)',
+                      }}
+                    >
+                      {initials || <IconUser size={34} />}
+                    </div>
+                  </div>
+                  <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-fg sm:text-[30px]">
+                    {me?.fullName || session.fullName}
+                  </h1>
+                  <p className="mt-0.5 text-[14.5px] font-medium text-fg2">{contactLine}</p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-[13.5px] text-fg2">
+                    <IconPin size={14} className="text-accent" />
+                    {locationLine}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                    <Link
+                      href="/billing"
+                      className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-fg px-5 text-[13.5px] font-semibold text-page shadow-xs hover:opacity-90"
+                    >
+                      <IconSparkles size={15} />
+                      {t.L('Upgrade Plan', 'ដំឡើងគម្រោង')}
+                    </Link>
+                    <Link
+                      href="/chat"
+                      className="v2-press inline-flex min-h-10 items-center rounded-full border border-hair bg-surface px-5 text-[13.5px] font-semibold text-fg hover:bg-well"
+                    >
+                      {t.L('Open AI Chat', 'បើកជំនួយការ AI')}
+                    </Link>
+                    {isAdmin && (
+                      <Link
+                        href="/admin"
+                        className="v2-press inline-flex min-h-10 items-center rounded-full border border-accent/30 bg-accent/10 px-4 text-[13.5px] font-semibold text-accent hover:bg-accent/15"
+                      >
+                        {t.L('Admin Console', 'ផ្ទាំងគ្រប់គ្រង')}
+                      </Link>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right: Current Plan & Role + Saved Communes Chips */}
+                <div className="flex flex-col gap-4 lg:items-end lg:text-right">
+                  <div>
+                    <p className="text-[12px] font-semibold uppercase tracking-wider text-fg2">
+                      {t.L('Current plan & role', 'គម្រោង និងតួនាទីបច្ចុប្បន្ន')}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5 lg:justify-end">
+                      <span className="rounded-full bg-well px-3.5 py-1 text-[13px] font-semibold text-fg">
+                        {plan
+                          ? `${lang === 'kh' ? plan.nameKh : plan.nameEn} · ${t.digits(plan.aiDailyLimit)}/${t.L('day', 'ថ្ងៃ')}`
+                          : t.L('Free Plan', 'គម្រោងឥតគិតថ្លៃ')}
+                      </span>
+                      {me?.role && (
+                        <span className="rounded-full bg-accent/12 px-3 py-1 text-[12.5px] font-bold text-accent">
+                          {me.role.replace('ROLE_', '')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-[12px] font-semibold uppercase tracking-wider text-fg2">
+                      {t.L('Quick communes & rules', 'ឃុំសង្កាត់ និងច្បាប់សកម្ម')}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5 lg:justify-end">
+                      {favorites.fresh && favorites.data?.length ? (
+                        favorites.data.slice(0, 5).map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setCommuneCode(f.locationCode)}
+                            className="v2-press rounded-full bg-well px-3 py-1 text-[12.5px] font-medium text-fg hover:bg-accent hover:text-on-accent"
+                          >
+                            {f.label}
+                          </button>
+                        ))
+                      ) : (
+                        <span className="rounded-full bg-well px-3 py-1 text-[12.5px] text-fg2">
+                          {t.L(`${rules.data?.length ?? 0} alert rules`, `ច្បាប់ព្រមាន ${t.digits(rules.data?.length ?? 0)}`)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom 3 Quick-Action Cards (matching reference card bottom strip) */}
+              <div className="mt-6 grid gap-3 border-t border-hair pt-5 sm:grid-cols-3">
+                <Link
+                  href="/billing"
+                  className="v2-press group flex items-center justify-between gap-3 rounded-2xl border border-hair bg-well/75 p-4 transition-colors hover:border-accent hover:bg-surface"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[14.5px] font-semibold text-fg group-hover:text-accent">
+                      {t.L('Bakong KHQR Plan', 'គម្រោង Bakong KHQR')}
+                    </p>
+                    <p className="mt-0.5 text-[12.5px] leading-snug text-fg2">
+                      {t.L('Upgrade daily AI chat limit & crop diagnosis.', 'ដំឡើងកូតាជជែក AI និងវិភាគដំណាំប្រចាំថ្ងៃ។')}
+                    </p>
+                  </div>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-colors group-hover:border-accent group-hover:text-accent">
+                    <IconChevronRight size={15} />
+                  </span>
+                </Link>
+
+                <Link
+                  href="/analytics"
+                  className="v2-press group flex items-center justify-between gap-3 rounded-2xl border border-hair bg-well/75 p-4 transition-colors hover:border-accent hover:bg-surface"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[14.5px] font-semibold text-fg group-hover:text-accent">
+                      {t.L('Weather Analytics', 'វិភាគទិន្នន័យអាកាសធាតុ')}
+                    </p>
+                    <p className="mt-0.5 text-[12.5px] leading-snug text-fg2">
+                      {t.L('Interactive charts, rankings & climate trends.', 'ក្រាហ្វនិន្នាការ ចំណាត់ថ្នាក់ខេត្ត និងប្រវត្តិអាកាសធាតុ។')}
+                    </p>
+                  </div>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-colors group-hover:border-accent group-hover:text-accent">
+                    <IconChevronRight size={15} />
+                  </span>
+                </Link>
+
+                <Link
+                  href="/crop-prediction"
+                  className="v2-press group flex items-center justify-between gap-3 rounded-2xl border border-hair bg-well/75 p-4 transition-colors hover:border-accent hover:bg-surface"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[14.5px] font-semibold text-fg group-hover:text-accent">
+                      {t.L('Crop Yield & Windows', 'ទិន្នផល និងម៉ោងបាញ់ថ្នាំ')}
+                    </p>
+                    <p className="mt-0.5 text-[12.5px] leading-snug text-fg2">
+                      {t.L('Live ET₀, spray windows & sun-drying guide.', 'ទិន្នន័យ ET₀ ម៉ោងបាញ់ថ្នាំ និងថ្ងៃហាលកសិផល។')}
+                    </p>
+                  </div>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-colors group-hover:border-accent group-hover:text-accent">
+                    <IconChevronRight size={15} />
+                  </span>
+                </Link>
+              </div>
             </div>
           </section>
 
@@ -230,10 +433,15 @@ export default function AccountPage() {
                 </h2>
               </div>
               <form onSubmit={handleSubscribe} className="grid gap-3">
-                <select name="channel" className="min-h-11 w-full rounded-xl border border-hair bg-well px-3.5 text-[15px] text-fg">
-                  <option value="EMAIL">Email</option>
-                  <option value="TELEGRAM">Telegram</option>
-                </select>
+                <GlassSelect
+                  name="channel"
+                  defaultValue="EMAIL"
+                  ariaLabel={t.L('Notification channel', 'បណ្ដាញផ្ញើសារ')}
+                  options={[
+                    { value: 'EMAIL', label: 'Email' },
+                    { value: 'TELEGRAM', label: 'Telegram' },
+                  ]}
+                />
                 <input
                   required
                   maxLength={255}
@@ -276,6 +484,101 @@ export default function AccountPage() {
               </div>
             </section>
           </div>
+
+          {/* Custom Alert Threshold Rules Manager */}
+          <section className="glass-card space-y-4 rounded-[26px] p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <IconSparkles size={19} className="text-accent" />
+                <h2 className="text-[18px] font-semibold text-fg">
+                  {t.L('Custom weather alert rules', 'ច្បាប់ព្រមានអាកាសធាតុផ្ទាល់ខ្លួន')}
+                </h2>
+              </div>
+              <span className="rounded-full bg-well px-3 py-1 text-[12px] font-semibold text-fg2">
+                {t.L('Province', 'ខេត្ត')}: {place.fresh && place.data ? t.pick(place.data.data.province) : communeCode.slice(0, 2)}
+              </span>
+            </div>
+
+            <form onSubmit={handleAddRule} className="grid gap-3 sm:grid-cols-4">
+              <GlassSelect
+                name="metric"
+                defaultValue="TEMP_C"
+                ariaLabel={t.L('Weather metric', 'ប្រភេទទិន្នន័យ')}
+                options={[
+                  { value: 'TEMP_C', label: t.L('Temperature (°C)', 'សីតុណ្ហភាព (°C)') },
+                  { value: 'PRECIP_MM', label: t.L('Rainfall (mm)', 'ទឹកភ្លៀង (ម.ម)') },
+                  { value: 'WIND_KPH', label: t.L('Wind speed (km/h)', 'ល្បឿនខ្យល់ (គ.ម/ម៉)') },
+                  { value: 'PM25', label: 'PM2.5 (µg/m³)' },
+                  { value: 'UV', label: 'UV Index' },
+                ]}
+              />
+              <input
+                name="threshold"
+                type="number"
+                step="any"
+                defaultValue="35"
+                required
+                placeholder={t.L('Threshold', 'កម្រិតព្រមាន')}
+                className="min-h-11 rounded-xl border border-hair bg-well px-3 text-[14px] text-fg"
+              />
+              <GlassSelect
+                name="severity"
+                defaultValue="HIGH"
+                ariaLabel={t.L('Severity', 'កម្រិតធ្ងន់ធ្ងរ')}
+                options={[
+                  { value: 'LOW', label: 'LOW' },
+                  { value: 'MEDIUM', label: 'MEDIUM' },
+                  { value: 'HIGH', label: 'HIGH' },
+                  { value: 'CRITICAL', label: 'CRITICAL' },
+                ]}
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="v2-press min-h-11 rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent disabled:opacity-50"
+              >
+                {t.L('+ Add Rule', '+ បន្ថែមច្បាប់')}
+              </button>
+            </form>
+
+            <div className="space-y-2">
+              {rules.fresh && rules.data?.length ? (
+                rules.data.map((r) => (
+                  <div
+                    key={r.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2.5 text-[14px]"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-accent/15 px-2 py-0.5 text-[12px] font-bold text-accent">
+                        {r.severity}
+                      </span>
+                      <span className="font-semibold text-fg">
+                        {r.metric} ≥ {r.threshold}
+                      </span>
+                      <span className="text-[12.5px] text-fg2">({t.L('Code', 'កូដ')} {r.locationCode})</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          await request('/alerts/rules/' + r.id, undefined, true);
+                          rules.retry();
+                        })
+                      }
+                      className="text-[13px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
+                    >
+                      {t.L('Delete', 'លុប')}
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <p className="text-[14px] text-fg2">
+                  {t.L('No custom threshold rules yet.', 'មិនទាន់មានច្បាប់ព្រមានផ្ទាល់ខ្លួនទេ។')}
+                </p>
+              )}
+            </div>
+          </section>
         </div>
       </div>
     );

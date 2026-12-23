@@ -1,0 +1,445 @@
+'use client';
+import Link from 'next/link';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { GlassSelect } from '@/components/ui/GlassSelect';
+import { IconOpen, IconShield } from '@/components/ui/Icons';
+import { LoadingLines, SolidCard } from '@/components/ui/SolidCard';
+import { env } from '@/config/env';
+import { useAppState } from '@/providers/AppStateProvider';
+import { useLanguage } from '@/providers/LanguageProvider';
+
+interface SystemStatus {
+  timestamp: string;
+  provincesCount: number;
+  districtsCount: number;
+  communesCount: number;
+  villagesCount: number;
+  weatherSnapshotsCount: number;
+  aqiSnapshotsCount: number;
+  uvSnapshotsCount: number;
+  forecastSnapshotsCount: number;
+  activeSseSubscribers: number;
+  circuitBreakers: Record<string, string>;
+}
+
+interface KnowledgeDoc {
+  id: number;
+  title: string;
+  fileName: string;
+  category: string;
+  cropCode: string | null;
+  fileSizeBytes: number;
+  pageCount: number;
+  chunkCount: number;
+  status: string;
+  uploadedAt: string;
+}
+
+interface NotifLog {
+  id: number;
+  channel: string;
+  target: string;
+  subject: string;
+  status: string;
+  sentAt?: string;
+  createdAt?: string;
+}
+
+export function AdminPage() {
+  const { t } = useLanguage();
+  const { session } = useAppState();
+
+  const [status, setStatus] = useState<SystemStatus | null>(null);
+  const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
+  const [logs, setLogs] = useState<NotifLog[]>([]);
+  const [docSearch, setDocSearch] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const authHeaders = useCallback(() => {
+    const h: Record<string, string> = { Accept: 'application/json' };
+    if (session?.token) h.Authorization = `Bearer ${session.token}`;
+    return h;
+  }, [session?.token]);
+
+  const loadAll = useCallback(async () => {
+    if (!session?.token) return;
+    setLoading(true);
+    setBanner(null);
+    try {
+      const [sRes, dRes, lRes] = await Promise.all([
+        fetch(`${env.apiUrl}/admin/status`, { headers: authHeaders(), cache: 'no-store' }),
+        fetch(`${env.apiUrl}/ai/documents`, { headers: authHeaders(), cache: 'no-store' }),
+        fetch(`${env.apiUrl}/notifications/logs`, { headers: authHeaders(), cache: 'no-store' }),
+      ]);
+      if (sRes.status === 403 || sRes.status === 401) {
+        setBanner({
+          kind: 'err',
+          text: t.L(
+            'Admin role (ROLE_ADMIN) is required to access this dashboard.',
+            'ត្រូវការសិទ្ធិអ្នកគ្រប់គ្រង (ROLE_ADMIN) ដើម្បីចូលផ្ទាំងគ្រប់គ្រងនេះ។',
+          ),
+        });
+        return;
+      }
+      if (sRes.ok) setStatus((await sRes.json()) as SystemStatus);
+      if (dRes.ok) setDocs((await dRes.json()) as KnowledgeDoc[]);
+      if (lRes.ok) setLogs((await lRes.json()) as NotifLog[]);
+    } catch {
+      setBanner({ kind: 'err', text: t.L('Could not load admin telemetry.', 'មិនអាចផ្ទុកទិន្នន័យគ្រប់គ្រងបានទេ។') });
+    } finally {
+      setLoading(false);
+    }
+  }, [session?.token, authHeaders, t]);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  async function triggerPost(label: string, path: string) {
+    if (!session?.token) return;
+    setActionBusy(label);
+    setBanner(null);
+    try {
+      const res = await fetch(`${env.apiUrl}${path}`, {
+        method: 'POST',
+        headers: authHeaders(),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setBanner({ kind: 'ok', text: `${label}: OK` });
+      void loadAll();
+    } catch (err) {
+      setBanner({ kind: 'err', text: `${label} failed (${err instanceof Error ? err.message : 'error'})` });
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function handleUploadPdf(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!session?.token) return;
+    const formEl = e.currentTarget;
+    const fd = new FormData(formEl);
+    setActionBusy('upload');
+    setBanner(null);
+    try {
+      const res = await fetch(`${env.apiUrl}/ai/documents`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.token}` },
+        body: fd,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      formEl.reset();
+      setBanner({ kind: 'ok', text: t.L('PDF uploaded & indexed into pgvector!', 'បានផ្ទុកឡើង និងដាក់ចូល pgvector រួចរាល់!') });
+      void loadAll();
+    } catch (err) {
+      setBanner({ kind: 'err', text: `Upload failed (${err instanceof Error ? err.message : 'error'})` });
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function handleDeleteDoc(id: number) {
+    if (!session?.token) return;
+    setActionBusy(`del-${id}`);
+    try {
+      const res = await fetch(`${env.apiUrl}/ai/documents/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      if (res.ok) setDocs((prev) => prev.filter((d) => d.id !== id));
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function handleTestNotif(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!session?.token) return;
+    const fd = new FormData(e.currentTarget);
+    const channel = String(fd.get('channel') ?? 'TELEGRAM');
+    const target = String(fd.get('target') ?? '').trim();
+    const message = String(fd.get('message') ?? '').trim();
+    if (!target) return;
+    setActionBusy('test-notif');
+    setBanner(null);
+    try {
+      const res = await fetch(
+        `${env.apiUrl}/notifications/test?channel=${encodeURIComponent(channel)}&target=${encodeURIComponent(target)}&message=${encodeURIComponent(message)}`,
+        { method: 'POST', headers: authHeaders() },
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setBanner({ kind: 'ok', text: t.L('Test notification sent!', 'បានផ្ញើសារសាកល្បងរួចរាល់!') });
+      void loadAll();
+    } catch (err) {
+      setBanner({ kind: 'err', text: `Failed (${err instanceof Error ? err.message : 'error'})` });
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  if (!session) {
+    return (
+      <>
+        <PageHeader title={t.L('Admin Console', 'ផ្ទាំងគ្រប់គ្រង Admin')}>
+          {t.L('System health, PDF knowledge base, and live sync triggers.', 'ស្ថានភាពប្រព័ន្ធ ឯកសារ PDF និងការធ្វើបច្ចុប្បន្នភាពផ្ទាល់។')}
+        </PageHeader>
+        <div className="glass-card mx-auto max-w-lg rounded-[26px] p-6 text-center">
+          <IconShield size={36} className="mx-auto text-accent" />
+          <p className="mt-3 text-[15px] text-fg2">
+            {t.L('Sign in with an Admin account to manage the platform.', 'សូមចូលគណនី Admin ដើម្បីគ្រប់គ្រងប្រព័ន្ធ។')}
+          </p>
+          <Link
+            href="/sign-in"
+            className="v2-press mt-4 inline-flex min-h-11 items-center rounded-xl bg-accent px-6 text-[14.5px] font-semibold text-on-accent"
+          >
+            {t.L('Sign in', 'ចូលគណនី')}
+          </Link>
+        </div>
+      </>
+    );
+  }
+
+  const filteredDocs = docs
+    .filter((d) => !docSearch.trim() || d.title.toLowerCase().includes(docSearch.trim().toLowerCase()))
+    .slice(0, 25);
+
+  return (
+    <>
+      <PageHeader title={t.L('Admin Console', 'ផ្ទាំងគ្រប់គ្រង Admin')}>
+        {t.L('Live Kubernetes system status, pgvector PDF knowledge base & alerts.', 'ស្ថានភាពប្រព័ន្ធផ្ទាល់ ឃ្លាំងឯកសារ PDF និងការព្រមាន។')}
+      </PageHeader>
+
+      <div className="space-y-5">
+        {banner && (
+          <p
+            role="status"
+            className="rounded-2xl px-4 py-3 text-[14px] font-semibold"
+            style={{
+              background: banner.kind === 'ok' ? 'var(--lvb-green)' : 'var(--lvb-red)',
+              color: banner.kind === 'ok' ? 'var(--lvc-green)' : 'var(--lvc-red)',
+            }}
+          >
+            {banner.text}
+          </p>
+        )}
+
+        {/* System Metrics & Sync Controls */}
+        <SolidCard
+          title={t.L('System Status & Live Sync', 'ស្ថានភាពប្រព័ន្ធ និងសមកាលកម្ម')}
+          note={
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={actionBusy !== null}
+                onClick={() => void triggerPost('Weather Refresh', '/admin/weather/refresh')}
+                className="v2-press rounded-xl bg-accent px-3 py-1.5 text-[12.5px] font-semibold text-on-accent disabled:opacity-50"
+              >
+                {actionBusy === 'Weather Refresh' ? '…' : t.L('Refresh Weather', 'ផ្ទុកអាកាសធាតុថ្មី')}
+              </button>
+              <button
+                type="button"
+                disabled={actionBusy !== null}
+                onClick={() => void triggerPost('MinIO PDF Sync', '/ai/documents/sync-minio')}
+                className="v2-press rounded-xl bg-well px-3 py-1.5 text-[12.5px] font-semibold text-fg hover:bg-fg/10 disabled:opacity-50"
+              >
+                {actionBusy === 'MinIO PDF Sync' ? '…' : t.L('Sync MinIO PDFs', 'សមកាលកម្ម PDF')}
+              </button>
+            </div>
+          }
+        >
+          {loading && !status ? (
+            <LoadingLines lines={2} height={48} label="Loading status…" />
+          ) : status ? (
+            <div className="space-y-4">
+              <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                <Stat label={t.L('Provinces', 'ខេត្ត')} value={t.digits(status.provincesCount)} />
+                <Stat label={t.L('Communes', 'ឃុំ/សង្កាត់')} value={t.digits(status.communesCount)} />
+                <Stat label={t.L('Weather Snaps', 'ទិន្នន័យអាកាសធាតុ')} value={t.digits(status.weatherSnapshotsCount)} />
+                <Stat label={t.L('Forecasts', 'ការព្យាករណ៍')} value={t.digits(status.forecastSnapshotsCount)} />
+                <Stat label={t.L('Indexed PDFs', 'ឯកសារ PDF')} value={t.digits(docs.length)} />
+                <Stat label={t.L('Live SSE Users', 'អ្នកប្រើ SSE ផ្ទាល់')} value={t.digits(status.activeSseSubscribers)} />
+              </dl>
+
+              {status.circuitBreakers && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-hair pt-3 text-[12.5px]">
+                  <span className="font-semibold text-fg2">{t.L('Circuit Breakers:', 'ស្ថានភាព API៖')}</span>
+                  {Object.entries(status.circuitBreakers).map(([name, state]) => (
+                    <span
+                      key={name}
+                      className="rounded-full px-2.5 py-0.5 font-semibold"
+                      style={{
+                        background: state === 'CLOSED' ? 'var(--lvb-green)' : 'var(--lvb-red)',
+                        color: state === 'CLOSED' ? 'var(--lvc-green)' : 'var(--lvc-red)',
+                      }}
+                    >
+                      {name}: {state}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+        </SolidCard>
+
+        {/* Upload PDF + Send Test Notification */}
+        <div className="grid gap-5 lg:grid-cols-2">
+          <SolidCard title={t.L('Upload PDF to pgvector Knowledge Base', 'ផ្ទុកឯកសារ PDF ចូល pgvector')}>
+            <form onSubmit={handleUploadPdf} className="grid gap-3">
+              <input
+                name="file"
+                type="file"
+                accept="application/pdf"
+                required
+                className="rounded-xl border border-hair bg-well p-2.5 text-[14px] text-fg"
+              />
+              <input
+                name="title"
+                placeholder={t.L('Document title (optional)', 'ចំណងជើងឯកសារ (មិនបាច់ក៏បាន)')}
+                className="min-h-11 rounded-xl border border-hair bg-well px-3.5 text-[14px] text-fg"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <GlassSelect
+                  name="category"
+                  defaultValue="AGRICULTURE"
+                  ariaLabel="Category"
+                  options={[
+                    { value: 'AGRICULTURE', label: 'AGRICULTURE' },
+                    { value: 'WEATHER', label: 'WEATHER' },
+                    { value: 'CLIMATE', label: 'CLIMATE' },
+                  ]}
+                />
+                <GlassSelect
+                  name="cropCode"
+                  defaultValue=""
+                  ariaLabel="Crop"
+                  options={[
+                    { value: '', label: t.L('All crops', 'គ្រប់ដំណាំ') },
+                    { value: 'RICE_WET', label: 'RICE_WET' },
+                    { value: 'RICE_DRY', label: 'RICE_DRY' },
+                    { value: 'PEPPER', label: 'PEPPER' },
+                    { value: 'CASSAVA', label: 'CASSAVA' },
+                    { value: 'CORN', label: 'CORN' },
+                    { value: 'VEGETABLES', label: 'VEGETABLES' },
+                  ]}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={actionBusy !== null}
+                className="v2-press min-h-11 rounded-xl bg-accent text-[14.5px] font-semibold text-on-accent disabled:opacity-50"
+              >
+                {actionBusy === 'upload' ? t.L('Indexing PDF…', 'កំពុងដាក់ចូលប្រព័ន្ធ…') : t.L('Upload & Index PDF', 'ផ្ទុកឡើង និងដាក់ចូល AI')}
+              </button>
+            </form>
+          </SolidCard>
+
+          <SolidCard title={t.L('Send Test Alert (Telegram / Email)', 'ផ្ញើសារព្រមានសាកល្បង')}>
+            <form onSubmit={handleTestNotif} className="grid gap-3">
+              <GlassSelect
+                name="channel"
+                defaultValue="TELEGRAM"
+                ariaLabel="Channel"
+                options={[
+                  { value: 'TELEGRAM', label: 'Telegram' },
+                  { value: 'EMAIL', label: 'Email' },
+                ]}
+              />
+              <input
+                name="target"
+                required
+                placeholder={t.L('Telegram Chat ID or Email', 'Telegram Chat ID ឬ អ៊ីមែល')}
+                className="min-h-11 rounded-xl border border-hair bg-well px-3.5 text-[14px] text-fg"
+              />
+              <input
+                name="message"
+                defaultValue="Test alert from Cambodia Weather & Agri-AI Platform"
+                className="min-h-11 rounded-xl border border-hair bg-well px-3.5 text-[14px] text-fg"
+              />
+              <button
+                type="submit"
+                disabled={actionBusy !== null}
+                className="v2-press min-h-11 rounded-xl bg-fg text-[14.5px] font-semibold text-page disabled:opacity-50"
+              >
+                {actionBusy === 'test-notif' ? t.L('Sending…', 'កំពុងផ្ញើ…') : t.L('Send Test Alert', 'ផ្ញើសារសាកល្បង')}
+              </button>
+            </form>
+          </SolidCard>
+        </div>
+
+        {/* Indexed PDFs List */}
+        <SolidCard
+          title={t.L(`Indexed Knowledge Base (${docs.length} PDFs)`, `ឃ្លាំងឯកសារ PDF (${t.digits(docs.length)})`)}
+          note={
+            <input
+              value={docSearch}
+              onChange={(e) => setDocSearch(e.target.value)}
+              placeholder={t.L('Search PDF title…', 'ស្វែងរកឯកសារ…')}
+              className="min-h-9 rounded-xl border border-hair bg-well px-3 text-[13px] text-fg"
+            />
+          }
+        >
+          <div className="divide-y divide-hair">
+            {filteredDocs.map((d) => (
+              <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[13.5px]">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-fg">{d.title}</p>
+                  <p className="text-[12px] text-fg2">
+                    {d.category} {d.cropCode ? `· ${d.cropCode}` : ''} · {t.digits(d.pageCount)} {t.L('pages', 'ទំព័រ')} · {t.digits(d.chunkCount)} chunks
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={`${env.apiUrl}/ai/sources/${d.id}/pdf`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="v2-press inline-flex items-center gap-1 rounded-lg bg-well px-2.5 py-1 text-[12px] font-semibold text-accent hover:bg-fg/10"
+                  >
+                    PDF <IconOpen size={13} />
+                  </a>
+                  <button
+                    type="button"
+                    disabled={actionBusy === `del-${d.id}`}
+                    onClick={() => void handleDeleteDoc(d.id)}
+                    className="rounded-lg px-2 py-1 text-[12px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
+                  >
+                    {t.L('Delete', 'លុប')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </SolidCard>
+
+        {/* Recent Notification Delivery Logs */}
+        {logs.length > 0 && (
+          <SolidCard title={t.L('Recent Notification Delivery Logs', 'ប្រវត្តិការផ្ញើសារព្រមានចុងក្រោយ')}>
+            <div className="divide-y divide-hair text-[13.5px]">
+              {logs.slice(0, 10).map((l) => (
+                <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="font-medium text-fg">
+                    {l.channel} → {l.target}
+                  </span>
+                  <span className="rounded-full bg-well px-2.5 py-0.5 text-[12px] font-semibold text-fg2">
+                    {l.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </SolidCard>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-well px-3.5 py-3">
+      <dt className="truncate text-[12px] text-fg2">{label}</dt>
+      <dd className="mt-0.5 text-[20px] font-bold tabular-nums text-fg">{value}</dd>
+    </div>
+  );
+}

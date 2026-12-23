@@ -201,13 +201,21 @@ input:-webkit-autofill:focus {
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* Scrollable area with hidden scrollbar */
+/* Hide chunky scrollbars globally while keeping smooth wheel/touch/keyboard scrolling */
+html,
+body,
+*,
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Visible keyboard focus everywhere. */

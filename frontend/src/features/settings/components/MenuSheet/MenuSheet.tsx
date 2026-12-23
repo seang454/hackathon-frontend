@@ -40,8 +40,20 @@ export function MenuSheet({ open, onClose, onDrills }: { open: boolean; onClose:
         <div className="overflow-hidden rounded-2xl bg-surface">
           <Row onClick={onDrills}>{t.L('Storm and heat drills', 'សមយុទ្ធព្យុះ និងកម្ដៅ')}</Row>
           <div className="border-t border-hair lg:hidden">
+            <Link href="/analytics" onClick={onClose} className="flex min-h-13 items-center justify-between gap-3 px-4 text-[15px] font-medium hover:bg-well">
+              {t.L('Weather Analytics', 'វិភាគទិន្នន័យអាកាសធាតុ')}
+              <IconChevronRight size={18} className="text-fg2" />
+            </Link>
+          </div>
+          <div className="border-t border-hair lg:hidden">
             <Link href="/billing" onClick={onClose} className="flex min-h-13 items-center justify-between gap-3 px-4 text-[15px] font-medium hover:bg-well">
               {t.L('Plans & Billing (KHQR)', 'គម្រោង និងការទូទាត់ (KHQR)')}
+              <IconChevronRight size={18} className="text-fg2" />
+            </Link>
+          </div>
+          <div className="border-t border-hair lg:hidden">
+            <Link href="/admin" onClick={onClose} className="flex min-h-13 items-center justify-between gap-3 px-4 text-[15px] font-medium hover:bg-well">
+              {t.L('Admin Console', 'ផ្ទាំងគ្រប់គ្រង Admin')}
               <IconChevronRight size={18} className="text-fg2" />
             </Link>
           </div>

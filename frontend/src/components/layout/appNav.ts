@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from 'react';
-import { IconBulb, IconCreditCard, IconHome, IconInfo, IconMap, IconSparkles, IconSprout, IconSun, IconTable } from '@/components/ui/Icons';
+import { IconBulb, IconChart, IconCreditCard, IconHome, IconInfo, IconMap, IconShield, IconSparkles, IconSprout, IconSun, IconTable } from '@/components/ui/Icons';
 import type { Bilingual } from '@/types/domain';
 
 interface AppNavItem {
@@ -17,6 +17,7 @@ export const APP_NAV: AppNavItem[] = [
   { href: '/chat', label: { en: 'AI Chat', kh: 'ជំនួយការ AI' }, mobileLabel: { en: 'AI', kh: 'AI' }, icon: IconSparkles },
   { href: '/map', label: { en: 'Map', kh: 'ផែនទី' }, icon: IconMap },
   { href: '/provinces', label: { en: 'Provinces', kh: 'ខេត្ត' }, desktopOnly: true, icon: IconTable },
+  { href: '/analytics', label: { en: 'Analytics', kh: 'វិភាគទិន្នន័យ' }, desktopOnly: true, icon: IconChart },
   { href: '/advice', label: { en: 'Advice', kh: 'ដំបូន្មាន' }, icon: IconBulb },
   {
     href: '/crop-prediction',
@@ -25,5 +26,6 @@ export const APP_NAV: AppNavItem[] = [
     icon: IconSprout,
   },
   { href: '/billing', label: { en: 'Plans & Billing', kh: 'គម្រោង និងទូទាត់' }, desktopOnly: true, icon: IconCreditCard },
+  { href: '/admin', label: { en: 'Admin', kh: 'គ្រប់គ្រង' }, desktopOnly: true, icon: IconShield },
   { href: '/about', label: { en: 'Data', kh: 'ទិន្នន័យ' }, icon: IconInfo },
 ];
