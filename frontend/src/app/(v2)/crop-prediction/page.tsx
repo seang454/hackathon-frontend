@@ -1,201 +1,299 @@
 'use client';
 
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { SearchSelect, type SearchOption } from '@/components/ui/SearchSelect';
-import { Segmented } from '@/components/ui/Segmented';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { MissingNote } from '@/components/ui/SolidCard';
 import { useProvinces } from '@/hooks/useWeatherData';
+import { useResource } from '@/hooks/useResource';
+import { getJson } from '@/lib/api/client';
+import { streamAiAsk } from '@/lib/api/aiStream';
+import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
-import type { Name } from '@/types/api';
-import { HarvestPreview, type HarvestEstimate } from './HarvestPreview';
+import { HarvestPreview, type CropAdvisory, type CropProfile, type LiveHarvestReport } from './HarvestPreview';
 import { PlantingCalendar } from './PlantingCalendar';
 
-const riceTypes = {
-  nonAromatic: { en: 'Non-aromatic rice', kh: 'ស្រូវមិនក្រអូប' },
-  aromatic: { en: 'Aromatic rice', kh: 'ស្រូវក្រអូប' },
-} as const;
-
-const seasons = {
-  wet: { en: 'Wet season', kh: 'រដូវវស្សា' },
-  dry: { en: 'Dry season', kh: 'រដូវប្រាំង' },
-} as const;
-
-type RiceType = keyof typeof riceTypes;
-const riceOptions: SearchOption<RiceType>[] = [
-  { value: 'nonAromatic', ...riceTypes.nonAromatic },
-  { value: 'aromatic', ...riceTypes.aromatic },
-];
-type Season = keyof typeof seasons;
-type Estimate = HarvestEstimate & {
-  province: Name;
-  riceType: RiceType;
-  season: Season;
-};
-
-const panelClass = 'min-w-0 rounded-[22px] bg-surface p-4 text-fg shadow-[var(--c-shadow)] sm:p-6';
-
-// Fictional baselines and multipliers for demonstrating the form.
-const demoRates = { nonAromatic: [2.7, 3.6], aromatic: [2.4, 3.2] };
-const demoWaterFactors = { wet: { rain: 1, irrigation: 1.08 }, dry: { rain: 0.8, irrigation: 1.15 } };
+const panelClass = 'glass-card min-w-0 rounded-[24px] p-4 text-fg sm:p-6';
 const MIN_AREA = 0.01;
 const MAX_AREA = 100_000;
 const errorClass = 'mt-1.5 text-sm text-[var(--lvc-red)]';
 
 export default function CropPredictionPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const { session } = useAppState();
   const provinces = useProvinces();
-  const [provinceCode, setProvinceCode] = useState('');
-  const [riceType, setRiceType] = useState<RiceType | ''>('');
-  const [areaText, setAreaText] = useState('');
-  const [water, setWater] = useState<HarvestEstimate['water'] | ''>('');
-  const [season, setSeason] = useState<Season>('wet');
+  const crops = useResource('agriculture:crops', () => getJson<CropProfile[]>('/agriculture/crops'));
+
+  const [provinceCode, setProvinceCode] = useState('02');
+  const [cropCode, setCropCode] = useState('RICE_WET');
+  const [areaText, setAreaText] = useState('2');
+  const [water, setWater] = useState<'rain' | 'irrigation'>('rain');
   const [plantingDate, setPlantingDate] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const dateTrigger = useRef<HTMLButtonElement>(null);
-  const [estimate, setEstimate] = useState<Estimate | null>(null);
-  const options = provinces.data?.data ?? [];
-  const province = options.find(({ code }) => code === provinceCode);
+
+  const [report, setReport] = useState<LiveHarvestReport | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const rawProvinces = provinces.data?.data ?? [];
+  const province = rawProvinces.find(({ code }) => code === provinceCode) ?? rawProvinces[0];
+  const provinceOptions = useMemo(
+    () => provinces.data?.data.map(({ code, en, kh }) => ({ value: code, en, kh })) ?? [],
+    [provinces.data],
+  );
+
+  const cropList = crops.data ?? [];
+  const selectedCrop = cropList.find(({ code }) => code === cropCode) ?? cropList[0];
+  const cropOptions = useMemo(
+    () => cropList.map(({ code, nameEn, nameKh }) => ({ value: code, en: nameEn, kh: nameKh })),
+    [cropList],
+  );
+
   const area = Number(areaText);
   const validArea = Number.isFinite(area) && area >= MIN_AREA && area <= MAX_AREA;
   const areaError = showErrors && !validArea;
-  const waterError = showErrors && !water;
-  const provinceOptions = useMemo(() => provinces.data?.data.map(({ code, en, kh }) => ({
-    value: code, en, kh,
-  })) ?? [], [provinces.data]);
 
-  function preview(event: FormEvent<HTMLFormElement>) {
+  async function runEstimate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!province || !riceType || !plantingDate || !validArea || !water) {
+    if (!province || !selectedCrop || !plantingDate || !validArea) {
       setShowErrors(true);
       return;
     }
 
     setShowErrors(false);
-    const [low, high] = demoRates[riceType];
-    const factor = demoWaterFactors[season][water];
-    setEstimate({
-      province, riceType, season, plantingDate, water, area,
-      lowYield: low * factor,
-      highYield: high * factor,
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setLoading(true);
+    setError(null);
+    setReport({
+      province,
+      crop: selectedCrop,
+      plantingDate,
+      water,
+      area,
+      advisory: null,
+      aiText: '',
+      sources: [],
+      streaming: true,
     });
+
+    const waterLabelEn = water === 'irrigation' ? 'rain and irrigation' : 'rain-fed only';
+    const waterLabelKh = water === 'irrigation' ? 'ទឹកភ្លៀង និងទឹកស្រោចស្រព' : 'ទឹកភ្លៀងប៉ុណ្ណោះ';
+    const prompt =
+      lang === 'kh'
+        ? `សូមប៉ាន់ស្មានទិន្នផលដំណាំ ${selectedCrop.nameKh} នៅខេត្ត${province.kh} លើផ្ទៃដី ${area} ហិកតា ដាំនៅថ្ងៃ ${plantingDate} ប្រើប្រភពទឹក ${waterLabelKh}។ សូមប្រាប់ជួរទិន្នផលសរុប (តោន) និងក្នុងមួយហិកតា ព្រមទាំងហានិភ័យអាកាសធាតុសំខាន់ៗ។`
+        : `Estimate the harvest yield for ${selectedCrop.nameEn} in ${province.en} province on ${area} hectares planted on ${plantingDate} using ${waterLabelEn}. Provide expected yield range (tonnes/ha and total tonnes), key weather risks, and practical field actions.`;
+
+    const advisoryPromise = getJson<CropAdvisory>(
+      `/agriculture/advisory?code=${encodeURIComponent(province.code)}&crop=${encodeURIComponent(selectedCrop.code)}`,
+    )
+      .then((advisory) => {
+        if (!controller.signal.aborted) {
+          setReport((prev) => (prev ? { ...prev, advisory } : prev));
+        }
+      })
+      .catch(() => {
+        /* Advisory error handled below if AI also fails */
+      });
+
+    const aiPromise = streamAiAsk({
+      code: province.code,
+      crop: selectedCrop.code,
+      question: prompt,
+      token: session?.token,
+      signal: controller.signal,
+      onMeta: (meta) => {
+        if (!controller.signal.aborted && meta.sources?.length) {
+          setReport((prev) => (prev ? { ...prev, sources: meta.sources ?? [] } : prev));
+        }
+      },
+      onChunk: (chunk) => {
+        if (!controller.signal.aborted) {
+          setReport((prev) => (prev ? { ...prev, aiText: prev.aiText + chunk } : prev));
+        }
+      },
+      onDone: (meta) => {
+        if (!controller.signal.aborted) {
+          setReport((prev) =>
+            prev ? { ...prev, sources: meta.sources ?? prev.sources, streaming: false } : prev,
+          );
+        }
+      },
+    }).catch((err) => {
+      if (!controller.signal.aborted) {
+        setError(err instanceof Error ? err.message : 'Request failed');
+        setReport((prev) => (prev ? { ...prev, streaming: false } : prev));
+      }
+    });
+
+    await Promise.allSettled([advisoryPromise, aiPromise]);
+    if (!controller.signal.aborted) {
+      setLoading(false);
+      setReport((prev) => (prev ? { ...prev, streaming: false } : prev));
+    }
   }
 
   return (
     <>
       <PageHeader title={t.L('Crop yield', 'ទិន្នផលដំណាំ')}>
-        {t.L('Estimate the rice harvest from your field', 'ប៉ាន់ស្មានទិន្នផលស្រូវពីដីដាំដុះរបស់អ្នក')}
+        {t.L(
+          'Live weather advisory and AI harvest estimate from your field',
+          'ដំបូន្មានអាកាសធាតុផ្ទាល់ និងការប៉ាន់ស្មានទិន្នផលដោយ AI សម្រាប់ដីដាំដុះរបស់អ្នក',
+        )}
       </PageHeader>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(280px,0.58fr)_minmax(0,1fr)] lg:gap-5">
-        <form onSubmit={preview} noValidate className={`grid gap-4 ${panelClass}`}>
+        <form onSubmit={runEstimate} noValidate className={`grid gap-4 ${panelClass}`}>
           <h2 className="text-lg font-semibold">{t.L('Your field', 'ដីដាំដុះរបស់អ្នក')}</h2>
+
           <SearchSelect
             label={t.L('Province', 'ខេត្ត')}
             searchLabel={t.L('Search provinces', 'ស្វែងរកខេត្ត')}
             options={provinceOptions}
             value={province?.code ?? ''}
-            placeholder={options.length ? t.L('Choose a province', 'ជ្រើសរើសខេត្ត') :
-              provinces.loading ? t.L('Loading provinces…', 'កំពុងផ្ទុកបញ្ជីខេត្ត…') :
-                t.L('Province list unavailable', 'មិនអាចបង្ហាញបញ្ជីខេត្តបាន')}
-            disabled={!options.length}
+            placeholder={
+              rawProvinces.length
+                ? t.L('Choose a province', 'ជ្រើសរើសខេត្ត')
+                : provinces.loading
+                  ? t.L('Loading provinces…', 'កំពុងផ្ទុកបញ្ជីខេត្ត…')
+                  : t.L('Province list unavailable', 'មិនអាចបង្ហាញបញ្ជីខេត្តបាន')
+            }
+            disabled={!rawProvinces.length}
             error={showErrors && !province ? t.L('Choose a province.', 'សូមជ្រើសរើសខេត្ត។') : undefined}
-            onChange={(code) => {
-              setProvinceCode(code);
-              setEstimate(null);
-            }}
+            onChange={(code) => setProvinceCode(code)}
           />
-          {provinces.error && <MissingNote
-            text={t.L('Could not load the province list.', 'មិនអាចផ្ទុកបញ្ជីខេត្តបានទេ។')}
-            action={t.L('Try again', 'ព្យាយាមម្ដងទៀត')}
-            onRetry={provinces.retry}
-          />}
+          {provinces.error && (
+            <MissingNote
+              text={t.L('Could not load the province list.', 'មិនអាចផ្ទុកបញ្ជីខេត្តបានទេ។')}
+              action={t.L('Try again', 'ព្យាយាមម្ដងទៀត')}
+              onRetry={provinces.retry}
+            />
+          )}
 
           <SearchSelect
-            label={t.L('Rice type', 'ប្រភេទស្រូវ')}
-            options={riceOptions}
-            value={riceType}
-            placeholder={t.L('Choose a rice type', 'ជ្រើសរើសប្រភេទស្រូវ')}
-            error={showErrors && !riceType ? t.L('Choose a rice type.', 'សូមជ្រើសរើសប្រភេទស្រូវ។') : undefined}
-            onChange={(type) => {
-              setRiceType(type);
-              setEstimate(null);
-            }}
+            label={t.L('Crop', 'ដំណាំ')}
+            options={cropOptions}
+            value={selectedCrop?.code ?? ''}
+            placeholder={
+              cropList.length
+                ? t.L('Choose a crop', 'ជ្រើសរើសដំណាំ')
+                : crops.loading
+                  ? t.L('Loading crops…', 'កំពុងផ្ទុកបញ្ជីដំណាំ…')
+                  : t.L('Crop list unavailable', 'មិនអាចបង្ហាញបញ្ជីដំណាំបាន')
+            }
+            disabled={!cropList.length}
+            error={showErrors && !selectedCrop ? t.L('Choose a crop.', 'សូមជ្រើសរើសដំណាំ។') : undefined}
+            onChange={(code) => setCropCode(code)}
           />
-
-          <div className="grid gap-2">
-            <p className="text-sm font-medium">{t.L('Growing season', 'រដូវដាំដុះ')}</p>
-            <Segmented
-              label={t.L('Growing season', 'រដូវដាំដុះ')}
-              value={season}
-              onChange={(value) => {
-                setSeason(value);
-                setEstimate(null);
-              }}
-              options={[
-                { value: 'wet', label: t.pick(seasons.wet) },
-                { value: 'dry', label: t.pick(seasons.dry) },
-              ]}
+          {crops.error && (
+            <MissingNote
+              text={t.L('Could not load the crop profiles from the backend.', 'មិនអាចផ្ទុកបញ្ជីដំណាំពីម៉ាស៊ីនមេបានទេ។')}
+              action={t.L('Try again', 'ព្យាយាមម្ដងទៀត')}
+              onRetry={crops.retry}
             />
-          </div>
+          )}
 
           <PlantingCalendar
             value={plantingDate}
             requiredError={showErrors && !plantingDate}
             triggerRef={dateTrigger}
-            onChange={(date) => {
-              setPlantingDate(date);
-              setEstimate(null);
-            }}
+            onChange={(date) => setPlantingDate(date)}
           />
 
           <div>
             <label htmlFor="crop-farm-area" className="mb-2 block text-sm font-medium">
               {t.L('Farm area (hectares)', 'ទំហំដីដាំដុះ (ហិកតា)')}
             </label>
-            <span className={`flex min-h-11 items-center gap-2 rounded-xl border bg-surface px-3 ${areaError ? 'border-[var(--lvc-red)]' : 'border-hair'}`}>
-              <input id="crop-farm-area" name="area" type="number" inputMode="decimal" min={MIN_AREA} max={MAX_AREA} step="any"
+            <span
+              className={`flex min-h-11 items-center gap-2 rounded-xl border bg-surface px-3 ${
+                areaError ? 'border-[var(--lvc-red)]' : 'border-hair'
+              }`}
+            >
+              <input
+                id="crop-farm-area"
+                name="area"
+                type="number"
+                inputMode="decimal"
+                min={MIN_AREA}
+                max={MAX_AREA}
+                step="any"
                 placeholder={t.L('Enter farm area', 'បញ្ចូលទំហំដី')}
-                value={areaText} onChange={(event) => {
-                  setAreaText(event.currentTarget.value);
-                  setEstimate(null);
-                }}
-                aria-invalid={areaError || undefined} aria-describedby={areaError ? 'crop-area-error' : undefined}
-                className="min-h-11 min-w-0 flex-1 text-[15px] text-fg placeholder:text-fg2" required />
-              <span aria-hidden="true" className="text-xs text-fg2">{t.L('hectares', 'ហិកតា')}</span>
+                value={areaText}
+                onChange={(event) => setAreaText(event.currentTarget.value)}
+                aria-invalid={areaError || undefined}
+                aria-describedby={areaError ? 'crop-area-error' : undefined}
+                className="min-h-11 min-w-0 flex-1 text-[15px] text-fg placeholder:text-fg2"
+                required
+              />
+              <span aria-hidden="true" className="text-xs text-fg2">
+                {t.L('hectares', 'ហិកតា')}
+              </span>
             </span>
-            {areaError && <p id="crop-area-error" role="alert" className={errorClass}>
-              {areaText ? t.L('Enter an area from 0.01 to 100,000 hectares.', 'សូមបញ្ចូលទំហំដីពី ០.០១ ដល់ ១០០,០០០ ហិកតា។') :
-                t.L('Enter the farm area in hectares.', 'សូមបញ្ចូលទំហំដីជាហិកតា។')}
-            </p>}
+            {areaError && (
+              <p id="crop-area-error" role="alert" className={errorClass}>
+                {areaText
+                  ? t.L('Enter an area from 0.01 to 100,000 hectares.', 'សូមបញ្ចូលទំហំដីពី ០.០១ ដល់ ១០០,០០០ ហិកតា។')
+                  : t.L('Enter the farm area in hectares.', 'សូមបញ្ចូលទំហំដីជាហិកតា។')}
+              </p>
+            )}
           </div>
 
-          <fieldset aria-describedby={waterError ? 'crop-water-error' : undefined}>
+          <fieldset>
             <legend className="text-sm font-medium">{t.L('Water for the field', 'ទឹកសម្រាប់ដីដាំដុះ')}</legend>
             <div className="grid text-[15px]">
               <label className="flex min-h-10 items-center gap-2">
-                <input type="radio" name="water" value="rain" checked={water === 'rain'} required
-                  onChange={() => { setWater('rain'); setEstimate(null); }} className="size-4 accent-accent" />
+                <input
+                  type="radio"
+                  name="water"
+                  value="rain"
+                  checked={water === 'rain'}
+                  onChange={() => setWater('rain')}
+                  className="size-4 accent-accent"
+                />
                 {t.L('Rain only', 'ទឹកភ្លៀងប៉ុណ្ណោះ')}
               </label>
               <label className="flex min-h-10 items-center gap-2">
-                <input type="radio" name="water" value="irrigation" checked={water === 'irrigation'} required
-                  onChange={() => { setWater('irrigation'); setEstimate(null); }} className="size-4 accent-accent" />
+                <input
+                  type="radio"
+                  name="water"
+                  value="irrigation"
+                  checked={water === 'irrigation'}
+                  onChange={() => setWater('irrigation')}
+                  className="size-4 accent-accent"
+                />
                 {t.L('Rain and irrigation', 'ទឹកភ្លៀង និងទឹកស្រោចស្រព')}
               </label>
             </div>
-            {waterError && <p id="crop-water-error" role="alert" className={errorClass}>
-              {t.L('Choose a water source.', 'សូមជ្រើសរើសប្រភពទឹក។')}
-            </p>}
           </fieldset>
 
-          <button type="submit" disabled={!options.length}
-            className="v2-press min-h-11 rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-50">
-            {t.L('Estimate yield', 'ប៉ាន់ស្មានទិន្នផល')}
+          <button
+            type="submit"
+            disabled={!province || !selectedCrop || loading}
+            className="v2-press min-h-11 rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-50"
+          >
+            {loading ? t.L('Analyzing field…', 'កំពុងវិភាគដីដាំដុះ…') : t.L('Estimate yield', 'ប៉ាន់ស្មានទិន្នផល')}
           </button>
         </form>
 
-        <HarvestPreview className={panelClass} estimate={estimate}
-          fieldName={estimate ? [t.pick(estimate.province), t.pick(riceTypes[estimate.riceType]), t.pick(seasons[estimate.season])].join(' · ') : ''} />
+        <HarvestPreview
+          className={panelClass}
+          report={report}
+          error={error}
+          fieldName={
+            report
+              ? [
+                  t.pick(report.province),
+                  lang === 'kh' ? report.crop.nameKh : report.crop.nameEn,
+                  `${t.num(report.area, report.area < 1 ? 2 : 1)} ${t.L('ha', 'ហិកតា')}`,
+                ].join(' · ')
+              : ''
+          }
+        />
       </div>
     </>
   );

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 /** Solid card. Version 2 uses glass only for bars, menus, sheets and map controls. */
 export function SolidCard({ title, note, children, className = '' }: { title: ReactNode; note?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-[22px] bg-surface p-4 text-fg shadow-[var(--c-shadow)] sm:p-5 ${className}`}>
+    <section className={`glass-card rounded-[24px] p-4 text-fg sm:p-5 ${className}`}>
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-[18px] font-semibold leading-relaxed">{title}</h2>
         {note && <p className="text-[13px] font-medium text-fg2">{note}</p>}

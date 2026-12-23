@@ -1,5 +1,5 @@
-import { HomePage } from '@/features/home';
+import { V3HomePage } from '@/features/home';
 
 export default function Page() {
-  return <HomePage />;
+  return <V3HomePage />;
 }

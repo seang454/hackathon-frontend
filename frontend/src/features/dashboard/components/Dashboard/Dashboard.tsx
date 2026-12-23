@@ -35,7 +35,7 @@ export function Dashboard() {
         status={
           <span className="hidden items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs text-sky-200 lg:inline-flex">
             <span className="size-1.5 rounded-full bg-lv-yellow" aria-hidden="true" />
-            {t.L('Prototype · sample data', 'គំរូ · ទិន្នន័យគំរូ')}
+            {t.L('Experimental advisories', 'ការណែនាំសាកល្បង')}
           </span>
         }
       />

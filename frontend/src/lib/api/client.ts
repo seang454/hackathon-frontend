@@ -9,23 +9,8 @@ export class ApiError extends Error {
   }
 }
 
-declare global {
-  interface Window {
-    /** Requests started by earlyDataScript, by path. Each is used once. */
-    __wfcEarly?: Record<string, Promise<unknown>>;
-  }
-}
-
-const giveUp = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null), ms));
-
 /** GET a JSON resource from the backend, with a timeout and typed errors. */
 export async function getJson<T>(path: string): Promise<T> {
-  const early = typeof window === 'undefined' ? undefined : window.__wfcEarly?.[path];
-  if (early) {
-    delete window.__wfcEarly![path];
-    const body = await Promise.race([early, giveUp(env.requestTimeoutMs)]);
-    if (body) return body as T;
-  }
   let res: Response;
   try {
     res = await fetch(`${env.apiUrl}${path}`, {

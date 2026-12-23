@@ -3,6 +3,7 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useCommune, useCommuneSearch, useCommunesOf, useDistricts, useProvinces } from '@/hooks/useWeatherData';
+import { getJson } from '@/lib/api/client';
 import { repository } from '@/lib/api/repository';
 import { Sheet } from '@/components/ui/Sheet';
 import { SearchSelect, type SearchOption } from '@/components/ui/SearchSelect';
@@ -46,6 +47,22 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
     setCommuneCode(code);
     onDone();
   };
+  const locate = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const {coords} = await new Promise<GeolocationPosition>((resolve,reject)=>
+        navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:10000}));
+      const {communeCode:code}=await getJson<{communeCode:string}>(
+        '/locations/nearest?lat='+coords.latitude+'&lng='+coords.longitude);
+      const place=await repository.commune(code);
+      if(window.confirm(t.L('Use nearest commune? ', 'ប្រើឃុំដែលនៅជិតបំផុត? ')+t.pick(place.data))) choose(code);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
   const jump = async (filter: { province?: string; district?: string }) => {
     setBusy(true);
     setFailed(false);
@@ -70,6 +87,7 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
 
   return (
     <div>
+        <button type="button" disabled={busy} onClick={locate} className="min-h-11 text-accent">{t.L('Use my location','ប្រើទីតាំងរបស់ខ្ញុំ')}</button>
       <div className="relative">
         <IconSearch size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg2" />
         <input

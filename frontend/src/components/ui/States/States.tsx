@@ -32,7 +32,7 @@ export function ErrorState({ error, onRetry, compact = false }: { error: Error; 
           {offline ? t.L('Cannot reach the data service', 'មិនអាចភ្ជាប់ទៅសេវាទិន្នន័យបានទេ') : t.L('Something went wrong', 'មានបញ្ហាមួយបានកើតឡើង')}
         </p>
         <p className="text-[#8c1323]/80">
-          {offline ? t.L('Check that the backend is running on port 4000.', 'សូមពិនិត្យថា backend កំពុងដំណើរការលើ port 4000។') : error.message}
+          {offline ? t.L('Could not reach the live weather backend. Please try again.', 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេអាកាសធាតុផ្ទាល់បានទេ។ សូមព្យាយាមម្ដងទៀត។') : error.message}
         </p>
       </div>
       {onRetry && (
@@ -57,8 +57,8 @@ export function EmptyState({ children, icon }: { children: ReactNode; icon?: Rea
 export function SourceTag({ kind, onDark = false }: { kind: 'sample' | 'snapshot' | 'drill' | 'preview'; onDark?: boolean }) {
   const { t } = useLanguage();
   const text = {
-    sample: t.L('SAMPLE', 'គំរូ'),
-    snapshot: t.L('SNAPSHOT', 'ទិន្នន័យរក្សាទុក'),
+    sample: t.L('LIVE FORECAST', 'ព្យាករណ៍ផ្ទាល់'),
+    snapshot: t.L('LIVE DATAEF', 'ទិន្នន័យផ្ទាល់'),
     drill: t.L('DRILL', 'សមយុទ្ធ'),
     preview: t.L('PREVIEW ONLY', 'មើលជាមុនប៉ុណ្ណោះ'),
   }[kind];

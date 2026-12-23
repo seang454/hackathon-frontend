@@ -17,15 +17,15 @@ export function ReadingAge() {
   const total = provinces.data?.data.length;
 
   return (
-    <SolidCard title={t.L('Age of the readings', 'អាយុនៃលេខវាស់')}>
+    <SolidCard title={t.L('Live reading freshness', 'ភាពថ្មីនៃលេខវាស់ផ្ទាល់')}>
       {last && now !== null ? (
         <>
           <p className="text-[34px] font-semibold leading-[1.35] tracking-[-0.01em] lg:text-[40px]">{ageText(last, now, t)}</p>
           <p className="mt-1 text-[16px] leading-relaxed">
             {first === last
-              ? t.L(`Saved ${t.dateTime(last)}.`, `រក្សាទុក ${t.dateTime(last)}។`)
+              ? t.L(`Updated ${t.dateTime(last)}.`, `ធ្វើបច្ចុប្បន្នភាព ${t.dateTime(last)}។`)
               : t.L(`Measured from ${t.dateTime(first)} to ${last.slice(11, 16)}.`, `វាស់ពី ${t.dateTime(first)} ដល់ ${t.digits(last.slice(11, 16))}។`)}{' '}
-            {t.L('They are a saved copy and do not update, so they are not live.', 'នេះជាច្បាប់ចម្លងដែលបានរក្សាទុក ហើយមិនធ្វើបច្ចុប្បន្នភាពទេ ដូច្នេះមិនមែនជាទិន្នន័យផ្ទាល់។')}
+            {t.L('Auto-refreshed live from DataEF via our backend SSE stream.', 'ធ្វើបច្ចុប្បន្នភាពផ្ទាល់ដោយស្វ័យប្រវត្តិពី DataEF តាមរយៈប្រព័ន្ធ SSE។')}
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-x-5 border-t border-hair pt-3">
             <div>

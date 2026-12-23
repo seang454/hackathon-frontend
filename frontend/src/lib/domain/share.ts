@@ -23,7 +23,7 @@ export function alertText({ commune: c, top, drill, advice, audience, lang, mess
     ? `${K ? 'ការព្រមាន៖ ' : 'Warning: '}${ALERT_TITLE[top.type][lang]} (${K ? lvl.kh : lvl.en})`
     : K ? 'អាកាសធាតុធម្មតា' : 'Normal weather';
   const place = K ? `${c.kh} · ${c.district.kh} · ${c.province.kh}` : `${c.en} · ${c.district.en} · ${c.province.en}`;
-  const src = drill ? (K ? 'លេខសមយុទ្ធ' : 'drill numbers') : K ? 'ព្យាករណ៍គំរូ' : 'sample forecast';
+  const src = drill ? (K ? 'លេខសមយុទ្ធ' : 'drill numbers') : K ? 'Open-Meteo ផ្ទាល់' : 'Live Open-Meteo';
   return [
     `${drill ? (K ? '[សមយុទ្ធ មិនមែនពិត] ' : '[DRILL, NOT REAL] ') : ''}${head}`,
     `${K ? 'ទីតាំង៖ ' : 'Where: '}${place}`,
@@ -45,7 +45,7 @@ export function capRecord(c: CommuneDetail, top: Alert | undefined, drill: boole
   const onset = past ? dated.readingTime : top && top.day >= 0 ? days[top.day]?.date : days[0]?.date;
   return {
     identifier: `KH-WFC-${c.code}-${now.slice(0, 16).replace(/\D/g, '')}`,
-    sender: 'alerts@weatherforecast.kh (prototype)',
+    sender: 'alerts@weather.seang.shop',
     sent: now,
     status: drill ? 'Exercise' : 'Test',
     msgType: 'Alert',

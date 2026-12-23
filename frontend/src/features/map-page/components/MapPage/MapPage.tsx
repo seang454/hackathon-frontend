@@ -90,24 +90,24 @@ export function MapPage() {
   const thirdDay = wx.days?.[2]?.date;
   const note =
     source === 'readings'
-      ? `${t.L('Last readings', 'លេខវាស់ចុងក្រោយ')}, ${reading && now !== null ? ageText(reading.updated, now, t) : t.L('age unknown', 'មិនដឹងអាយុ')}`
+      ? `${t.L('Live readings', 'លេខវាស់ផ្ទាល់')}, ${reading && now !== null ? ageText(reading.updated, now, t) : t.L('age unknown', 'មិនដឹងអាយុ')}`
       : drill
         ? t.L('Drill numbers, not real', 'លេខសមយុទ្ធ មិនមែនពិត')
-        : t.L('Sample forecast, not real', 'ការព្យាករណ៍គំរូ មិនមែនពិត');
+        : t.L('Live · Open-Meteo', 'ផ្ទាល់ · Open-Meteo');
 
   return (
     <>
       <PageHeader title={t.L('Map', 'ផែនទី')}>{t.L('Tap a province, then a commune.', 'ចុចលើខេត្ត រួចចុចលើឃុំ សង្កាត់។')}</PageHeader>
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-5">
-        <section className="overflow-hidden rounded-[22px] bg-surface shadow-[var(--c-shadow)]" aria-label={t.L('Map of warning levels', 'ផែនទីកម្រិតព្រមាន')}>
-          <div className="grid gap-2 p-3 sm:grid-cols-2 sm:p-4">
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-5">
+        <section className="glass-card flex flex-col overflow-hidden rounded-[26px]" aria-label={t.L('Map of warning levels', 'ផែនទីកម្រិតព្រមាន')}>
+          <div className="grid gap-2 border-b border-hair p-3 sm:grid-cols-2 sm:p-4">
             <Segmented
               label={t.L('Show', 'បង្ហាញ')}
               value={source}
               onChange={setSource}
               options={[
                 { value: 'forecast', label: t.L('Forecast', 'ការព្យាករណ៍') },
-                { value: 'readings', label: t.L('Last readings', 'លេខវាស់ចុងក្រោយ') },
+                { value: 'readings', label: t.L('Live readings', 'លេខវាស់ផ្ទាល់') },
               ]}
             />
             {source === 'forecast' ? (
@@ -123,11 +123,11 @@ export function MapPage() {
                 ]}
               />
             ) : (
-              <p className="flex min-h-12 items-center text-[14px] leading-snug text-fg2">{t.L('One reading covers the whole province. Not live.', 'លេខវាស់មួយសម្រាប់ខេត្តទាំងមូល។ មិនមែនទិន្នន័យផ្ទាល់ទេ។')}</p>
+              <p className="flex min-h-12 items-center text-[14px] leading-snug text-fg2">{t.L('One live DataEF reading covers the whole province.', 'លេខវាស់ DataEF ផ្ទាល់មួយសម្រាប់ខេត្តទាំងមូល។')}</p>
             )}
           </div>
 
-          <div className="relative overflow-hidden h-[min(58svh,430px)] min-h-[320px] bg-[var(--map-water)] lg:h-[560px]">
+          <div className="relative h-[min(58svh,440px)] min-h-[320px] overflow-hidden bg-[var(--map-water)]/45 lg:h-[580px]">
             {map.data ? (
               <MapCanvas
                 map={map.data.data}
@@ -165,7 +165,7 @@ export function MapPage() {
                 </button>
               )}
             </div>
-            <p className="absolute bottom-3 left-3 max-w-[80%] rounded-xl bg-surface px-3 py-1.5 text-[13px] font-semibold leading-snug">{note}</p>
+            <p className="v2-glass absolute bottom-3 left-3 max-w-[80%] rounded-xl px-3 py-1.5 text-[13px] font-semibold leading-snug text-fg">{note}</p>
           </div>
         </section>
 
@@ -183,7 +183,7 @@ export function MapPage() {
               <LevelLegend
                 shapes={!inCountry}
                 counts={loading && source === 'forecast' ? null : countLevels(areas.map((a) => a.level))}
-                of={inCountry ? t.L('Number of provinces. Each shows its most serious commune.', 'ចំនួនខេត្ត។ ពណ៌បង្ហាញឃុំដែលធ្ងន់ធ្ងរបំផុត។') : t.L(`Number of communes in ${provinceShape?.en ?? ''}`, `ចំនួនឃុំ សង្កាត់ក្នុងខេត្ត${provinceShape?.kh ?? ''}`)}
+                of={inCountry ? t.L('Number of provinces. Each uses a provincial forecast point.', 'ចំនួនខេត្ត។ ទិន្នន័យតាមខេត្ត។') : t.L(`Number of communes in ${provinceShape?.en ?? ''}`, `ចំនួនឃុំ សង្កាត់ក្នុងខេត្ត${provinceShape?.kh ?? ''}`)}
               />
             </div>
           </SolidCard>

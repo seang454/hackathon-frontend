@@ -16,7 +16,7 @@ export function ForecastList({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
   const { days, drill, forecastLoading, forecast } = home;
   return (
-    <SolidCard title={t.L('Next 3 days', '៣ ថ្ងៃខាងមុខ')} note={drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Sample forecast', 'ការព្យាករណ៍គំរូ')}>
+    <SolidCard title={t.L('Next 3 days', '៣ ថ្ងៃខាងមុខ')} note={drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Model forecast', 'ការព្យាករណ៍តាមម៉ូដែល')}>
       {days?.length ? (
         <ul className="-mb-1.5 divide-y divide-hair">
           {[0, 1, 2].map((i) => <Day key={i} day={days[i]} index={i} />)}

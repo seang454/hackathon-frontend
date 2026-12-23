@@ -4,12 +4,12 @@ import { useLanguage } from '@/providers/LanguageProvider';
 import type { Scenario } from '@/types/api';
 
 const OPTIONS: { value: Scenario; en: string; kh: string }[] = [
-  { value: 'normal', en: 'Sample forecast', kh: 'ព្យាករណ៍គំរូ' },
+  { value: 'normal', en: 'Model forecast', kh: 'ព្យាករណ៍គំរូ' },
   { value: 'storm', en: 'Storm drill', kh: 'សមយុទ្ធព្យុះ' },
   { value: 'heat', en: 'Heat drill', kh: 'សមយុទ្ធកម្ដៅ' },
 ];
 
-/** Switch between the sample forecast and the two practice drills. */
+/** Switch between the model forecast and the two practice drills. */
 export function DrillControls({ scenario, onChange }: { scenario: Scenario; onChange: (s: Scenario) => void }) {
   const { t } = useLanguage();
   return (

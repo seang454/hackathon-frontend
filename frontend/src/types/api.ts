@@ -92,12 +92,21 @@ export interface Reading {
 
 export type Scenario = 'normal' | 'storm' | 'heat';
 
+export interface HourlyPoint {
+  time: string; // HH:MM (e.g. "06:00")
+  tempC: number;
+  rainChance: number;
+  rainMm: number;
+  weatherCode: number | null;
+}
+
 export interface ForecastDay {
   date: string; // YYYY-MM-DD
   rainMm: number;
   rainChance: number; // %
   maxTempC: number;
   maxGustKmh: number;
+  hourly?: HourlyPoint[];
 }
 
 /** Worst sample values across a province's communes, one entry per day. */

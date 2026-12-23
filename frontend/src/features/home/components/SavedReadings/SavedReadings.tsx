@@ -13,12 +13,12 @@ export function SavedReadings({ home }: { home: WeatherState }) {
   const val = (v: number | null | undefined, unit: string, dec = 0) => (typeof v === 'number' && Number.isFinite(v) ? `${t.num(v, dec)}${unit}` : missing);
 
   return (
-    <SolidCard title={t.L('Last saved readings', 'លេខវាស់ដែលបានរក្សាទុកចុងក្រោយ')}>
+    <SolidCard title={t.L('Live readings', 'លេខវាស់ផ្ទាល់')} note={t.L('Live · DataEF', 'ផ្ទាល់ · DataEF')}>
       {r ? (
         <>
           <p className="text-[15px] leading-relaxed">
             <strong className="font-semibold">{now === null ? ' ' : ageText(r.updated, now, t)}</strong>
-            <span className="block text-[14px] text-fg2">{t.L(`Saved ${t.dateTime(r.updated)}. Not live.`, `រក្សាទុក ${t.dateTime(r.updated)}។ មិនមែនទិន្នន័យផ្ទាល់ទេ។`)}</span>
+            <span className="block text-[14px] text-fg2">{t.L(`Updated ${t.dateTime(r.updated)} · Real-time DataEF.`, `ធ្វើបច្ចុប្បន្នភាព ${t.dateTime(r.updated)} · DataEF ផ្ទាល់។`)}</span>
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-x-5">
             <Row label={t.L('Temperature', 'សីតុណ្ហភាព')} value={val(r.tempC, '°C', 1)} />

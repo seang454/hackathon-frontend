@@ -25,9 +25,19 @@ function Frame({ children }: { children: ReactNode }) {
   const first = useRef(path);
   const arriving = first.current !== path;
   if (arriving) first.current = '';
+  const standalone = path === '/sign-in' || path === '/chat';
   return (
-    <div className={s.page} data-home={path === '/' || undefined} data-drill={drill || undefined}>
+    <div
+      className={s.page}
+      data-home={path === '/overview' || undefined}
+      data-standalone={standalone || undefined}
+      data-drill={drill || undefined}
+    >
       <Sky scene={scene} />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -left-24 top-40 h-96 w-96 rounded-full bg-cyan-400/18 blur-3xl" />
+        <div className="absolute -right-24 bottom-12 h-96 w-96 rounded-full bg-sky-500/15 blur-3xl" />
+      </div>
       <motion.main
         key={path}
         id="main"

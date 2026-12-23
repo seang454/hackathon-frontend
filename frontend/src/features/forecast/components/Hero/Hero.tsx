@@ -21,7 +21,7 @@ interface Props {
   drill: boolean;
 }
 
-/** Navy hero: place, current temperature (snapshot), top warning and the 3-day sample forecast. */
+/** Navy hero: place, current temperature (snapshot), top warning and the 3-day model forecast. */
 export function Hero({ commune, reading, readingsAsOf, forecast, top, level, drill }: Props) {
   const { t } = useLanguage();
   const reduce = useReducedMotion();

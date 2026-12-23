@@ -3,7 +3,7 @@ import localFont from 'next/font/local';
 import { AppStateProvider } from '@/providers/AppStateProvider';
 import { DisplayProvider } from '@/providers/DisplayProvider';
 import { LanguageProvider } from '@/providers/LanguageProvider';
-import { displayBootScript, earlyDataScript } from '@/providers/displayBoot';
+import { displayBootScript } from '@/providers/displayBoot';
 import './globals.css';
 
 // Kantumruy Pro (OFL) lives in src/fonts. Nothing is fetched from Google, at build time or in the browser.
@@ -27,7 +27,7 @@ const latin = localFont({
 
 export const metadata: Metadata = {
   title: 'Weather Forecast Cambodia · ព្យាករណ៍អាកាសធាតុកម្ពុជា',
-  description: 'Commune-level weather warnings and advice for Cambodia (prototype with sample data).',
+  description: 'Commune-level weather warnings and advice for Cambodia.',
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
@@ -38,7 +38,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="km" className={`${khmer.variable} ${latin.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: displayBootScript }} />
-        <script dangerouslySetInnerHTML={{ __html: earlyDataScript }} />
       </head>
       <body className="font-sans antialiased">
         <DisplayProvider>

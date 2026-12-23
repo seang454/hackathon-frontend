@@ -14,8 +14,8 @@ export function Footer() {
           <p className="text-base font-semibold text-white">{t.L('Weather Forecast Cambodia', 'ព្យាករណ៍អាកាសធាតុកម្ពុជា')}</p>
           <p className="mt-2 leading-relaxed">
             {t.L(
-              'A hackathon prototype. Forecasts and warnings use sample data, province readings are a saved DataEF snapshot, and no alert is ever sent.',
-              'នេះជាគំរូសម្រាប់ Hackathon។ ការព្យាករណ៍ និងការព្រមានប្រើទិន្នន័យគំរូ លេខវាស់តាមខេត្តជាទិន្នន័យ DataEF ដែលបានរក្សាទុក ហើយមិនមានការព្រមានណាមួយត្រូវបានផ្ញើចេញទេ។',
+              'DataEF observations and Open-Meteo forecasts. Advisory thresholds are experimental.',
+              'ទិន្នន័យ DataEF និងការព្យាករណ៍ Open-Meteo។ កម្រិតព្រមានសាកល្បង។',
             )}
           </p>
           <p className="mt-3 text-xs text-sky-200/70">Open Data × AI Venture Hackathon 1.0 · RUPP</p>

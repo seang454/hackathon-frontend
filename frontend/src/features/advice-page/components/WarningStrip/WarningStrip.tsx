@@ -39,7 +39,7 @@ export function WarningStrip() {
         <p className="text-[15px] leading-relaxed">{line}</p>
         {status.kind === 'warning' && status.incomplete && <p className="text-[14px] font-semibold">{t.L('Some data is missing, so there may be other warnings.', 'ទិន្នន័យខ្លះបាត់ ដូច្នេះអាចមានការព្រមានផ្សេងទៀត។')}</p>}
         {(alert || status.kind === 'clear') && (
-          <p className="text-[13px] text-fg2">{drill ? t.L('Drill, not a real warning', 'សមយុទ្ធ មិនមែនការព្រមានពិត') : t.L('Sample data, not a real warning', 'ទិន្នន័យគំរូ មិនមែនការព្រមានពិត')}</p>
+          <p className="text-[13px] text-fg2">{drill ? t.L('Drill, not a real warning', 'សមយុទ្ធ មិនមែនការព្រមានពិត') : t.L('Experimental advisory, not an official warning', 'ការណែនាំសាកល្បង មិនមែនការព្រមានផ្លូវការ')}</p>
         )}
       </div>
       <Link href="/" aria-label={t.L('See the warning on Home', 'មើលការព្រមាននៅទំព័រដើម')} className="v2-press grid size-11 shrink-0 place-items-center rounded-2xl hover:bg-fg/8">

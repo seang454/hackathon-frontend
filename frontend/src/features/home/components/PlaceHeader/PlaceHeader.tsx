@@ -47,7 +47,7 @@ export function PlaceHeader({ home, onChangePlace }: { home: WeatherState; onCha
               </span>
             </p>
             <p className="text-[14px] font-semibold leading-[1.8]">
-              {drill ? t.L('Drill numbers, not real', 'លេខសមយុទ្ធ មិនមែនពិត') : t.L('Sample forecast', 'ការព្យាករណ៍គំរូ')}
+              {drill ? t.L('Drill numbers, not real', 'លេខសមយុទ្ធ មិនមែនពិត') : t.L('Model forecast', 'ការព្យាករណ៍តាមម៉ូដែល')}
             </p>
           </motion.div>
         ) : (

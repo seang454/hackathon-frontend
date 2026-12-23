@@ -7,8 +7,9 @@ export function WhatIsReal() {
   const { t } = useLanguage();
   const rows: [string, string, string][] = [
     [t.L('Place names and borders', 'ឈ្មោះទីកន្លែង និងព្រំដែន'), t.L('Real', 'ពិត'), t.L('Official 2025 lists and mapped borders', 'បញ្ជីផ្លូវការឆ្នាំ ២០២៥ និងព្រំដែនលើផែនទី')],
-    [t.L('Last readings', 'លេខវាស់ចុងក្រោយ'), t.L('Real, but saved', 'ពិត តែបានរក្សាទុក'), t.L('One copy from DataEF, not live', 'ច្បាប់ចម្លងមួយពី DataEF មិនមែនផ្ទាល់')],
-    [t.L('3-day forecast and warnings', 'ការព្យាករណ៍ ៣ ថ្ងៃ និងការព្រមាន'), t.L('Sample', 'គំរូ'), t.L('Made-up numbers that show how the site works', 'លេខប្រឌិតសម្រាប់បង្ហាញរបៀបដំណើរការ')],
+    [t.L('Live readings', 'លេខវាស់ផ្ទាល់'), t.L('Live', 'ផ្ទាល់'), t.L('Real-time DataEF updates via backend SSE stream', 'ទិន្នន័យផ្ទាល់ពី DataEF តាមរយៈ SSE')],
+    [t.L('3-day & hourly forecast', 'ការព្យាករណ៍ ៣ ថ្ងៃ និងតាមម៉ោង'), t.L('Live', 'ផ្ទាល់'), t.L('Open-Meteo weather, soil, and flood forecasts', 'ការព្យាករណ៍អាកាសធាតុ ដី និងទឹកជំនន់ Open-Meteo')],
+    [t.L('AI Advisor & Crop Yield', 'ជំនួយការ AI និងទិន្នផលដំណាំ'), t.L('Live AI + RAG', 'AI ផ្ទាល់ + ឯកសារ'), t.L('Grounded in Cambodia agricultural PDFs and live weather', 'ផ្អែកលើឯកសារកសិកម្មកម្ពុជា និងអាកាសធាតុផ្ទាល់')],
     [t.L('Storm and heat drills', 'សមយុទ្ធព្យុះ និងកម្ដៅ'), t.L('Practice', 'ហាត់សម'), t.L('Always marked “Drill, not real”', 'មានសញ្ញា “សមយុទ្ធ មិនមែនពិត” ជានិច្ច')],
     [t.L('Telegram and CAP messages', 'សារ Telegram និង CAP'), t.L('Preview', 'មើលជាមុន'), t.L('Nothing is sent to anyone', 'មិនផ្ញើទៅអ្នកណាទេ')],
   ];

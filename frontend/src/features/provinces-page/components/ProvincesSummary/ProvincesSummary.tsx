@@ -41,7 +41,7 @@ export function ProvincesSummary({ rows, onRetry }: { rows: Row[]; onRetry: () =
             <p className="text-[16px] leading-relaxed">
               {t.L('Most serious level: ', 'កម្រិតធ្ងន់ធ្ងរបំផុត៖ ')}
               <strong className="font-semibold" style={{ color: `var(--lvc-${worst})` }}>{t.pick(LEVELS[worst])}</strong>
-              {t.L(`, in ${c[worst]} ${c[worst] === 1 ? 'province' : 'provinces'}. Each province shows its most serious commune.`, ` ក្នុងខេត្តចំនួន ${n(c[worst])}។ ខេត្តនីមួយៗបង្ហាញឃុំដែលធ្ងន់ធ្ងរបំផុត។`)}
+              {t.L(`, in ${c[worst]} ${c[worst] === 1 ? 'province' : 'provinces'}. Forecasts use provincial points.`, ` ក្នុងខេត្តចំនួន ${n(c[worst])}។ ទិន្នន័យតាមខេត្ត។`)}
             </p>
           )}
           {c.none > 0 && (
@@ -73,7 +73,7 @@ export function ProvincesSummary({ rows, onRetry }: { rows: Row[]; onRetry: () =
             {last.none > 0 && last.none < rows.length && t.L(` Missing for ${last.none}.`, ` គ្មានទិន្នន័យសម្រាប់ ${n(last.none)}។`)}
           </p>
           <p className="mt-1 text-[13px] text-fg2">
-            {drill ? t.L('Drill numbers, not a real warning', 'លេខសមយុទ្ធ មិនមែនការព្រមានពិត') : t.L('Sample forecast, not a real warning', 'ការព្យាករណ៍គំរូ មិនមែនការព្រមានពិត')}
+            {drill ? t.L('Drill numbers, not a real warning', 'លេខសមយុទ្ធ មិនមែនការព្រមានពិត') : t.L('Model forecast, not a real warning', 'ការព្យាករណ៍តាមម៉ូដែល មិនមែនការព្រមានពិត')}
           </p>
         </div>
       </div>

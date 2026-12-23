@@ -19,7 +19,7 @@ export function WarningCard({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const { status, days = [], reading, drill } = home;
-  const note = drill ? t.L('Drill, not a real warning', 'សមយុទ្ធ មិនមែនការព្រមានពិត') : t.L('Sample data, not a real warning', 'ទិន្នន័យគំរូ មិនមែនការព្រមានពិត');
+  const note = drill ? t.L('Drill, not a real warning', 'សមយុទ្ធ មិនមែនការព្រមានពិត') : t.L('Experimental advisory, not an official warning', 'ការណែនាំសាកល្បង មិនមែនការព្រមានផ្លូវការ');
 
   if (status.kind === 'loading') {
     return (

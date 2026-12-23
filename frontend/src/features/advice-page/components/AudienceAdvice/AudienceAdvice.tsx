@@ -43,7 +43,7 @@ export function AudienceAdvice() {
               aria-checked={on}
               tabIndex={on ? 0 : -1}
               onClick={() => setAudience(a)}
-              className={`v2-press flex gap-3 rounded-[22px] bg-surface p-4 text-left shadow-[var(--c-shadow)] outline-offset-2 sm:p-5 ${on ? 'ring-2 ring-accent' : ''}`}
+              className={`glass-card v2-press flex gap-3 rounded-[24px] p-4 text-left outline-offset-2 sm:p-5 ${on ? 'ring-2 ring-accent' : ''}`}
             >
               <span aria-hidden="true" className={`mt-1.5 grid size-5 shrink-0 place-items-center rounded-full border-2 ${on ? 'border-accent' : 'border-fg2'}`}>
                 {on && <span className="size-2.5 rounded-full bg-accent" />}

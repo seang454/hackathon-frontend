@@ -44,14 +44,22 @@ export function useResource<T>(key: string | null, load: () => Promise<T>): Reso
             timer = setTimeout(() => attempt(n + 1), RETRY_DELAY_MS);
             return;
           }
-          setState((s) => ({ ...s, error: error instanceof Error ? error : new Error(String(error)), loading: false }));
+          setState((s) => ({ ...s, data:undefined, dataKey:null, error: error instanceof Error ? error : new Error(String(error)), loading: false }));
         },
       );
     };
     attempt(0);
+    const timed = /^(readings|forecast:|forecasts:|data-check)/.test(key);
+    const refresh = () => {
+      if (document.visibilityState === 'visible') setNonce(n => n+1);
+    };
+    const interval = timed ? setInterval(refresh, 5*60*1000) : undefined;
+    if (timed) document.addEventListener('visibilitychange',refresh);
     return () => {
       alive = false;
       clearTimeout(timer);
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange',refresh);
     };
   }, [key, nonce]);
 

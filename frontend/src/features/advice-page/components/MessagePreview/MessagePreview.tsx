@@ -33,8 +33,7 @@ export function MessagePreview() {
     const say = (l: 'kh' | 'en') => (top ? alertSentence(top, makeT(l)) : noWarningMessage(l));
     if (kind === 'cap') return JSON.stringify(capRecord(commune, top, drill, days, { kh: say('kh'), en: say('en'), readingTime: reading?.updated }), null, 2);
     const text = alertText({ commune, top, drill, audience, lang, advice: adviceFor(adviceAlert(alerts), audience)[lang], message: say(lang) });
-    // A copied message can be forwarded, so it says by itself that it is not real. Drills already do.
-    return drill ? text : `${lang === 'kh' ? '[គំរូ មិនមែនពិត]' : '[SAMPLE, NOT REAL]'} ${text}`;
+    return text;
   }, [ready, status, kind, commune, drill, days, reading, audience, lang]);
 
   const copy = async () => {

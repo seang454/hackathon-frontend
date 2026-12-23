@@ -6,7 +6,10 @@ import { detectCurrentCommune } from '@/lib/domain/currentCommune';
 import type { Scenario } from '@/types/api';
 import type { Audience } from '@/types/domain';
 
+export type Session = { token:string; fullName:string; userId:number };
 interface AppState {
+  session: Session|null;
+  setSession: (s:Session|null)=>void;
   /** False until the saved commune has been read, so the wrong place never flashes. */
   ready: boolean;
   communeCode: string;
@@ -28,6 +31,7 @@ const AUDIENCES: Audience[] = ['farmer', 'fisher', 'family', 'school'];
 /** What the user chose, shared by every page. A drill is never saved: reloading always ends it. */
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [communeCode, setCommune] = useState<string>(env.defaultCommune);
   const [scenario, setScenario] = useState<Scenario>('normal');
@@ -87,7 +91,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppState>(
     () => ({
-      ready,
+      session, setSession, ready,
       communeCode,
       setCommuneCode: (code) => {
         manualChoice.current = true;
@@ -106,7 +110,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(AUDIENCE_KEY, a);
       },
     }),
-    [ready, communeCode, scenario, audience, pathname, locationStep, allowLocation],
+    [session, ready, communeCode, scenario, audience, pathname, locationStep, allowLocation],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

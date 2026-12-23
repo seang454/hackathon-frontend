@@ -1,19 +1,43 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { env } from '@/config/env';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { AUDIENCE_ORDER, AUDIENCES, adviceFor } from '@/lib/domain/advice';
 import { Card } from '@/components/ui/Card';
 import { IconBulb } from '@/components/ui/Icons';
 import type { Alert, Audience } from '@/types/domain';
 
-/** Practical advice by audience, plus a question box answered from the advice library (no AI connected yet). */
+/** Practical advice by audience, plus a question box connected to the live AI Advisor. */
 export function AdviceCard({ top, audience, setAudience }: { top: Alert | undefined; audience: Audience; setAudience: (a: Audience) => void }) {
   const { t } = useLanguage();
   const reduce = useReducedMotion();
   const advice = adviceFor(top, audience);
   const [question, setQuestion] = useState('');
   const [asked, setAsked] = useState<string | null>(null);
+  const [aiAnswer, setAiAnswer] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  useEffect(() => {
+    if (!asked) return;
+    const controller = new AbortController();
+    setAiLoading(true);
+    setAiAnswer(null);
+    const body = new FormData();
+    body.set('question', asked);
+    fetch(`${env.apiUrl}/ai/ask`, { method: 'POST', body, signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((data: { answer?: string }) => {
+        if (!controller.signal.aborted) setAiAnswer(typeof data.answer === 'string' ? data.answer : null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAiAnswer(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setAiLoading(false);
+      });
+    return () => controller.abort();
+  }, [asked]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -69,11 +93,10 @@ export function AdviceCard({ top, audience, setAudience }: { top: Alert | undefi
         </button>
       </form>
       {asked && (
-        <p className="mt-2 text-sm text-muted" aria-live="polite">
-          {t.L(
-            `The AI assistant is not connected in this prototype. For “${asked}”, follow the ${AUDIENCES[audience].en.toLowerCase()} advice above.`,
-            `ជំនួយការ AI មិនទាន់ភ្ជាប់ក្នុងគំរូនេះទេ។ សម្រាប់ «${asked}» សូមធ្វើតាមដំបូន្មានសម្រាប់${AUDIENCES[audience].kh}ខាងលើ។`,
-          )}
+        <p className="mt-2 whitespace-pre-wrap text-sm text-ink" aria-live="polite">
+          {aiLoading
+            ? t.L('Asking the AI advisor…', 'កំពុងសួរជំនួយការ AI…')
+            : aiAnswer ?? t.L('Advisor unavailable right now.', 'មិនអាចប្រើ AI បានទេនៅពេលនេះ។')}
         </p>
       )}
     </Card>

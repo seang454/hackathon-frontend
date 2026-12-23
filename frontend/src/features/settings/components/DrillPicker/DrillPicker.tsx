@@ -11,8 +11,8 @@ export function DrillPicker() {
     <>
       <p className="mb-4 text-[15px] leading-relaxed">
         {t.L(
-          'A drill swaps the sample forecast for storm or heat numbers, so you can see how the warnings react. A red bar stays on screen until you end it. Nothing is sent.',
-          'សមយុទ្ធប្ដូរការព្យាករណ៍គំរូ ទៅជាលេខព្យុះ ឬកម្ដៅ ដើម្បីមើលរបៀបដែលការព្រមានដំណើរការ។ របារក្រហមនឹងនៅលើអេក្រង់រហូតដល់អ្នកបញ្ចប់។ មិនមានអ្វីត្រូវបានផ្ញើទេ។',
+          'A drill swaps the model forecast for storm or heat numbers, so you can see how the warnings react. A red bar stays on screen until you end it. Nothing is sent.',
+          'សមយុទ្ធប្ដូរការព្យាករណ៍តាមម៉ូដែល ទៅជាលេខព្យុះ ឬកម្ដៅ ដើម្បីមើលរបៀបដែលការព្រមានដំណើរការ។ របារក្រហមនឹងនៅលើអេក្រង់រហូតដល់អ្នកបញ្ចប់។ មិនមានអ្វីត្រូវបានផ្ញើទេ។',
         )}
       </p>
       <Segmented

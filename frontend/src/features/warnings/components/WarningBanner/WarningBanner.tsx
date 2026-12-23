@@ -174,7 +174,7 @@ export function WarningBanner({ alerts, level, days, place, drill, loading, unav
                           </p>
                           <p className="mt-0.5 text-sm text-ink/85">{alertMessage(a, lang)}</p>
                           <p className="mt-1 text-xs text-muted">
-                            {a.day < 0 ? t.L('From the DataEF snapshot', 'ពីទិន្នន័យ DataEF ដែលបានរក្សាទុក') : drill ? t.L('From drill numbers', 'ពីលេខសមយុទ្ធ') : t.L('From the sample forecast', 'ពីការព្យាករណ៍គំរូ')}
+                            {a.day < 0 ? t.L('From the DataEF snapshot', 'ពីទិន្នន័យ DataEF ដែលបានរក្សាទុក') : drill ? t.L('From drill numbers', 'ពីលេខសមយុទ្ធ') : t.L('From the model forecast', 'ពីការព្យាករណ៍តាមម៉ូដែល')}
                           </p>
                         </div>
                       </motion.li>
@@ -183,8 +183,8 @@ export function WarningBanner({ alerts, level, days, place, drill, loading, unav
                 )}
                 <p className="mt-3 text-xs text-muted">
                   {t.L(
-                    'Draft thresholds, to be agreed with the Department of Meteorology. Sample data: not a real warning.',
-                    'កម្រិតព្រាង ដែលត្រូវឯកភាពជាមួយនាយកដ្ឋានឧតុនិយម។ ទិន្នន័យគំរូ៖ មិនមែនការព្រមានពិតទេ។',
+                    'Draft thresholds, to be agreed with the Department of Meteorology. Experimental, not an official warning.',
+                    'កម្រិតព្រាង ដែលត្រូវឯកភាពជាមួយនាយកដ្ឋានឧតុនិយម។ មិនមែនការព្រមានផ្លូវការទេ។',
                   )}
                 </p>
               </div>

@@ -16,7 +16,7 @@ export function AboutPage() {
   const { drill } = useWeather();
   return (
     <>
-      <PageHeader title={t.L('About the data', 'អំពីទិន្នន័យ')}>{t.L('What is real, what is a sample, and how old it is.', 'អ្វីពិត អ្វីជាគំរូ និងទិន្នន័យចាស់ប៉ុនណា។')}</PageHeader>
+      <PageHeader title={t.L('About the data', 'អំពីទិន្នន័យ')}>{t.L('Where the live weather, agricultural, and AI data come from.', 'ប្រភពទិន្នន័យអាកាសធាតុ កសិកម្ម និង AI ផ្ទាល់។')}</PageHeader>
       <div className="grid gap-3 lg:grid-cols-2 lg:gap-5">
         <div className="grid min-w-0 content-start gap-3 lg:gap-5">
           <ReadingAge />

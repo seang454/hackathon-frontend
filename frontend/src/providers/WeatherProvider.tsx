@@ -1,5 +1,6 @@
 'use client';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { env } from '@/config/env';
 import { useCommune, useForecast, useReadings } from '@/hooks/useWeatherData';
 import { useNow } from '@/hooks/useNow';
 import { useAppState } from '@/providers/AppStateProvider';
@@ -27,9 +28,45 @@ function useWeatherState() {
   const [preview, setPreview] = useState<Partial<Scene>>({});
   useEffect(() => setPreview(previewScene(window.location.search)), []);
 
+  // Subscribe to backend real-time SSE weather stream (/api/v1/weather/stream)
+  // so readings & forecasts refresh automatically whenever the server fetches new data.
+  const [liveConnected, setLiveConnected] = useState(false);
+  const refreshRef = useRef({ readings: readings.retry, forecast: forecast.retry });
+  refreshRef.current = { readings: readings.retry, forecast: forecast.retry };
+
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return;
+    let source: EventSource | null = null;
+    try {
+      source = new EventSource(`${env.apiUrl}/weather/stream`);
+      const onConnected = () => setLiveConnected(true);
+      const onWeatherUpdate = () => {
+        setLiveConnected(true);
+        refreshRef.current.readings();
+        refreshRef.current.forecast();
+      };
+      source.addEventListener('connected', onConnected);
+      source.addEventListener('weather-update', onWeatherUpdate);
+      source.addEventListener('weather', onWeatherUpdate);
+      source.onmessage = onWeatherUpdate;
+      source.onopen = onConnected;
+      source.onerror = () => setLiveConnected(false);
+    } catch {
+      setLiveConnected(false);
+    }
+    const poll = setInterval(() => {
+      refreshRef.current.readings();
+      refreshRef.current.forecast();
+    }, 300_000);
+    return () => {
+      clearInterval(poll);
+      source?.close();
+    };
+  }, []);
+
   const today = days?.[0];
   const condition = isCompleteDay(today) ? dayCondition(today) : null;
-  // The sky follows today's sample forecast and Cambodia's clock, never the saved readings.
+  // The sky follows today's model forecast and Cambodia's clock, never the saved readings.
   const weather = preview.weather ?? condition?.sky ?? 'unknown';
   const time = preview.time ?? (now === null ? 'day' : skyTimeAt(now));
   const scene = useMemo<Scene>(() => ({ weather, time }), [weather, time]);
@@ -51,6 +88,7 @@ function useWeatherState() {
     readingsLoading,
     status,
     scene,
+    liveConnected,
     previewing: !!(preview.weather || preview.time),
   };
 }
