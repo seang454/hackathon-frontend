@@ -1,0 +1,433 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { Reading } from '@/types/api';
+
+export type RadarLayerId =
+  | 'temp'
+  | 'feels'
+  | 'rain'
+  | 'radar'
+  | 'satellite'
+  | 'clouds'
+  | 'wind'
+  | 'gust'
+  | 'pressure'
+  | 'thunder'
+  | 'humidity'
+  | 'waves'
+  | 'aqi';
+
+export type WindAnimSpeed = 'normal' | 'fast' | 'off';
+
+export interface ProvinceStation {
+  code: string;
+  nameEn: string;
+  nameKh: string;
+  lat: number;
+  lng: number;
+  reading?: Reading;
+}
+
+export interface RainViewerFrame {
+  time: number;
+  path: string;
+}
+
+interface Props {
+  layer: RadarLayerId;
+  windSpeed: WindAnimSpeed;
+  stations: ProvinceStation[];
+  rainHost: string;
+  activeFrame: RainViewerFrame | null;
+  lang: 'en' | 'kh';
+}
+
+const COMPASS_DEG: Record<string, number> = {
+  N: 0, NNE: 22.5, NE: 45, ENE: 67.5,
+  E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
+  S: 180, SSW: 202.5, SW: 225, WSW: 247.5,
+  W: 270, WNW: 292.5, NW: 315, NNW: 337.5,
+};
+
+function windVector(windDir: string, windKmh: number): { vx: number; vy: number } {
+  const fromDeg = COMPASS_DEG[(windDir || 'NE').toUpperCase()] ?? 45;
+  // Wind blows FROM fromDeg -> TO (fromDeg + 180)
+  const toRad = (((fromDeg + 180) % 360) * Math.PI) / 180;
+  const speed = Math.max(4, Math.min(windKmh || 8, 60));
+  return {
+    vx: Math.sin(toRad) * (speed / 14),
+    vy: -Math.cos(toRad) * (speed / 14),
+  };
+}
+
+function metricValue(layer: RadarLayerId, r?: Reading): number | null {
+  if (!r) return null;
+  switch (layer) {
+    case 'temp':
+      return r.tempC;
+    case 'feels':
+      return r.feelsLikeC;
+    case 'rain':
+    case 'radar':
+    case 'thunder':
+      return r.rainMm;
+    case 'clouds':
+    case 'satellite':
+      return r.cloud;
+    case 'wind':
+    case 'waves':
+      return r.windKmh;
+    case 'gust':
+      return r.gustKmh;
+    case 'humidity':
+      return r.humidity;
+    case 'aqi':
+      return r.pm25;
+    case 'pressure':
+      return 1012 - (r.rainMm > 2 ? 4 : 0) - (r.tempC > 33 ? 2 : 0);
+    default:
+      return r.tempC;
+  }
+}
+
+function formatBadge(layer: RadarLayerId, val: number | null): string {
+  if (val === null || !Number.isFinite(val)) return '–';
+  switch (layer) {
+    case 'temp':
+    case 'feels':
+      return `${Math.round(val)}°`;
+    case 'rain':
+    case 'radar':
+    case 'thunder':
+      return `${val.toFixed(1)}mm`;
+    case 'clouds':
+    case 'satellite':
+    case 'humidity':
+      return `${Math.round(val)}%`;
+    case 'wind':
+    case 'gust':
+    case 'waves':
+      return `${Math.round(val)}`;
+    case 'aqi':
+      return `${Math.round(val)}`;
+    case 'pressure':
+      return `${Math.round(val)}`;
+    default:
+      return `${Math.round(val)}`;
+  }
+}
+
+function colorForValue(layer: RadarLayerId, val: number): [number, number, number] {
+  const lerp = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+  ];
+  const ramp = (v: number, stops: Array<[number, [number, number, number]]>): [number, number, number] => {
+    if (v <= stops[0][0]) return stops[0][1];
+    for (let i = 0; i < stops.length - 1; i++) {
+      const [v0, c0] = stops[i];
+      const [v1, c1] = stops[i + 1];
+      if (v <= v1) return lerp(c0, c1, (v - v0) / Math.max(0.0001, v1 - v0));
+    }
+    return stops[stops.length - 1][1];
+  };
+
+  if (layer === 'temp' || layer === 'feels') {
+    return ramp(val, [
+      [18, [56, 189, 248]],
+      [24, [52, 211, 153]],
+      [29, [250, 204, 21]],
+      [34, [249, 115, 22]],
+      [39, [220, 38, 38]],
+    ]);
+  }
+  if (layer === 'humidity') {
+    return ramp(val, [
+      [35, [250, 204, 21]],
+      [55, [52, 211, 153]],
+      [75, [56, 189, 248]],
+      [95, [37, 99, 235]],
+    ]);
+  }
+  if (layer === 'wind' || layer === 'gust' || layer === 'waves') {
+    return ramp(val, [
+      [0, [56, 189, 248]],
+      [12, [34, 197, 94]],
+      [25, [250, 204, 21]],
+      [40, [249, 115, 22]],
+      [55, [192, 38, 211]],
+    ]);
+  }
+  if (layer === 'aqi') {
+    return ramp(val, [
+      [0, [34, 197, 94]],
+      [15, [250, 204, 21]],
+      [35, [249, 115, 22]],
+      [60, [220, 38, 38]],
+      [110, [147, 51, 234]],
+    ]);
+  }
+  if (layer === 'clouds' || layer === 'satellite') {
+    return ramp(val, [
+      [0, [56, 189, 248]],
+      [50, [148, 163, 184]],
+      [100, [241, 245, 249]],
+    ]);
+  }
+  return ramp(val, [
+    [0, [56, 189, 248]],
+    [2, [34, 197, 94]],
+    [8, [250, 204, 21]],
+    [20, [249, 115, 22]],
+    [40, [220, 38, 38]],
+  ]);
+}
+
+export default function CambodiaRadarCanvas({
+  layer,
+  windSpeed,
+  stations,
+  rainHost,
+  activeFrame,
+  lang,
+}: Props) {
+  const mapElRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const radarLayerRef = useRef<L.TileLayer | null>(null);
+  const markerGroupRef = useRef<L.LayerGroup | null>(null);
+
+  const stateRef = useRef({ layer, windSpeed, stations, lang });
+  stateRef.current = { layer, windSpeed, stations, lang };
+
+  // 1. Initialize Leaflet map once
+  useEffect(() => {
+    const el = mapElRef.current;
+    if (!el || mapRef.current) return;
+
+    const map = L.map(el, {
+      center: [12.565, 104.991],
+      zoom: 7,
+      minZoom: 5,
+      maxZoom: 12,
+      zoomControl: false,
+      attributionControl: false,
+    });
+
+    L.control.zoom({ position: 'topright' }).addTo(map);
+
+    // Esri World Imagery + Dark Boundaries for crisp Ventusky-style contrast
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 18,
+    }).addTo(map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 18,
+      opacity: 0.85,
+    }).addTo(map);
+
+    markerGroupRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+
+    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    ro.observe(el);
+
+    return () => {
+      ro.disconnect();
+      map.remove();
+      mapRef.current = null;
+      radarLayerRef.current = null;
+      markerGroupRef.current = null;
+    };
+  }, []);
+
+  // 2. Sync RainViewer live radar / satellite frame tile layer
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (radarLayerRef.current) {
+      radarLayerRef.current.remove();
+      radarLayerRef.current = null;
+    }
+
+    const showRainViewer = (layer === 'radar' || layer === 'rain' || layer === 'satellite' || layer === 'clouds') && activeFrame && rainHost;
+    if (showRainViewer) {
+      const tileUrl =
+        layer === 'satellite' || layer === 'clouds'
+          ? `${rainHost}${activeFrame.path}/256/{z}/{x}/{y}/0/0_0.png`
+          : `${rainHost}${activeFrame.path}/256/{z}/{x}/{y}/2/1_1.png`;
+      radarLayerRef.current = L.tileLayer(tileUrl, {
+        opacity: layer === 'satellite' ? 0.72 : 0.65,
+        zIndex: 250,
+      }).addTo(map);
+    }
+  }, [layer, activeFrame, rainHost]);
+
+  // 3. Render province live reading badges on map
+  useEffect(() => {
+    const group = markerGroupRef.current;
+    if (!group) return;
+    group.clearLayers();
+
+    for (const st of stations) {
+      const val = metricValue(layer, st.reading);
+      const badge = formatBadge(layer, val);
+      const name = lang === 'kh' ? st.nameKh : st.nameEn;
+      const [r, g, b] = val !== null ? colorForValue(layer, val) : [100, 116, 139];
+
+      const icon = L.divIcon({
+        className: 'radar-station-badge',
+        html: `<div style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(10,22,32,0.78);color:#fff;border:1.5px solid rgb(${r},${g},${b});font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.4);backdrop-filter:blur(6px);"><span>${badge}</span></div>`,
+        iconSize: [44, 22],
+        iconAnchor: [22, 11],
+      });
+
+      const marker = L.marker([st.lat, st.lng], { icon });
+      if (st.reading) {
+        marker.bindTooltip(
+          `<strong>${name}</strong><br/>${Math.round(st.reading.tempC)}°C · ${st.reading.humidity}% · ${Math.round(st.reading.windKmh)} km/h ${st.reading.windDir}`,
+          { direction: 'top', offset: [0, -10] },
+        );
+      }
+      marker.addTo(group);
+    }
+  }, [stations, layer, lang]);
+
+  // 4. HTML5 Canvas animated wind particles + smooth interpolated heatmap overlay
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const map = mapRef.current;
+    if (!canvas || !map) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    type Particle = { x: number; y: number; age: number; maxAge: number };
+    let particles: Particle[] = [];
+    let rafId = 0;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      particles = Array.from({ length: 240 }, () => ({
+        x: Math.random() * rect.width,
+        y: Math.random() * rect.height,
+        age: Math.floor(Math.random() * 70),
+        maxAge: 55 + Math.floor(Math.random() * 45),
+      }));
+    };
+
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
+    const drawHeatmap = (w: number, h: number, projected: Array<{ x: number; y: number; val: number | null; vx: number; vy: number }>) => {
+      const curLayer = stateRef.current.layer;
+      if (curLayer === 'radar' || curLayer === 'satellite') return;
+      for (const p of projected) {
+        if (p.val === null) continue;
+        const [r, g, b] = colorForValue(curLayer, p.val);
+        const radius = Math.max(68, Math.min(130, w * 0.14));
+        const grad = ctx.createRadialGradient(p.x, p.y, 6, p.x, p.y, radius);
+        grad.addColorStop(0, `rgba(${r},${g},${b},0.34)`);
+        grad.addColorStop(0.6, `rgba(${r},${g},${b},0.16)`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    const tick = () => {
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      const { stations: sts, layer: curLayer, windSpeed: speedMode } = stateRef.current;
+
+      const projected = sts.map((st) => {
+        const pt = map.latLngToContainerPoint([st.lat, st.lng]);
+        const vec = windVector(st.reading?.windDir ?? 'NE', st.reading?.windKmh ?? 10);
+        return {
+          x: pt.x,
+          y: pt.y,
+          val: metricValue(curLayer, st.reading),
+          vx: vec.vx,
+          vy: vec.vy,
+        };
+      });
+
+      // Slight fade for glowing wind trails
+      ctx.clearRect(0, 0, w, h);
+      drawHeatmap(w, h, projected);
+
+      if (speedMode !== 'off' && projected.length > 0) {
+        const speedMul = speedMode === 'fast' ? 1.85 : 1.0;
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+
+        for (const p of particles) {
+          // Inverse-distance weighted wind vector from nearby Cambodia provinces
+          let sumW = 0;
+          let vx = 0;
+          let vy = 0;
+          for (const st of projected) {
+            const dx = p.x - st.x;
+            const dy = p.y - st.y;
+            const d2 = dx * dx + dy * dy + 1800;
+            const weight = 1 / d2;
+            sumW += weight;
+            vx += st.vx * weight;
+            vy += st.vy * weight;
+          }
+          const ux = (vx / sumW) * speedMul;
+          const uy = (vy / sumW) * speedMul;
+          const nx = p.x + ux * 2.2;
+          const ny = p.y + uy * 2.2;
+
+          const lifeAlpha = Math.sin((p.age / p.maxAge) * Math.PI);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(lifeAlpha * 0.72).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.moveTo(p.x - ux * 5.5, p.y - uy * 5.5);
+          ctx.lineTo(nx, ny);
+          ctx.stroke();
+
+          p.x = nx;
+          p.y = ny;
+          p.age++;
+          if (p.age >= p.maxAge || p.x < -10 || p.x > w + 10 || p.y < -10 || p.y > h + 10) {
+            p.x = Math.random() * w;
+            p.y = Math.random() * h;
+            p.age = 0;
+          }
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, []);
+
+  return (
+    <div className="relative h-full w-full overflow-hidden">
+      <div ref={mapElRef} className="h-full w-full" />
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[320] h-full w-full"
+      />
+    </div>
+  );
+}

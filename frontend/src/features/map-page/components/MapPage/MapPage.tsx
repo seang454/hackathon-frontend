@@ -18,6 +18,7 @@ import { AreaList } from '../AreaList';
 import { CommuneSummary } from '../CommuneSummary';
 import { LevelLegend } from '../LevelLegend';
 import { MapCanvas, type Zoom } from '../MapCanvas';
+import { ProvincesPage } from '@/features/provinces-page';
 
 const LeafletMap = dynamic(() => import('../LeafletMap/LeafletMap'), { ssr: false });
 
@@ -254,6 +255,8 @@ export function MapPage() {
           </SolidCard>
         </div>
       </div>
+
+      <ProvincesPage embedded />
     </>
   );
 }
