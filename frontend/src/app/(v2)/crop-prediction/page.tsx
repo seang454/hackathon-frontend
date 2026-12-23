@@ -26,6 +26,7 @@ export default function CropPredictionPage() {
 
   const [provinceCode, setProvinceCode] = useState('02');
   const [cropCode, setCropCode] = useState('RICE_WET');
+  const [customCropName, setCustomCropName] = useState('');
   const [areaText, setAreaText] = useState('2');
   const [water, setWater] = useState<'rain' | 'irrigation'>('rain');
   const [plantingDate, setPlantingDate] = useState('');
@@ -49,9 +50,30 @@ export default function CropPredictionPage() {
   );
 
   const cropList = useMemo(() => crops.data ?? [], [crops.data]);
-  const selectedCrop = cropList.find(({ code }) => code === cropCode) ?? cropList[0];
+  const isCustomCrop = cropCode === 'CUSTOM';
+  const cleanCustomCrop = customCropName.trim();
+  const selectedCrop: CropProfile | undefined = isCustomCrop
+    ? cleanCustomCrop
+      ? {
+          code: 'CUSTOM',
+          nameEn: cleanCustomCrop,
+          nameKh: cleanCustomCrop,
+          minTempC: 20,
+          maxTempC: 35,
+          maxSprayWindKph: 15,
+          dailyWaterNeedMm: 4.5,
+          minSoilMoisture: 0.22,
+          descriptionEn: `Custom crop: ${cleanCustomCrop}`,
+          descriptionKh: `ដំណាំផ្ទាល់ខ្លួន៖ ${cleanCustomCrop}`,
+        }
+      : undefined
+    : (cropList.find(({ code }) => code === cropCode) ?? cropList[0]);
+
   const cropOptions = useMemo(
-    () => cropList.map(({ code, nameEn, nameKh }) => ({ value: code, en: nameEn, kh: nameKh })),
+    () => [
+      ...cropList.map(({ code, nameEn, nameKh }) => ({ value: code, en: nameEn, kh: nameKh })),
+      { value: 'CUSTOM', en: 'Other crop (type your own)', kh: 'ដំណាំផ្សេងទៀត (បញ្ចូលឈ្មោះ)' },
+    ],
     [cropList],
   );
 
@@ -87,8 +109,9 @@ export default function CropPredictionPage() {
     });
 
     try {
+      const advisoryCropCode = selectedCrop.code === 'CUSTOM' ? (cropList[0]?.code ?? 'RICE_WET') : selectedCrop.code;
       const advisory = await getJson<CropAdvisory>(
-        `/agriculture/advisory?code=${encodeURIComponent(province.code)}&crop=${encodeURIComponent(selectedCrop.code)}`,
+        `/agriculture/advisory?code=${encodeURIComponent(province.code)}&crop=${encodeURIComponent(advisoryCropCode)}`,
       );
       setReport((prev) => (prev ? { ...prev, advisory } : prev));
     } catch (err) {
@@ -121,7 +144,7 @@ export default function CropPredictionPage() {
     try {
       await streamAiAsk({
         code: report.province.code,
-        crop: report.crop.code,
+        crop: report.crop.code === 'CUSTOM' ? undefined : report.crop.code,
         question: prompt,
         token: session?.token,
         signal: controller.signal,
@@ -200,7 +223,7 @@ export default function CropPredictionPage() {
           <SearchSelect
             label={t.L('Crop', 'ដំណាំ')}
             options={cropOptions}
-            value={selectedCrop?.code ?? ''}
+            value={isCustomCrop ? 'CUSTOM' : (selectedCrop?.code ?? '')}
             placeholder={
               cropList.length
                 ? t.L('Choose a crop', 'ជ្រើសរើសដំណាំ')
@@ -209,9 +232,33 @@ export default function CropPredictionPage() {
                   : t.L('Crop list unavailable', 'មិនអាចបង្ហាញបញ្ជីដំណាំបាន')
             }
             disabled={!cropList.length}
-            error={showErrors && !selectedCrop ? t.L('Choose a crop.', 'សូមជ្រើសរើសដំណាំ។') : undefined}
+            error={showErrors && !isCustomCrop && !selectedCrop ? t.L('Choose a crop.', 'សូមជ្រើសរើសដំណាំ។') : undefined}
             onChange={(code) => setCropCode(code)}
           />
+          {isCustomCrop && (
+            <div>
+              <label htmlFor="custom-crop-name" className="mb-2 block text-sm font-medium">
+                {t.L('Enter crop name', 'បញ្ចូលឈ្មោះដំណាំ')}
+              </label>
+              <input
+                id="custom-crop-name"
+                type="text"
+                maxLength={80}
+                value={customCropName}
+                onChange={(e) => setCustomCropName(e.currentTarget.value)}
+                placeholder={t.L('e.g. Durian, Cashew, Mango, Banana', 'ឧ. ទុរេន, ស្វាយចន្ទី, ស្វាយ, ចេក')}
+                className={`min-h-11 w-full rounded-xl border bg-surface px-3.5 text-[15px] text-fg placeholder:text-fg2 ${
+                  showErrors && !cleanCustomCrop ? 'border-[var(--lvc-red)]' : 'border-hair'
+                }`}
+                required
+              />
+              {showErrors && !cleanCustomCrop && (
+                <p role="alert" className={errorClass}>
+                  {t.L('Please enter your crop name.', 'សូមបញ្ចូលឈ្មោះដំណាំរបស់អ្នក។')}
+                </p>
+              )}
+            </div>
+          )}
           {crops.error && (
             <MissingNote
               text={t.L('Could not load the crop profiles from the backend.', 'មិនអាចផ្ទុកបញ្ជីដំណាំពីម៉ាស៊ីនមេបានទេ។')}

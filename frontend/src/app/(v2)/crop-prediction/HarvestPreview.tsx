@@ -208,16 +208,32 @@ export function HarvestPreview({
                   <p className="text-xs font-semibold uppercase tracking-wide text-accent">
                     {t.L('Estimated harvest (Open Data)', 'ទិន្នផលប៉ាន់ស្មាន (ទិន្នន័យផ្ទាល់)')}
                   </p>
-                  <p className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-fg tabular-nums sm:text-[30px]">
-                    {t.num(pred.minTotal, 1)} – {t.num(pred.maxTotal, 1)}{' '}
-                    <span className="text-[16px] font-semibold text-fg2">{t.L('tonnes', 'តោន')}</span>
-                  </p>
-                  <p className="mt-1 text-xs text-fg2">
-                    {t.L(
-                      `${t.num(pred.minPerHa, 1)} – ${t.num(pred.maxPerHa, 1)} t/ha · Adjusted by live soil & weather`,
-                      `${t.num(pred.minPerHa, 1)} – ${t.num(pred.maxPerHa, 1)} តោន/ហិកតា · គណនាតាមសំណើមដី និងអាកាសធាតុផ្ទាល់`,
-                    )}
-                  </p>
+                  {report.crop.code === 'CUSTOM' ? (
+                    <>
+                      <p className="mt-1 text-[20px] font-bold leading-snug text-fg">
+                        {lang === 'kh' ? report.crop.nameKh : report.crop.nameEn}
+                      </p>
+                      <p className="mt-1 text-xs text-fg2">
+                        {t.L(
+                          'Live soil & weather telemetry is ready below. Click "Ask AI to generate" for a tailored yield estimate for this custom crop.',
+                          'ទិន្នន័យដី និងអាកាសធាតុផ្ទាល់រួចរាល់ខាងក្រោម។ ចុច "សួរ AI វិភាគដំណាំ" ដើម្បីទទួលការប៉ាន់ស្មានទិន្នផលសម្រាប់ដំណាំនេះ។',
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-fg tabular-nums sm:text-[30px]">
+                        {t.num(pred.minTotal, 1)} – {t.num(pred.maxTotal, 1)}{' '}
+                        <span className="text-[16px] font-semibold text-fg2">{t.L('tonnes', 'តោន')}</span>
+                      </p>
+                      <p className="mt-1 text-xs text-fg2">
+                        {t.L(
+                          `${t.num(pred.minPerHa, 1)} – ${t.num(pred.maxPerHa, 1)} t/ha · Adjusted by live soil & weather`,
+                          `${t.num(pred.minPerHa, 1)} – ${t.num(pred.maxPerHa, 1)} តោន/ហិកតា · គណនាតាមសំណើមដី និងអាកាសធាតុផ្ទាល់`,
+                        )}
+                      </p>
+                    </>
+                  )}
                 </div>
 
                 <div className="flex flex-col justify-between rounded-2xl border border-hair bg-well p-4">
