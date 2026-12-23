@@ -63,7 +63,16 @@ export const ALERT_TITLE: Record<AlertType, Bilingual> = {
 
 /** Plain-language warning sentence. */
 export function alertMessage(a: Alert, lang: Lang): string {
-  const d = a.day < 0 ? (lang === 'kh' ? 'ពេលនេះ' : 'right now') : DAY_WORDS[lang][a.day];
+  const d =
+    a.day < 0
+      ? lang === 'kh'
+        ? 'ពេលនេះ'
+        : 'right now'
+      : a.day < DAY_WORDS[lang].length
+        ? DAY_WORDS[lang][a.day]
+        : lang === 'kh'
+          ? `${toKhmerDigits(a.day)} ថ្ងៃទៀត`
+          : `in ${a.day} days`;
   const rounded = Math.round(a.value * 10) / 10;
   const v = lang === 'kh' ? toKhmerDigits(rounded) : String(rounded);
   if (lang === 'kh') {
@@ -87,4 +96,4 @@ export function alertMessage(a: Alert, lang: Lang): string {
 }
 
 export const noWarningMessage = (lang: Lang) =>
-  lang === 'kh' ? 'ក្នុងរយៈពេល ៣ ថ្ងៃខាងមុខ មិនមានការព្រមានអាកាសធាតុទេ។' : 'No weather warnings for the next 3 days.';
+  lang === 'kh' ? 'ក្នុងរយៈពេល ៧ ថ្ងៃខាងមុខ មិនមានការព្រមានអាកាសធាតុទេ។' : 'No weather warnings for the next 7 days.';

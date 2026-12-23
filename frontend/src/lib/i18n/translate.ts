@@ -22,7 +22,7 @@ const CONDITION_KH: Record<string, string> = {
 
 export const DAY_WORDS = { en: ['today', 'tomorrow', 'the day after tomorrow'], kh: ['ថ្ងៃនេះ', 'ថ្ងៃស្អែក', 'ខានស្អែក'] } as const;
 export const toKhmerDigits = (s: string | number) => String(s).replace(/\d/g, (d) => KHMER_DIGITS[Number(d)]);
-export const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const capitalise = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 const parseDay = (iso: string) => new Date(`${iso}T00:00:00`);
 
 /** Formatting helpers bound to one language. Khmer uses Khmer digits throughout. */
