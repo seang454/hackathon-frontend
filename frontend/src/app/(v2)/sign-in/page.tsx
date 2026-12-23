@@ -10,6 +10,7 @@ import { env } from '@/config/env';
 import { useResource } from '@/hooks/useResource';
 import { useCommune } from '@/hooks/useWeatherData';
 import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
+import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
 import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
 
 type Favorite = { id: number; locationCode: string; label: string };
@@ -174,6 +175,45 @@ export default function AccountPage() {
         'បានចូលគណនីតាម Telegram ជោគជ័យ! ការព្រមានអាកាសធាតុតាម Telegram ត្រូវបានបើកដោយស្វ័យប្រវត្តិ។',
       ),
     );
+  }
+
+  function handleGoogleLogin(credential: string) {
+    void run(async () => {
+      const account = await request<Session>('/auth/google', {
+        credential,
+        locationCode: communeCode,
+        preferredLang: language,
+      });
+      if (!account.token) {
+        throw new Error(t.L('Authentication token was not returned.', 'មិនទទួលបានសញ្ញាសម្គាល់គណនីទេ។'));
+      }
+      setSession(account);
+      setNoticeMsg(
+        t.L(
+          'Signed in with Google! Automatic Email weather alerts are now active.',
+          'បានចូលគណនីតាម Google ជោគជ័យ! ការព្រមានអាកាសធាតុតាម Email ត្រូវបានបើកដោយស្វ័យប្រវត្តិ។',
+        ),
+      );
+    });
+  }
+
+  function handleGoogleLink(credential: string) {
+    void run(async () => {
+      await request('/auth/google/link', {
+        credential,
+        locationCode: communeCode,
+        preferredLang: language,
+      });
+      setShowEmailConnect(false);
+      setNoticeMsg(
+        t.L(
+          'Gmail connected! Automatic Email weather alerts are now active.',
+          'បានភ្ជាប់ Gmail ជោគជ័យ! ការព្រមានអាកាសធាតុតាម Email ត្រូវបានបើកដោយស្វ័យប្រវត្តិ។',
+        ),
+      );
+      profileMe.retry();
+      subs.retry();
+    });
   }
 
   function subscribeChannel(channel: 'EMAIL' | 'TELEGRAM', target: string) {
@@ -678,23 +718,26 @@ export default function AccountPage() {
                       </div>
 
                       {!emailSub && !me?.email && showEmailConnect && (
-                        <form onSubmit={handleEmailConnectSubmit} className="mt-3 flex flex-col gap-2 border-t border-hair pt-3 sm:flex-row">
-                          <input
-                            type="email"
-                            required
-                            value={connectEmailInput}
-                            onChange={(e) => setConnectEmailInput(e.target.value)}
-                            placeholder={t.L('Enter your email (e.g. name@gmail.com)', 'បញ្ចូល Email របស់អ្នក (ឧ. name@gmail.com)')}
-                            className="min-h-10 flex-1 rounded-xl border border-hair bg-surface px-3.5 text-[14px] text-fg placeholder:text-fg2"
-                          />
-                          <button
-                            type="submit"
-                            disabled={busy}
-                            className="v2-press min-h-10 shrink-0 rounded-xl bg-accent px-4 text-[13.5px] font-semibold text-on-accent disabled:opacity-50"
-                          >
-                            {t.L('Connect', 'ភ្ជាប់')}
-                          </button>
-                        </form>
+                        <div className="mt-3 space-y-2.5 border-t border-hair pt-3">
+                          <GoogleLoginButton onCredential={handleGoogleLink} disabled={busy} text="continue_with" />
+                          <form onSubmit={handleEmailConnectSubmit} className="flex flex-col gap-2 sm:flex-row">
+                            <input
+                              type="email"
+                              required
+                              value={connectEmailInput}
+                              onChange={(e) => setConnectEmailInput(e.target.value)}
+                              placeholder={t.L('Enter your email (e.g. name@gmail.com)', 'បញ្ចូល Email របស់អ្នក (ឧ. name@gmail.com)')}
+                              className="min-h-10 flex-1 rounded-xl border border-hair bg-surface px-3.5 text-[14px] text-fg placeholder:text-fg2"
+                            />
+                            <button
+                              type="submit"
+                              disabled={busy}
+                              className="v2-press min-h-10 shrink-0 rounded-xl bg-accent px-4 text-[13.5px] font-semibold text-on-accent disabled:opacity-50"
+                            >
+                              {t.L('Connect', 'ភ្ជាប់')}
+                            </button>
+                          </form>
+                        </div>
                       )}
                     </div>
 
@@ -1018,16 +1061,16 @@ export default function AccountPage() {
                   </button>
                 </form>
 
-                {/* Telegram Login Widget */}
+                {/* Social Login: Telegram + Google */}
                 <div className="mt-5">
                   <div className="relative flex items-center py-2">
                     <div className="flex-grow border-t border-hair" />
                     <span className="mx-3 shrink-0 text-[12px] font-medium text-fg2">
-                      {t.L('or continue with Telegram', 'ឬចូលគណនីតាម Telegram')}
+                      {t.L('or continue with', 'ឬចូលគណនីតាម')}
                     </span>
                     <div className="flex-grow border-t border-hair" />
                   </div>
-                  <div className="mt-2 flex flex-col items-center gap-1.5">
+                  <div className="mt-2 flex flex-col items-center gap-2.5">
                     <TelegramLoginButton
                       locationCode={communeCode}
                       preferredLang={language}
@@ -1035,6 +1078,7 @@ export default function AccountPage() {
                       onSuccess={handleTelegramSuccess}
                       onError={(msg) => setErrorMsg(msg)}
                     />
+                    <GoogleLoginButton onCredential={handleGoogleLogin} disabled={busy} text="continue_with" />
                     <p className="text-center text-[11.5px] text-fg2">
                       {t.L(
                         'Opens @CambodiaWeatherAlertBot — tap Start once for instant login & weather alerts.',
