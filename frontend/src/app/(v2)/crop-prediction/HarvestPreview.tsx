@@ -88,6 +88,69 @@ const riceStalks = Array.from({ length: 45 }, (_, index) => {
 
 const DAY_MS = 86_400_000;
 
+interface CropBaseline {
+  minTPerHa: number;
+  maxTPerHa: number;
+  flowerDays: number;
+  harvestDays: number;
+}
+
+/** Cambodia MAFF / NIS 2023 Agricultural Census baseline yields (tonnes/ha) & cycle lengths. */
+const CROP_BASELINES: Record<string, CropBaseline> = {
+  RICE_WET: { minTPerHa: 3.1, maxTPerHa: 3.8, flowerDays: 85, harvestDays: 120 },
+  RICE_DRY: { minTPerHa: 4.2, maxTPerHa: 5.0, flowerDays: 75, harvestDays: 105 },
+  CASSAVA: { minTPerHa: 21.0, maxTPerHa: 27.0, flowerDays: 150, harvestDays: 270 },
+  CORN: { minTPerHa: 4.0, maxTPerHa: 5.2, flowerDays: 60, harvestDays: 95 },
+  MAIZE: { minTPerHa: 4.0, maxTPerHa: 5.2, flowerDays: 60, harvestDays: 95 },
+  PEPPER: { minTPerHa: 2.5, maxTPerHa: 3.6, flowerDays: 120, harvestDays: 180 },
+  CASHEW: { minTPerHa: 1.0, maxTPerHa: 1.5, flowerDays: 90, harvestDays: 150 },
+  MANGO: { minTPerHa: 9.0, maxTPerHa: 13.0, flowerDays: 65, harvestDays: 125 },
+  VEGETABLES: { minTPerHa: 11.0, maxTPerHa: 15.0, flowerDays: 30, harvestDays: 55 },
+  VEGETABLE: { minTPerHa: 11.0, maxTPerHa: 15.0, flowerDays: 30, harvestDays: 55 },
+};
+
+function computeOpenDataPrediction(report: LiveHarvestReport) {
+  const key = report.crop.code.toUpperCase();
+  const base =
+    CROP_BASELINES[key] ??
+    Object.entries(CROP_BASELINES).find(([k]) => key.includes(k))?.[1] ??
+    { minTPerHa: 3.5, maxTPerHa: 4.8, flowerDays: 75, harvestDays: 110 };
+
+  let score = report.water === 'irrigation' ? 86 : 78;
+  const adv = report.advisory;
+  if (adv) {
+    const stress = (adv.cropStressLevel ?? '').toUpperCase();
+    if (stress === 'LOW') score += 6;
+    else if (stress === 'MODERATE' || stress === 'MEDIUM') score -= 8;
+    else if (stress === 'HIGH' || stress === 'SEVERE') score -= 18;
+
+    const soil = adv.irrigation?.rootSoilMoisture;
+    const minSoil = adv.crop?.minSoilMoisture;
+    if (typeof soil === 'number' && typeof minSoil === 'number') {
+      if (soil >= minSoil) score += 5;
+      else score -= report.water === 'rain' ? 12 : 4;
+    }
+
+    const riskCount = adv.fieldRisksEn?.length ?? 0;
+    score -= Math.min(12, riskCount * 4);
+  }
+
+  const suitability = Math.max(35, Math.min(98, Math.round(score)));
+  const factor = 0.65 + (suitability / 100) * 0.42;
+  const minPerHa = base.minTPerHa * factor;
+  const maxPerHa = base.maxTPerHa * factor;
+
+  return {
+    suitability,
+    minPerHa,
+    maxPerHa,
+    minTotal: minPerHa * report.area,
+    maxTotal: maxPerHa * report.area,
+    flowerDays: base.flowerDays,
+    harvestDays: base.harvestDays,
+  };
+}
+
 export function HarvestPreview({
   report,
   error,
@@ -112,10 +175,11 @@ export function HarvestPreview({
     timeZone: 'UTC',
   });
   const planting = report ? Date.parse(`${report.plantingDate}T00:00:00Z`) : null;
+  const pred = report ? computeOpenDataPrediction(report) : null;
   const milestones = [
     { title: t.L('Plant', 'ដាំដុះ'), days: 0 },
-    { title: t.L('Flowering', 'ចេញផ្កា'), days: 85 },
-    { title: t.L('Harvest', 'ប្រមូលផល'), days: 115 },
+    { title: t.L('Flowering', 'ចេញផ្កា'), days: pred?.flowerDays ?? 75 },
+    { title: t.L('Harvest', 'ប្រមូលផល'), days: pred?.harvestDays ?? 115 },
   ];
 
   const adv = report?.advisory;
@@ -136,6 +200,79 @@ export function HarvestPreview({
         {report ? (
           <>
             <p className="text-sm font-medium text-fg2">{fieldName}</p>
+
+            {/* Instant Open-Data Yield & Suitability Prediction (0 AI quota used) */}
+            {pred && (
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-[1.25fr_1fr]">
+                <div className="rounded-2xl border border-accent/25 bg-accent/8 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-accent">
+                    {t.L('Estimated harvest (Open Data)', 'ទិន្នផលប៉ាន់ស្មាន (ទិន្នន័យផ្ទាល់)')}
+                  </p>
+                  <p className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-fg tabular-nums sm:text-[30px]">
+                    {t.num(pred.minTotal, 1)} – {t.num(pred.maxTotal, 1)}{' '}
+                    <span className="text-[16px] font-semibold text-fg2">{t.L('tonnes', 'តោន')}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-fg2">
+                    {t.L(
+                      `${t.num(pred.minPerHa, 1)} – ${t.num(pred.maxPerHa, 1)} t/ha · Adjusted by live soil & weather`,
+                      `${t.num(pred.minPerHa, 1)} – ${t.num(pred.maxPerHa, 1)} តោន/ហិកតា · គណនាតាមសំណើមដី និងអាកាសធាតុផ្ទាល់`,
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-2xl border border-hair bg-well p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-fg2">
+                      {t.L('Field suitability', 'ភាពសមស្របដី និងអាកាសធាតុ')}
+                    </p>
+                    <span
+                      className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
+                      style={{
+                        background:
+                          pred.suitability >= 75
+                            ? 'var(--lvb-green)'
+                            : pred.suitability >= 55
+                              ? 'var(--lvb-yellow)'
+                              : 'var(--lvb-red)',
+                        color:
+                          pred.suitability >= 75
+                            ? 'var(--lvc-green)'
+                            : pred.suitability >= 55
+                              ? 'var(--lvc-yellow)'
+                              : 'var(--lvc-red)',
+                      }}
+                    >
+                      {t.num(pred.suitability)}%
+                    </span>
+                  </div>
+                  <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-surface">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${pred.suitability}%`,
+                        background:
+                          pred.suitability >= 75
+                            ? 'var(--lvc-green)'
+                            : pred.suitability >= 55
+                              ? 'var(--lvc-yellow)'
+                              : 'var(--lvc-red)',
+                      }}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-fg2">
+                    {adv?.currentVpdKpa !== null && adv?.currentVpdKpa !== undefined
+                      ? t.L(
+                          `VPD ${t.num(adv.currentVpdKpa, 2)} kPa · Optimal ${t.num(report.crop.minTempC)}–${t.num(report.crop.maxTempC)}°C`,
+                          `VPD ${t.num(adv.currentVpdKpa, 2)} kPa · សីតុណ្ហភាពសមស្រប ${t.num(report.crop.minTempC)}–${t.num(report.crop.maxTempC)}°C`,
+                        )
+                      : t.L(
+                          `Optimal ${t.num(report.crop.minTempC)}–${t.num(report.crop.maxTempC)}°C · Water need ${t.num(report.crop.dailyWaterNeedMm, 1)} mm/day`,
+                          `សីតុណ្ហភាពសមស្រប ${t.num(report.crop.minTempC)}–${t.num(report.crop.maxTempC)}°C · ត្រូវការទឹក ${t.num(report.crop.dailyWaterNeedMm, 1)} ម.ម/ថ្ងៃ`,
+                        )}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {adv && (
               <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
