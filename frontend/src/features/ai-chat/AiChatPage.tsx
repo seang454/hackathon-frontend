@@ -112,11 +112,22 @@ function saveLocalThreads(storageKey: string, threads: ChatThread[]) {
 
 function detectClarificationKind(text: string): 'crop' | 'location' | null {
   if (!text) return null;
-  if (/(បញ្ជាក់.{0,20}ដំណាំ|ប្រភេទដំណាំ|ដំណាំអ្វី|ឈ្មោះដំណាំ|which crop|what crop|specify.{0,20}crop|crop type|kind of crop|confirm.{0,20}crop)/i.test(text)) {
+  if (
+    /(បញ្ជាក់.{0,24}ដំណាំ|ដំណាំ.{0,30}បញ្ជាក់|ដំណាំមួយណា|ដំណាំណា|ប្រភេទដំណាំ|ដំណាំអ្វី|ឈ្មោះដំណាំ|which crop|what crop|specify.{0,24}crop|crop type|kind of crop|confirm.{0,24}crop|choose.{0,16}crop)/i.test(
+      text,
+    )
+  ) {
     return 'crop';
   }
-  if (/(បញ្ជាក់.{0,20}(ខេត្ត|ទីតាំង)|ខេត្តណា|ទីតាំងណា|which province|what province|specify.{0,20}(location|province)|your location)/i.test(text)) {
+  if (
+    /(បញ្ជាក់.{0,24}(ខេត្ត|ទីតាំង)|ខេត្តណា|ខេត្តមួយណា|ទីតាំងណា|which province|what province|specify.{0,24}(location|province)|your location)/i.test(
+      text,
+    )
+  ) {
     return 'location';
+  }
+  if (/(សូមបញ្ជាក់បន្ថែម|សូមប្រាប់បន្ថែម|please clarify|could you clarify|please specify)/i.test(text)) {
+    return 'crop';
   }
   return null;
 }
@@ -149,9 +160,18 @@ function QuickClarifyCard({
     { code: '21', en: 'Takeo', kh: 'តាកែវ' },
   ];
 
+  const extraCrops = [
+    { code: '', en: 'Durian', kh: 'ទុរេន' },
+    { code: '', en: 'Cashew', kh: 'ស្វាយចន្ទី' },
+    { code: '', en: 'Mango', kh: 'ស្វាយ' },
+  ];
+
   const options =
     kind === 'crop'
-      ? crops.map((c) => ({ code: c.code, label: lang === 'kh' ? c.nameKh : c.nameEn }))
+      ? [
+          ...crops.map((c) => ({ code: c.code, label: lang === 'kh' ? c.nameKh : c.nameEn })),
+          ...extraCrops.map((c) => ({ code: c.code, label: lang === 'kh' ? c.kh : c.en })),
+        ]
       : quickLocations.map((p) => ({ code: p.code, label: lang === 'kh' ? p.kh : p.en }));
 
   const canSubmit = !disabled && (Boolean(pickedLabel) || Boolean(customText.trim()));
