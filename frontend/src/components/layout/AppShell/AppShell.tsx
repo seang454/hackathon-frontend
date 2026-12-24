@@ -154,12 +154,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         {isHome ? (
           <div
             data-scrolled={scrolled}
-            className={`liquid-glass-bar mx-auto flex items-center justify-between gap-2 transition-[max-width,border-radius,padding,background-color,border-color] duration-300 ease-out ${
+            className={`liquid-glass-bar mx-auto flex items-center transition-[max-width,border-radius,padding,background-color,border-color] duration-300 ease-out ${
               scrolled
                 ? 'h-14 max-w-[1180px] rounded-full px-2.5'
-                : 'h-16 w-full max-w-none rounded-none border-x-0 border-t-0 px-4 sm:px-6 lg:px-10'
+                : 'h-16 w-full max-w-none rounded-none border-x-0 border-t-0'
             }`}
           >
+            <div
+              className={`mx-auto flex w-full items-center justify-between gap-2 ${
+                scrolled ? '' : 'max-w-[1440px] px-3 sm:px-6'
+              }`}
+            >
             {/* Left: Brand */}
             <div className="flex min-w-0 items-center gap-2">
               <div className={`min-w-0 pr-1 transition-colors ${scrolled ? 'text-fg' : 'text-white'}`}><Brand /></div>
@@ -259,6 +264,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <IconUser size={15} />
                 <span className="hidden sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូល')}</span>
               </Link>
+            </div>
             </div>
           </div>
         ) : (
