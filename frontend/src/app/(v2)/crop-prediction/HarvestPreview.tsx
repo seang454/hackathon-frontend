@@ -1,11 +1,10 @@
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import { IconChevronRight, IconSparkles } from '@/components/ui/Icons';
 import { MarkdownText } from '@/components/ui/MarkdownText';
 import { SourceCitations } from '@/features/ai-chat/SourceCitations';
 import { useLanguage } from '@/providers/LanguageProvider';
 import type { Name } from '@/types/api';
-import styles from './HarvestPreview.module.css';
+import { CropGrowthTimeline } from './CropGrowthTimeline';
 
 export interface CropProfile {
   code: string;
@@ -75,18 +74,6 @@ export interface LiveHarvestReport {
   sources: string[];
   streaming: boolean;
 }
-
-const riceStalks = Array.from({ length: 45 }, (_, index) => {
-  const progress = index / 44;
-  return {
-    left: `${5 + progress * 90}%`,
-    height: `${8 + Math.min(1, progress / 0.81) * 54 + (index % 5) * 2}%`,
-    '--lean': `${((index % 7) - 3) * 2}deg`,
-    color: progress > 0.8 ? '#bd8728' : progress < 0.25 ? '#85aa98' : '#3f8269',
-  } as CSSProperties;
-});
-
-const DAY_MS = 86_400_000;
 
 interface CropBaseline {
   minTPerHa: number;
@@ -251,18 +238,7 @@ export function HarvestPreview({
   className: string;
 }) {
   const { t, lang } = useLanguage();
-  const day = new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH-u-nu-khmr' : 'en-GB', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  });
-  const planting = report ? Date.parse(`${report.plantingDate}T00:00:00Z`) : null;
   const pred = report ? computeOpenDataPrediction(report) : null;
-  const milestones = [
-    { title: t.L('Plant', 'ដាំដុះ'), days: 0 },
-    { title: t.L('Flowering', 'ចេញផ្កា'), days: pred?.flowerDays ?? 75 },
-    { title: t.L('Harvest', 'ប្រមូលផល'), days: pred?.harvestDays ?? 115 },
-  ];
 
   const adv = report?.advisory;
   const risks = adv ? (lang === 'kh' ? adv.fieldRisksKh : adv.fieldRisksEn) : [];
@@ -498,7 +474,7 @@ export function HarvestPreview({
                     type="button"
                     disabled={aiLoading}
                     onClick={onAskAi}
-                    className="v2-press cursor-pointer rounded-lg bg-surface px-2.5 py-1 text-xs font-semibold text-accent hover:bg-fg/10 disabled:opacity-50"
+                    className="v2-press cursor-pointer rounded-full bg-surface px-3 py-1 text-xs font-medium text-accent transition-colors hover:bg-fg/10 disabled:opacity-50"
                   >
                     {t.L('Regenerate with AI', 'បង្កើតឡើងវិញដោយ AI')}
                   </button>
@@ -518,7 +494,7 @@ export function HarvestPreview({
                   </p>
                   <Link
                     href="/billing"
-                    className="v2-press mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent"
+                    className="v2-press mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-xs font-medium text-on-accent"
                   >
                     {t.L('Upgrade plan', 'ដំឡើងគម្រោង')} →
                   </Link>
@@ -539,7 +515,7 @@ export function HarvestPreview({
                     type="button"
                     disabled={aiLoading}
                     onClick={onAskAi}
-                    className="v2-press inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent shadow-sm hover:opacity-95 disabled:opacity-50"
+                    className="v2-press inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-accent px-4 text-sm font-medium text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
                   >
                     <IconSparkles size={16} />
                     {t.L('Ask AI to generate', 'សួរ AI វិភាគដំណាំ')}
@@ -565,24 +541,12 @@ export function HarvestPreview({
         )}
       </div>
 
-      <figure className="mt-5">
-        <div className={styles.field} data-empty={report ? undefined : ''} aria-hidden="true">
-          <div className={styles.water} />
-          {riceStalks.map((style, index) => (
-            <span key={index} className={styles.stalk} style={style} />
-          ))}
-        </div>
-        <figcaption>
-          <ol className="mt-3 flex justify-between gap-2 text-xs sm:text-sm">
-            {milestones.map(({ title, days }) => (
-              <li key={title} className="last:text-right">
-                <span className="block text-fg2">{title}</span>
-                {planting !== null && <span className="mt-0.5 block font-medium">{day.format(planting + days * DAY_MS)}</span>}
-              </li>
-            ))}
-          </ol>
-        </figcaption>
-      </figure>
+      <CropGrowthTimeline
+        plantingDate={report?.plantingDate ?? null}
+        flowerDays={pred?.flowerDays ?? 85}
+        harvestDays={pred?.harvestDays ?? 120}
+        cropLabel={report ? (lang === 'kh' ? report.crop.nameKh : report.crop.nameEn) : undefined}
+      />
 
       {risks.length > 0 && (
         <div className="mt-5">
