@@ -11,7 +11,7 @@ import { useCommune } from '@/hooks/useWeatherData';
 import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
 import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
 import { TealPaperWaveBackdrop } from '@/components/auth/TealPaperWaveBackdrop';
-import { AnimatedTabPanel, SlidingPillTabs } from '@/components/motion';
+import { AnimatedTabPanel, FadeInView, SlidingPillTabs } from '@/components/motion';
 import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
 
 type Favorite = { id: number; locationCode: string; label: string };
@@ -254,524 +254,614 @@ export default function AccountPage() {
       .slice(0, 2)
       .map((w) => w[0]?.toUpperCase() ?? '')
       .join('');
-    const contactLine = me?.email || me?.phone || t.L('Verified account', 'គណនីបានផ្ទៀងផ្ទាត់');
+    const contactDetail = me?.email || me?.phone || null;
+    const activeCommuneName = place.fresh && place.data ? t.pick(place.data.data) : communeCode;
     const locationLine =
       place.fresh && place.data
         ? `${t.pick(place.data.data)}, ${t.pick(place.data.data.province)}`
         : communeCode;
     const isAdmin = me?.role === 'ROLE_ADMIN';
+    const savedList = favorites.fresh && favorites.data ? favorites.data : [];
+    const currentAlreadySaved = savedList.some((f) => f.locationCode === communeCode);
+    const isFreePlan = !plan || plan.code === 'FREE';
+    const maxSlots = isFreePlan ? 1 : 10;
 
     return (
-      <div className="py-3">
+      <div className="px-2 py-5 sm:px-4 sm:py-6">
         <div className="mx-auto max-w-[1180px] space-y-5">
-          {/* Hero Profile Card */}
-          <section className="glass-card overflow-hidden rounded-3xl">
-            {/* Calm Monsoon-Teal Header Strip */}
-            <div className="relative h-28 w-full bg-accent sm:h-32">
-              <div className="relative z-10 flex items-center justify-between gap-2 p-4">
-                <Link
-                  href="/"
-                  className="v2-press inline-flex min-h-9 items-center gap-1 rounded-full bg-white/85 px-3.5 text-[13px] font-semibold text-[#0f2236] shadow-xs backdrop-blur-md hover:bg-white"
-                >
-                  ← {t.L('Home', 'ទំព័រដើម')}
-                </Link>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
-                    className="v2-press min-h-9 rounded-full bg-white/85 px-3.5 text-[13px] font-semibold text-[#0f2236] shadow-xs backdrop-blur-md hover:bg-white"
-                  >
-                    {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setSession(null);
-                      setErrorMsg(null);
-                    }}
-                    className="v2-press min-h-9 rounded-full bg-white/85 px-3.5 text-[13px] font-semibold text-[#0f2236] shadow-xs backdrop-blur-md hover:bg-white"
-                  >
-                    {t.L('Sign out', 'ចាកចេញ')}
-                  </button>
-                </div>
-              </div>
+          {/* Top Navigation Bar — properly offset so Khmer vowels never clip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <Link
+              href="/"
+              className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-hair bg-surface px-4 py-2 text-[13.5px] font-medium leading-relaxed text-fg transition-colors hover:bg-well"
+            >
+              <span aria-hidden="true">←</span>
+              <span>{t.L('Home', 'ទំព័រដើម')}</span>
+            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
+                className="v2-press inline-flex min-h-10 items-center justify-center rounded-full border border-hair bg-surface px-4 py-2 text-[13.5px] font-medium leading-relaxed text-fg transition-colors hover:bg-well"
+              >
+                {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setSession(null);
+                  setErrorMsg(null);
+                }}
+                className="v2-press inline-flex min-h-10 items-center justify-center rounded-full border border-hair bg-surface/85 px-4 py-2 text-[13.5px] font-medium leading-relaxed text-fg2 transition-colors hover:border-[var(--lvc-red)]/35 hover:text-[var(--lvc-red)] disabled:opacity-50"
+              >
+                {t.L('Sign out', 'ចាកចេញ')}
+              </button>
             </div>
+          </div>
 
-            {/* Profile Body */}
-            <div className="bg-surface/88 px-5 pb-6 backdrop-blur-2xl sm:px-8 sm:pb-8">
-              <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-                {/* Left: Overlapping Avatar + Name + Contact + Action Pills */}
-                <div>
-                  <div className="-mt-12 mb-3 flex items-end gap-4 sm:-mt-14">
-                    <div
-                      className="grid size-24 shrink-0 place-items-center rounded-full border-4 border-surface text-[28px] font-bold text-white shadow-lg sm:size-28"
-                      style={{
-                        background: 'linear-gradient(145deg, #16849d 0%, #0f5f73 55%, #072d3b 100%)',
-                      }}
-                    >
-                      {initials || <IconUser size={34} />}
+          {/* Hero Profile Card (rounded-3xl outer container) */}
+          <FadeInView>
+            <section className="glass-card overflow-hidden rounded-3xl border border-hair">
+              {/* Deep Teal Gradient Cover Banner */}
+              <div
+                className="h-24 w-full sm:h-28"
+                style={{
+                  background: 'linear-gradient(135deg, #062E32 0%, #0F5F73 56%, #16818B 100%)',
+                }}
+              />
+
+              {/* Profile Body */}
+              <div className="bg-surface/92 px-5 pb-6 backdrop-blur-2xl sm:px-8 sm:pb-8">
+                <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+                  {/* Left Column: Avatar + Name + Verification + Location + Primary Actions */}
+                  <div className="min-w-0 flex-1">
+                    <div className="-mt-12 mb-3.5 flex items-end gap-4 sm:-mt-14">
+                      <div
+                        className="grid size-24 shrink-0 place-items-center rounded-full border-4 border-surface text-[26px] font-semibold text-white shadow-md sm:size-26"
+                        style={{
+                          background: 'linear-gradient(145deg, #16818B 0%, #0F5F73 55%, #062E32 100%)',
+                        }}
+                      >
+                        {initials || <IconUser size={32} />}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h1 className="text-[24px] font-semibold leading-[1.35] text-fg sm:text-[28px]">
+                        {me?.fullName || session.fullName}
+                      </h1>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-3 py-1 text-[12px] font-medium leading-relaxed text-emerald-700 dark:text-emerald-300">
+                        <span aria-hidden="true">✓</span>
+                        {t.L('Verified account', 'គណនីបានផ្ទៀងផ្ទាត់')}
+                      </span>
+                    </div>
+
+                    {contactDetail && (
+                      <p className="mt-1 text-[13.5px] leading-relaxed text-fg2">{contactDetail}</p>
+                    )}
+
+                    <p className="mt-1 flex items-center gap-1.5 text-[13.5px] leading-relaxed text-fg2">
+                      <IconPin size={14} className="shrink-0 text-accent" />
+                      <span className="truncate">{locationLine}</span>
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                      <Link
+                        href="/billing"
+                        className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-[13.5px] font-medium leading-relaxed text-on-accent transition-opacity hover:opacity-95"
+                      >
+                        <IconSparkles size={15} />
+                        {t.L('Upgrade plan', 'ដំឡើងគម្រោង')}
+                      </Link>
+                      <Link
+                        href="/chat"
+                        className="v2-press inline-flex min-h-10 items-center rounded-full border border-hair bg-surface px-5 py-2 text-[13.5px] font-medium leading-relaxed text-fg transition-colors hover:bg-well"
+                      >
+                        {t.L('Open AI Assistant', 'បើកជំនួយការ AI')}
+                      </Link>
+                      {isAdmin && (
+                        <Link
+                          href="/admin"
+                          className="v2-press inline-flex min-h-10 items-center rounded-full border border-accent/30 bg-accent/10 px-4 py-2 text-[13.5px] font-medium leading-relaxed text-accent transition-colors hover:bg-accent/15"
+                        >
+                          {t.L('Admin Console', 'ផ្ទាំងគ្រប់គ្រង')}
+                        </Link>
+                      )}
                     </div>
                   </div>
-                  <h1 className="text-[26px] font-semibold leading-[1.35] text-fg sm:text-[30px]">
-                    {me?.fullName || session.fullName}
-                  </h1>
-                  <p className="mt-0.5 text-[14.5px] font-medium text-fg2">{contactLine}</p>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-[13.5px] text-fg2">
-                    <IconPin size={14} className="text-accent" />
-                    {locationLine}
-                  </p>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                    <Link
-                      href="/billing"
-                      className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-fg px-5 text-[13.5px] font-semibold text-page shadow-xs hover:opacity-90"
-                    >
-                      <IconSparkles size={15} />
-                      {t.L('Upgrade Plan', 'ដំឡើងគម្រោង')}
-                    </Link>
-                    <Link
-                      href="/chat"
-                      className="v2-press inline-flex min-h-10 items-center rounded-full border border-hair bg-surface px-5 text-[13.5px] font-semibold text-fg hover:bg-well"
-                    >
-                      {t.L('Open AI Chat', 'បើកជំនួយការ AI')}
-                    </Link>
-                    {isAdmin && (
-                      <Link
-                        href="/admin"
-                        className="v2-press inline-flex min-h-10 items-center rounded-full border border-accent/30 bg-accent/10 px-4 text-[13.5px] font-semibold text-accent hover:bg-accent/15"
-                      >
-                        {t.L('Admin Console', 'ផ្ទាំងគ្រប់គ្រង')}
-                      </Link>
-                    )}
-                  </div>
-                </div>
-
-                {/* Right: Current Plan & Role + Saved Communes Chips */}
-                <div className="flex flex-col gap-4 lg:items-end lg:text-right">
-                  <div>
-                    <p className="text-[12px] font-medium text-fg2">
-                      {t.L('Current plan & role', 'គម្រោង និងតួនាទីបច្ចុប្បន្ន')}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5 lg:justify-end">
-                      <span className="rounded-full bg-well px-3.5 py-1 text-[13px] font-medium text-fg">
-                        {plan
-                          ? `${lang === 'kh' ? plan.nameKh : plan.nameEn} · ${t.digits(plan.aiDailyLimit)}/${t.L('day', 'ថ្ងៃ')}`
-                          : t.L('Free Plan', 'គម្រោងឥតគិតថ្លៃ')}
-                      </span>
+                  {/* Right Column: Structured Plan & Quota Summary Box (rounded-2xl) */}
+                  <div className="w-full shrink-0 rounded-2xl border border-hair bg-well/75 p-4 sm:p-4.5 lg:w-[330px]">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[12px] font-medium leading-relaxed text-fg2">
+                          {t.L('Current plan & quota', 'គម្រោង និងកូតាបច្ចុប្បន្ន')}
+                        </p>
+                        <p className="mt-0.5 text-[14.5px] font-semibold leading-relaxed text-fg">
+                          {plan
+                            ? `${lang === 'kh' ? plan.nameKh : plan.nameEn} • ${t.digits(plan.aiDailyLimit)} ${t.L('questions/day', 'សំណួរ/ថ្ងៃ')}`
+                            : t.L('Free Plan • 5 questions/day', 'គម្រោងឥតគិតថ្លៃ • ៥ សំណួរ/ថ្ងៃ')}
+                        </p>
+                      </div>
                       {me?.role && (
-                        <span className="rounded-full bg-accent/12 px-3 py-1 text-[12px] font-medium text-accent">
+                        <span className="shrink-0 rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-medium leading-relaxed text-accent">
                           {me.role.replace('ROLE_', '')}
                         </span>
                       )}
                     </div>
-                  </div>
 
-                  <div>
-                    <p className="text-[12px] font-medium text-fg2">
-                      {t.L('Quick communes', 'ឃុំសង្កាត់សំខាន់ៗ')}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5 lg:justify-end">
-                      {favorites.fresh && favorites.data?.length ? (
-                        favorites.data.slice(0, 5).map((f) => (
-                          <button
-                            key={f.id}
-                            type="button"
-                            onClick={() => setCommuneCode(f.locationCode)}
-                            className="v2-press rounded-full bg-well px-3 py-1 text-[12.5px] font-medium text-fg hover:bg-accent hover:text-on-accent"
-                          >
-                            {f.label}
-                          </button>
-                        ))
-                      ) : (
-                        <span className="rounded-full bg-well px-3 py-1 text-[12.5px] text-fg2">
-                          {t.L('Auto alerts active', 'ការព្រមានស្វ័យប្រវត្តិសកម្ម')}
-                        </span>
-                      )}
+                    <div className="mt-3 border-t border-hair/80 pt-3">
+                      <p className="text-[12px] font-medium leading-relaxed text-fg2">
+                        {t.L('Primary location', 'ឃុំ/សង្កាត់គោល')}
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-[14px] font-medium leading-relaxed text-fg">
+                        <IconPin size={14} className="shrink-0 text-accent" />
+                        <span className="truncate">{activeCommuneName}</span>
+                      </p>
                     </div>
                   </div>
                 </div>
+
+                {/* Bottom Feature Shortcut Row (3 Equal rounded-2xl Action Cards) */}
+                <div className="mt-6 grid gap-3 border-t border-hair pt-5 sm:grid-cols-3">
+                  <Link
+                    href="/billing"
+                    className="v2-press group flex h-full items-center justify-between gap-3 rounded-2xl border border-hair bg-well/65 p-4 transition-colors duration-150 hover:border-accent/50 hover:bg-surface"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/12 text-accent">
+                        <IconSparkles size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent">
+                          {t.L('Bakong KHQR Plan', 'គម្រោង Bakong KHQR')}
+                        </p>
+                        <p className="mt-0.5 text-[12.5px] leading-relaxed text-fg2">
+                          {t.L('Increase daily AI chat & crop diagnosis.', 'បង្កើនកូតាជជែក AI និងវិភាគដំណាំប្រចាំថ្ងៃ។')}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-[border-color,color,transform] duration-150 group-hover:translate-x-0.5 group-hover:border-accent/50 group-hover:text-accent">
+                      <IconChevronRight size={15} />
+                    </span>
+                  </Link>
+
+                  <Link
+                    href="/analytics"
+                    className="v2-press group flex h-full items-center justify-between gap-3 rounded-2xl border border-hair bg-well/65 p-4 transition-colors duration-150 hover:border-accent/50 hover:bg-surface"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/12 text-accent">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 3v18h18" />
+                          <path d="m7 14 4-4 4 3 5-6" />
+                        </svg>
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent">
+                          {t.L('Weather Analytics', 'វិភាគទិន្នន័យអាកាសធាតុ')}
+                        </p>
+                        <p className="mt-0.5 text-[12.5px] leading-relaxed text-fg2">
+                          {t.L('Charts, 25-province rankings & trends.', 'ក្រាហ្វនិន្នាការ ចំណាត់ថ្នាក់ខេត្ត និងប្រវត្តិអាកាសធាតុ។')}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-[border-color,color,transform] duration-150 group-hover:translate-x-0.5 group-hover:border-accent/50 group-hover:text-accent">
+                      <IconChevronRight size={15} />
+                    </span>
+                  </Link>
+
+                  <Link
+                    href="/crop-prediction"
+                    className="v2-press group flex h-full items-center justify-between gap-3 rounded-2xl border border-hair bg-well/65 p-4 transition-colors duration-150 hover:border-accent/50 hover:bg-surface"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent/12 text-accent">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M7 20h10" />
+                          <path d="M12 20v-9" />
+                          <path d="M12 11c0-4.5 3.5-7 8-7 0 4.5-2.5 7-8 7Z" />
+                          <path d="M12 13c0-3.5-3-5.5-7-5.5 0 3.5 2 5.5 7 5.5Z" />
+                        </svg>
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent">
+                          {t.L('Yield & Spray Windows', 'ទិន្នផល និងម៉ោងបាញ់ថ្នាំ')}
+                        </p>
+                        <p className="mt-0.5 text-[12.5px] leading-relaxed text-fg2">
+                          {t.L('Live soil ET₀, spray times & drying guide.', 'ទិន្នន័យ ET₀ ម៉ោងបាញ់ថ្នាំ និងថ្ងៃហាលកសិផល។')}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-[border-color,color,transform] duration-150 group-hover:translate-x-0.5 group-hover:border-accent/50 group-hover:text-accent">
+                      <IconChevronRight size={15} />
+                    </span>
+                  </Link>
+                </div>
               </div>
-
-              {/* Bottom 3 Quick-Action Cards (matching reference card bottom strip) */}
-              <div className="mt-6 grid gap-3 border-t border-hair pt-5 sm:grid-cols-3">
-                <Link
-                  href="/billing"
-                  className="v2-press group flex items-center justify-between gap-3 rounded-2xl border border-hair bg-well/75 p-4 transition-colors hover:border-accent hover:bg-surface"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[14.5px] font-semibold text-fg group-hover:text-accent">
-                      {t.L('Bakong KHQR Plan', 'គម្រោង Bakong KHQR')}
-                    </p>
-                    <p className="mt-0.5 text-[12.5px] leading-snug text-fg2">
-                      {t.L('Upgrade daily AI chat limit & crop diagnosis.', 'ដំឡើងកូតាជជែក AI និងវិភាគដំណាំប្រចាំថ្ងៃ។')}
-                    </p>
-                  </div>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-colors group-hover:border-accent group-hover:text-accent">
-                    <IconChevronRight size={15} />
-                  </span>
-                </Link>
-
-                <Link
-                  href="/analytics"
-                  className="v2-press group flex items-center justify-between gap-3 rounded-2xl border border-hair bg-well/75 p-4 transition-colors hover:border-accent hover:bg-surface"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[14.5px] font-semibold text-fg group-hover:text-accent">
-                      {t.L('Weather Analytics', 'វិភាគទិន្នន័យអាកាសធាតុ')}
-                    </p>
-                    <p className="mt-0.5 text-[12.5px] leading-snug text-fg2">
-                      {t.L('Interactive charts, rankings & climate trends.', 'ក្រាហ្វនិន្នាការ ចំណាត់ថ្នាក់ខេត្ត និងប្រវត្តិអាកាសធាតុ។')}
-                    </p>
-                  </div>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-colors group-hover:border-accent group-hover:text-accent">
-                    <IconChevronRight size={15} />
-                  </span>
-                </Link>
-
-                <Link
-                  href="/crop-prediction"
-                  className="v2-press group flex items-center justify-between gap-3 rounded-2xl border border-hair bg-well/75 p-4 transition-colors hover:border-accent hover:bg-surface"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[14.5px] font-semibold text-fg group-hover:text-accent">
-                      {t.L('Crop Yield & Windows', 'ទិន្នផល និងម៉ោងបាញ់ថ្នាំ')}
-                    </p>
-                    <p className="mt-0.5 text-[12.5px] leading-snug text-fg2">
-                      {t.L('Live ET₀, spray windows & sun-drying guide.', 'ទិន្នន័យ ET₀ ម៉ោងបាញ់ថ្នាំ និងថ្ងៃហាលកសិផល។')}
-                    </p>
-                  </div>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-colors group-hover:border-accent group-hover:text-accent">
-                    <IconChevronRight size={15} />
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </section>
+            </section>
+          </FadeInView>
 
           {errorMsg && (
-            <p role="alert" className="rounded-2xl bg-[var(--lvb-red)] px-4 py-3 text-[14px] font-medium text-[var(--lvc-red)]">
+            <p role="alert" className="rounded-2xl bg-[var(--lvb-red)] px-4 py-3 text-[14px] font-medium leading-relaxed text-[var(--lvc-red)]">
               {errorMsg}
             </p>
           )}
 
-          <div className="grid gap-5 lg:grid-cols-2">
-            {/* Saved Favorites */}
-            <section className="glass-card space-y-4 rounded-[26px] p-5 sm:p-6">
-              <div className="flex items-center gap-2">
-                <IconPin size={19} className="text-accent" />
-                <h2 className="text-[18px] font-semibold text-fg">
-                  {t.L('Saved communes', 'ឃុំដែលបានរក្សាទុក')}
-                </h2>
-              </div>
-              <button
-                type="button"
-                disabled={busy || !place.fresh || Boolean(favorites.data?.some((f) => f.locationCode === communeCode))}
-                onClick={() =>
-                  run(async () => {
-                    await request('/auth/favorites', {
-                      locationCode: communeCode,
-                      label: t.pick(place.data!.data),
-                    });
-                    favorites.retry();
-                  })
-                }
-                className="v2-press min-h-11 w-full rounded-xl bg-accent px-4 text-[15px] font-semibold text-on-accent disabled:opacity-50"
-              >
-                {favorites.data?.some((f) => f.locationCode === communeCode)
-                  ? t.L(
-                      `${place.fresh && place.data ? place.data.data.en : communeCode} already saved ✓`,
-                      `បានរក្សាទុក ${place.fresh && place.data ? place.data.data.kh : communeCode} រួចហើយ ✓`,
-                    )
-                  : t.L(
-                      `Save ${place.fresh && place.data ? place.data.data.en : communeCode}`,
-                      `រក្សាទុក ${place.fresh && place.data ? place.data.data.kh : communeCode}`,
-                    )}
-              </button>
-              <div className="space-y-2">
-                {favorites.fresh && favorites.data?.length ? (
-                  favorites.data.map((f) => {
-                    const isCurrent = f.locationCode === communeCode;
-                    return (
-                      <div key={f.id} className="flex items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCommuneCode(f.locationCode);
-                            router.push('/');
-                          }}
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left text-[15px] font-medium text-fg transition-colors hover:text-accent"
-                          title={t.L('Open weather for this commune', 'មើលអាកាសធាតុសម្រាប់ឃុំនេះ')}
-                        >
-                          <span className="truncate">{f.label}</span>
-                          {isCurrent && (
-                            <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
-                              {t.L('Active', 'កំពុងប្រើ')}
-                            </span>
-                          )}
-                          <span className="shrink-0 text-[12px] text-fg2">↗</span>
-                        </button>
+          {/* Bottom Two-Column Equal-Height Cards (rounded-3xl) */}
+          <FadeInView delay={0.05}>
+            <div className="grid gap-5 lg:grid-cols-2 lg:items-stretch">
+              {/* Left Card — Saved Locations */}
+              <section className="glass-card flex flex-col justify-between gap-4 rounded-3xl border border-hair p-5 sm:p-6">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <IconPin size={18} className="shrink-0 text-accent" />
+                      <h2 className="text-[17px] font-semibold leading-relaxed text-fg">
+                        {t.L('Saved locations', 'ឃុំ/សង្កាត់ដែលបានរក្សាទុក')}
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-well px-3 py-1 text-[12px] font-medium leading-relaxed text-fg2 tabular-nums">
+                        {isFreePlan
+                          ? t.L(`${savedList.length}/${maxSlots} saved`, `${t.digits(savedList.length)}/${t.digits(maxSlots)} ទីតាំង`)
+                          : t.L(`${savedList.length} saved`, `${t.digits(savedList.length)} ទីតាំង`)}
+                      </span>
+                      {!currentAlreadySaved && place.fresh && place.data && (
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() =>
                             run(async () => {
-                              await request('/auth/favorites/' + f.id, undefined, true);
+                              await request('/auth/favorites', {
+                                locationCode: communeCode,
+                                label: t.pick(place.data!.data),
+                              });
                               favorites.retry();
                             })
                           }
-                          className="shrink-0 cursor-pointer text-[13px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
+                          className="v2-press inline-flex min-h-8 items-center gap-1 rounded-full bg-accent px-3.5 py-1 text-[12.5px] font-medium leading-relaxed text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
                         >
-                          {t.L('Remove', 'ដកចេញ')}
+                          <span>+</span>
+                          <span>{t.L('Add current', 'បន្ថែមទីតាំង')}</span>
                         </button>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p className="text-[14px] text-fg2">
-                    {t.L('No saved communes yet.', 'មិនទាន់មានឃុំដែលបានរក្សាទុកទេ។')}
-                  </p>
-                )}
-              </div>
-            </section>
-
-            {/* Automatic Alert Subscriptions — 1-Click Connect Email & Telegram */}
-            <section className="glass-card space-y-4 rounded-[26px] p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <IconBell size={19} className="text-accent" />
-                  <h2 className="text-[18px] font-semibold text-fg">
-                    {t.L('Automatic weather alerts', 'ការព្រមានអាកាសធាតុស្វ័យប្រវត្តិ')}
-                  </h2>
-                </div>
-                <span className="rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-fg2">
-                  {place.fresh && place.data ? t.pick(place.data.data) : communeCode}
-                </span>
-              </div>
-              <p className="text-[13.5px] leading-relaxed text-fg2">
-                {t.L(
-                  'Connect Email or Telegram in one click to receive automatic heatwave, storm, flood, UV, and air-quality warnings.',
-                  'ភ្ជាប់ Email ឬ Telegram ដោយចុចតែម្ដង ដើម្បីទទួលការព្រមានរលកកម្ដៅ ព្យុះ ទឹកជំនន់ UV និងខ្យល់ពុលដោយស្វ័យប្រវត្តិ។',
-                )}
-              </p>
-
-              {noticeMsg && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-[13px] font-medium text-emerald-700 dark:text-emerald-300">
-                  <span>{noticeMsg}</span>
-                  <button type="button" onClick={() => setNoticeMsg(null)} className="text-xs opacity-70 hover:opacity-100">✕</button>
-                </div>
-              )}
-
-              {(() => {
-                const mySubs = (subs.fresh ? subs.data : [])?.filter((s) => s.userId === session.userId) ?? [];
-                const emailSub = mySubs.find((s) => s.channel === 'EMAIL' && s.locationCode === communeCode);
-                const tgSub = mySubs.find((s) => s.channel === 'TELEGRAM' && s.locationCode === communeCode);
-                const otherSubs = mySubs.filter((s) => s.locationCode !== communeCode);
-
-                return (
-                  <div className="space-y-3">
-                    {/* 1. Telegram Connect Row */}
-                    <div className="rounded-2xl border border-hair bg-well/65 p-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#2AABEE]/15 text-[#2AABEE]">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                              <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
-                            </svg>
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[15px] font-semibold text-fg">Telegram</p>
-                            <p className="truncate text-[12.5px] text-fg2">
-                              {tgSub
-                                ? `${t.L('Connected', 'បានភ្ជាប់')} · ${tgSub.target}`
-                                : me?.telegramChatId
-                                  ? `${t.L('Ready to enable', 'រួចរាល់សម្រាប់បើក')} · ${me.telegramChatId}`
-                                  : t.L('Instant bot alerts via @CambodiaWeatherAlertBot', 'ទទួលការព្រមានភ្លាមៗតាម @CambodiaWeatherAlertBot')}
-                            </p>
-                          </div>
-                        </div>
-
-                        {tgSub ? (
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">
-                              ✓ {t.L('Active', 'កំពុងដំណើរការ')}
-                            </span>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                run(async () => {
-                                  await request('/notifications/subscriptions/' + tgSub.id, undefined, true);
-                                  subs.retry();
-                                })
-                              }
-                              className="cursor-pointer rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-fg2 hover:bg-well hover:text-[var(--lvc-red)]"
-                            >
-                              {t.L('Disconnect', 'ផ្តាច់')}
-                            </button>
-                          </div>
-                        ) : me?.telegramChatId ? (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => subscribeChannel('TELEGRAM', me.telegramChatId!)}
-                            className="v2-press cursor-pointer rounded-xl bg-[#2AABEE] px-4 py-2 text-[13.5px] font-semibold text-white hover:brightness-105 disabled:opacity-50"
-                          >
-                            {t.L('Connect Telegram', 'ភ្ជាប់ Telegram')}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => setShowTelegramConnect((v) => !v)}
-                            className="v2-press cursor-pointer rounded-xl bg-[#2AABEE] px-4 py-2 text-[13.5px] font-semibold text-white hover:brightness-105 disabled:opacity-50"
-                          >
-                            {showTelegramConnect ? t.L('Close', 'បិទ') : t.L('Connect Telegram', 'ភ្ជាប់ Telegram')}
-                          </button>
-                        )}
-                      </div>
-
-                      {!tgSub && !me?.telegramChatId && showTelegramConnect && (
-                        <div className="mt-3 border-t border-hair pt-3">
-                          <TelegramLoginButton
-                            locationCode={communeCode}
-                            preferredLang={language}
-                            disabled={busy}
-                            onSuccess={(account) => {
-                              setShowTelegramConnect(false);
-                              handleTelegramSuccess(account);
-                              subs.retry();
-                              profileMe.retry();
-                            }}
-                            onError={(msg) => setErrorMsg(msg)}
-                          />
-                        </div>
                       )}
                     </div>
+                  </div>
 
-                    {/* 2. Email Connect Row */}
-                    <div className="rounded-2xl border border-hair bg-well/65 p-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <rect x="3" y="5" width="18" height="14" rx="2.5" />
-                              <path d="m3 7 9 6 9-6" />
-                            </svg>
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[15px] font-semibold text-fg">Email</p>
-                            <p className="truncate text-[12.5px] text-fg2">
-                              {emailSub
-                                ? `${t.L('Connected', 'បានភ្ជាប់')} · ${emailSub.target}`
-                                : me?.email
-                                  ? `${t.L('Ready to enable', 'រួចរាល់សម្រាប់បើក')} · ${me.email}`
-                                  : t.L('Receive daily summaries & weather alerts by email', 'ទទួលសេចក្ដីសង្ខេប និងការព្រមានអាកាសធាតុតាម Email')}
-                            </p>
-                          </div>
-                        </div>
-
-                        {emailSub ? (
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">
-                              ✓ {t.L('Active', 'កំពុងដំណើរការ')}
-                            </span>
+                  <div className="space-y-2.5">
+                    {savedList.length > 0 ? (
+                      savedList.map((f) => {
+                        const isCurrent = f.locationCode === communeCode;
+                        return (
+                          <div
+                            key={f.id}
+                            className="flex items-center justify-between gap-2 rounded-2xl border border-hair bg-well/65 px-4 py-3 transition-colors duration-150 hover:bg-well"
+                          >
                             <button
                               type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                run(async () => {
-                                  await request('/notifications/subscriptions/' + emailSub.id, undefined, true);
-                                  subs.retry();
-                                })
-                              }
-                              className="cursor-pointer rounded-xl px-2.5 py-1.5 text-[13px] font-semibold text-fg2 hover:bg-well hover:text-[var(--lvc-red)]"
+                              onClick={() => {
+                                setCommuneCode(f.locationCode);
+                                router.push('/');
+                              }}
+                              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left text-[14.5px] font-medium leading-relaxed text-fg transition-colors hover:text-accent"
+                              title={t.L('Open weather for this location', 'មើលអាកាសធាតុសម្រាប់ទីតាំងនេះ')}
                             >
-                              {t.L('Disconnect', 'ផ្តាច់')}
+                              <IconPin size={15} className="shrink-0 text-accent" />
+                              <span className="truncate">{f.label}</span>
+                              {isCurrent && (
+                                <span className="shrink-0 rounded-full bg-accent/14 px-2.5 py-0.5 text-[11.5px] font-medium leading-relaxed text-accent">
+                                  {t.L('Active', 'កំពុងប្រើ')}
+                                </span>
+                              )}
                             </button>
-                          </div>
-                        ) : me?.email ? (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => subscribeChannel('EMAIL', me.email!)}
-                            className="v2-press cursor-pointer rounded-xl bg-accent px-4 py-2 text-[13.5px] font-semibold text-on-accent hover:opacity-95 disabled:opacity-50"
-                          >
-                            {t.L('Connect Email', 'ភ្ជាប់ Email')}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => setShowEmailConnect((v) => !v)}
-                            className="v2-press cursor-pointer rounded-xl bg-accent px-4 py-2 text-[13.5px] font-semibold text-on-accent hover:opacity-95 disabled:opacity-50"
-                          >
-                            {showEmailConnect ? t.L('Close', 'បិទ') : t.L('Connect Email', 'ភ្ជាប់ Email')}
-                          </button>
-                        )}
-                      </div>
-
-                      {!emailSub && !me?.email && showEmailConnect && (
-                        <div className="mt-3 space-y-2.5 border-t border-hair pt-3">
-                          <GoogleLoginButton onCredential={handleGoogleLink} disabled={busy} text="continue_with" />
-                          <form onSubmit={handleEmailConnectSubmit} className="flex flex-col gap-2 sm:flex-row">
-                            <input
-                              type="email"
-                              required
-                              value={connectEmailInput}
-                              onChange={(e) => setConnectEmailInput(e.target.value)}
-                              placeholder={t.L('Enter your email (e.g. name@gmail.com)', 'បញ្ចូល Email របស់អ្នក (ឧ. name@gmail.com)')}
-                              className="min-h-10 flex-1 rounded-xl border border-hair bg-surface px-3.5 text-[14px] text-fg placeholder:text-fg2"
-                            />
-                            <button
-                              type="submit"
-                              disabled={busy}
-                              className="v2-press min-h-10 shrink-0 rounded-xl bg-accent px-4 text-[13.5px] font-semibold text-on-accent disabled:opacity-50"
-                            >
-                              {t.L('Connect', 'ភ្ជាប់')}
-                            </button>
-                          </form>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Other commune subscriptions, if any */}
-                    {otherSubs.length > 0 && (
-                      <div className="space-y-1.5 pt-1">
-                        <p className="text-[12px] font-medium text-fg2">
-                          {t.L('Other subscribed communes', 'ឃុំផ្សេងទៀតដែលបានភ្ជាប់')}
-                        </p>
-                        {otherSubs.map((s) => (
-                          <div key={s.id} className="flex items-center justify-between gap-2 rounded-2xl bg-well px-3.5 py-2 text-[13.5px]">
-                            <div className="min-w-0">
-                              <span className="inline-block rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-accent">
-                                {s.channel}
-                              </span>
-                              <span className="ml-2 truncate font-medium text-fg">{s.target}</span>
-                              <span className="ml-1.5 text-[12px] text-fg2">({s.locationCode})</span>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCommuneCode(f.locationCode);
+                                  router.push('/');
+                                }}
+                                aria-label={t.L('Open location weather', 'បើកមើលអាកាសធាតុទីតាំងនេះ')}
+                                className="v2-press grid size-8 place-items-center rounded-full border border-hair bg-surface text-fg2 transition-colors hover:border-accent/50 hover:text-accent"
+                              >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M12 20h9" />
+                                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                                </svg>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  run(async () => {
+                                    await request('/auth/favorites/' + f.id, undefined, true);
+                                    favorites.retry();
+                                  })
+                                }
+                                className="v2-press cursor-pointer rounded-full px-3 py-1 text-[12.5px] font-medium leading-relaxed text-fg2 transition-colors hover:bg-surface hover:text-[var(--lvc-red)]"
+                              >
+                                {t.L('Remove', 'ដកចេញ')}
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                run(async () => {
-                                  await request('/notifications/subscriptions/' + s.id, undefined, true);
-                                  subs.retry();
-                                })
-                              }
-                              className="shrink-0 cursor-pointer text-[12.5px] font-semibold text-fg2 hover:text-[var(--lvc-red)]"
-                            >
-                              {t.L('Disconnect', 'ផ្តាច់')}
-                            </button>
                           </div>
-                        ))}
+                        );
+                      })
+                    ) : (
+                      <div className="rounded-2xl border border-dashed border-hair bg-well/40 px-4 py-6 text-center">
+                        <p className="text-[13.5px] leading-relaxed text-fg2">
+                          {t.L('No saved locations yet. Save your commune for 1-tap weather switching.', 'មិនទាន់មានទីតាំងដែលបានរក្សាទុកទេ។ រក្សាទុកឃុំ/សង្កាត់របស់អ្នកដើម្បីប្ដូរមើលអាកាសធាតុបានរហ័ស។')}
+                        </p>
                       </div>
                     )}
                   </div>
-                );
-              })()}
-            </section>
-          </div>
+                </div>
+
+                {isFreePlan && savedList.length >= maxSlots && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hair bg-well/50 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-fg2">
+                    <span>
+                      {t.L('Need more saved locations? Upgrade for multiple communes.', 'ចង់រក្សាទុកទីតាំងបន្ថែម? ដំឡើងគម្រោងដើម្បីតាមដានច្រើនឃុំ/សង្កាត់។')}
+                    </span>
+                    <Link href="/billing" className="font-medium text-accent hover:underline">
+                      {t.L('See plans', 'មើលគម្រោង')} →
+                    </Link>
+                  </div>
+                )}
+              </section>
+
+              {/* Right Card — Automated Weather Alerts */}
+              <section className="glass-card flex flex-col justify-between gap-4 rounded-3xl border border-hair p-5 sm:p-6">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <IconBell size={18} className="shrink-0 text-accent" />
+                      <h2 className="text-[17px] font-semibold leading-relaxed text-fg">
+                        {t.L('Automated weather alerts', 'ការព្រមានអាកាសធាតុស្វ័យប្រវត្តិ')}
+                      </h2>
+                    </div>
+                    <span className="rounded-full bg-well px-3 py-1 text-[12px] font-medium leading-relaxed text-fg2">
+                      {activeCommuneName}
+                    </span>
+                  </div>
+
+                  <p className="text-[13.5px] leading-relaxed text-fg2">
+                    {t.L(
+                      'Get instant storm, flood, heat, UV, and air-quality warnings on Telegram or Email.',
+                      'ទទួលការជូនដំណឹងភ្លៀងព្យុះ ទឹកជំនន់ រលកកម្ដៅ UV និងខ្យល់ពុលដោយស្វ័យប្រវត្តិតាម Telegram ឬ Email។',
+                    )}
+                  </p>
+
+                  {(() => {
+                    const mySubs = (subs.fresh ? subs.data : [])?.filter((s) => s.userId === session.userId) ?? [];
+                    const emailSub = mySubs.find((s) => s.channel === 'EMAIL' && s.locationCode === communeCode);
+                    const tgSub = mySubs.find((s) => s.channel === 'TELEGRAM' && s.locationCode === communeCode);
+                    const otherSubs = mySubs.filter((s) => s.locationCode !== communeCode);
+
+                    return (
+                      <div className="space-y-3">
+                        {/* 1. Telegram Channel Row */}
+                        <div className="rounded-2xl border border-hair bg-well/65 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#2AABEE]/14 text-[#2AABEE]">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                  <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
+                                </svg>
+                              </span>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-[14.5px] font-semibold leading-snug text-fg">Telegram</p>
+                                  {tgSub && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/14 px-2.5 py-0.5 text-[11.5px] font-medium leading-relaxed text-emerald-700 dark:text-emerald-300">
+                                      ✓ {t.L('Connected', 'បានភ្ជាប់ Telegram')}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 truncate text-[12.5px] leading-relaxed text-fg2">
+                                  {tgSub
+                                    ? tgSub.target
+                                    : me?.telegramChatId
+                                      ? `${t.L('Ready to turn on', 'រួចរាល់សម្រាប់បើក')} · ${me.telegramChatId}`
+                                      : t.L('Instant bot alerts via @CambodiaWeatherAlertBot', 'ទទួលការព្រមានភ្លាមៗតាម @CambodiaWeatherAlertBot')}
+                                </p>
+                              </div>
+                            </div>
+
+                            {tgSub ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  run(async () => {
+                                    await request('/notifications/subscriptions/' + tgSub.id, undefined, true);
+                                    subs.retry();
+                                  })
+                                }
+                                className="v2-press cursor-pointer rounded-full border border-hair bg-surface px-3.5 py-1.5 text-[12.5px] font-medium leading-relaxed text-fg2 transition-colors hover:border-[var(--lvc-red)]/35 hover:text-[var(--lvc-red)] disabled:opacity-50"
+                              >
+                                {t.L('Disconnect', 'ផ្តាច់')}
+                              </button>
+                            ) : me?.telegramChatId ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => subscribeChannel('TELEGRAM', me.telegramChatId!)}
+                                className="v2-press cursor-pointer rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium leading-relaxed text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
+                              >
+                                {t.L('Connect', 'ភ្ជាប់')}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setShowTelegramConnect((v) => !v)}
+                                className="v2-press cursor-pointer rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium leading-relaxed text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
+                              >
+                                {showTelegramConnect ? t.L('Close', 'បិទ') : t.L('Connect', 'ភ្ជាប់')}
+                              </button>
+                            )}
+                          </div>
+
+                          {!tgSub && !me?.telegramChatId && showTelegramConnect && (
+                            <div className="mt-3 border-t border-hair pt-3">
+                              <TelegramLoginButton
+                                locationCode={communeCode}
+                                preferredLang={language}
+                                disabled={busy}
+                                onSuccess={(account) => {
+                                  setShowTelegramConnect(false);
+                                  handleTelegramSuccess(account);
+                                  subs.retry();
+                                  profileMe.retry();
+                                }}
+                                onError={(msg) => setErrorMsg(msg)}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 2. Email Channel Row */}
+                        <div className="rounded-2xl border border-hair bg-well/65 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/14 text-accent">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                                  <path d="m3 7 9 6 9-6" />
+                                </svg>
+                              </span>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-[14.5px] font-semibold leading-snug text-fg">Email</p>
+                                  {emailSub && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/14 px-2.5 py-0.5 text-[11.5px] font-medium leading-relaxed text-emerald-700 dark:text-emerald-300">
+                                      ✓ {t.L('Connected', 'បានភ្ជាប់ Email')}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 truncate text-[12.5px] leading-relaxed text-fg2">
+                                  {emailSub
+                                    ? emailSub.target
+                                    : me?.email
+                                      ? `${t.L('Ready to turn on', 'រួចរាល់សម្រាប់បើក')} · ${me.email}`
+                                      : t.L('Daily weather summaries & alerts to your inbox', 'ទទួលសេចក្ដីសង្ខេប និងការព្រមានអាកាសធាតុតាម Email')}
+                                </p>
+                              </div>
+                            </div>
+
+                            {emailSub ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  run(async () => {
+                                    await request('/notifications/subscriptions/' + emailSub.id, undefined, true);
+                                    subs.retry();
+                                  })
+                                }
+                                className="v2-press cursor-pointer rounded-full border border-hair bg-surface px-3.5 py-1.5 text-[12.5px] font-medium leading-relaxed text-fg2 transition-colors hover:border-[var(--lvc-red)]/35 hover:text-[var(--lvc-red)] disabled:opacity-50"
+                              >
+                                {t.L('Disconnect', 'ផ្តាច់')}
+                              </button>
+                            ) : me?.email ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => subscribeChannel('EMAIL', me.email!)}
+                                className="v2-press cursor-pointer rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium leading-relaxed text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
+                              >
+                                {t.L('Connect', 'ភ្ជាប់')}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setShowEmailConnect((v) => !v)}
+                                className="v2-press cursor-pointer rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium leading-relaxed text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
+                              >
+                                {showEmailConnect ? t.L('Close', 'បិទ') : t.L('Connect', 'ភ្ជាប់')}
+                              </button>
+                            )}
+                          </div>
+
+                          {!emailSub && !me?.email && showEmailConnect && (
+                            <div className="mt-3 space-y-2.5 border-t border-hair pt-3">
+                              <GoogleLoginButton onCredential={handleGoogleLink} disabled={busy} text="continue_with" />
+                              <form onSubmit={handleEmailConnectSubmit} className="flex flex-col gap-2 sm:flex-row">
+                                <input
+                                  type="email"
+                                  required
+                                  value={connectEmailInput}
+                                  onChange={(e) => setConnectEmailInput(e.target.value)}
+                                  placeholder={t.L('Enter your email (e.g. name@gmail.com)', 'បញ្ចូល Email របស់អ្នក (ឧ. name@gmail.com)')}
+                                  className="min-h-11 flex-1 rounded-xl border border-hair bg-surface px-3.5 text-[14px] text-fg placeholder:text-fg2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+                                />
+                                <button
+                                  type="submit"
+                                  disabled={busy}
+                                  className="v2-press min-h-11 shrink-0 rounded-full bg-accent px-5 text-[13.5px] font-medium text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
+                                >
+                                  {t.L('Connect', 'ភ្ជាប់')}
+                                </button>
+                              </form>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Other commune subscriptions, if any */}
+                        {otherSubs.length > 0 && (
+                          <div className="space-y-1.5 pt-1">
+                            <p className="text-[12px] font-medium leading-relaxed text-fg2">
+                              {t.L('Other subscribed locations', 'ទីតាំងផ្សេងទៀតដែលបានភ្ជាប់')}
+                            </p>
+                            {otherSubs.map((s) => (
+                              <div key={s.id} className="flex items-center justify-between gap-2 rounded-2xl border border-hair bg-well/55 px-3.5 py-2 text-[13px]">
+                                <div className="min-w-0">
+                                  <span className="inline-block rounded-full bg-accent/14 px-2.5 py-0.5 text-[11px] font-medium text-accent">
+                                    {s.channel}
+                                  </span>
+                                  <span className="ml-2 truncate font-medium text-fg">{s.target}</span>
+                                  <span className="ml-1.5 text-[12px] text-fg2">({s.locationCode})</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    run(async () => {
+                                      await request('/notifications/subscriptions/' + s.id, undefined, true);
+                                      subs.retry();
+                                    })
+                                  }
+                                  className="shrink-0 cursor-pointer rounded-full px-2.5 py-1 text-[12px] font-medium text-fg2 transition-colors hover:bg-surface hover:text-[var(--lvc-red)]"
+                                >
+                                  {t.L('Disconnect', 'ផ្តាច់')}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {noticeMsg && (
+                  <div className="flex items-center justify-between gap-2 rounded-2xl border border-hair bg-well/60 px-3.5 py-2 text-[12.5px] leading-relaxed text-fg2">
+                    <span>{noticeMsg}</span>
+                    <button
+                      type="button"
+                      onClick={() => setNoticeMsg(null)}
+                      aria-label={t.L('Dismiss notice', 'បិទសារ')}
+                      className="shrink-0 rounded-full px-2 py-0.5 text-xs hover:bg-surface hover:text-fg"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
+          </FadeInView>
         </div>
       </div>
     );
