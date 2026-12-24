@@ -307,3 +307,10 @@ body::-webkit-scrollbar,
   .wfc-pulse, .wfc-drop, .wfc-cloud { animation: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
+
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+    font-size: max(1rem, 16px);
+  }
+  html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}

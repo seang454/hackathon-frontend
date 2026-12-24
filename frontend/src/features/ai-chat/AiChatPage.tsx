@@ -412,9 +412,17 @@ export function AiChatPage() {
     },
   ];
 
+  const [imageError, setImageError] = useState('');
+
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setImageError('');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || !file.size || file.size > 10 * 1024 * 1024) {
+      e.target.value = '';
+      setImageError(t.L('Choose a JPG, PNG or WebP image up to 10 MB.', 'ជ្រើសរូបភាព JPG, PNG ឬ WebP ទំហំមិនលើស 10 MB។'));
+      return;
+    }
     if (imagePreview) URL.revokeObjectURL(imagePreview);
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
@@ -601,12 +609,10 @@ export function AiChatPage() {
         );
       }
     } finally {
-      if (!controller.signal.aborted) {
-        setBusy(false);
-        updateThreadMessages(threadId, (msgs) =>
-          msgs.map((m) => (m.id === aiMsgId ? { ...m, streaming: false } : m)),
-        );
-      }
+      if (abortRef.current === controller) setBusy(false);
+      updateThreadMessages(threadId, msgs => msgs.map(m => m.id === aiMsgId
+        ? { ...m, streaming: false, text: controller.signal.aborted && !m.text ? t.L('Stopped.', 'បានបញ្ឈប់។') : m.text }
+        : m));
     }
   }
 
@@ -616,6 +622,7 @@ export function AiChatPage() {
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       void sendQuestion(input);
@@ -933,8 +940,8 @@ export function AiChatPage() {
                           <p className="mt-1.5 text-[14px] leading-relaxed text-fg">
                             {msg.errorDetail ||
                               t.L(
-                                "You've used all of today's free AI questions. Upgrade your plan with Bakong KHQR for instant higher limits.",
-                                'អ្នកបានប្រើអស់កូតាសំណួរ AI ប្រចាំថ្ងៃហើយ។ សូមដំឡើងគម្រោងតាម Bakong KHQR ដើម្បីបន្តប្រើប្រាស់ភ្លាមៗ។',
+                                'Too many requests. Try again later or check your plan.',
+                                'មានសំណើច្រើនពេក។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ ឬពិនិត្យគម្រោងរបស់អ្នក។',
                               )}
                           </p>
                           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1025,10 +1032,11 @@ export function AiChatPage() {
                   </button>
                 </div>
               )}
-
+            {imageError && <p role="alert" className="px-2 py-1 text-sm text-fg">{imageError}</p>}
               <div className="flex items-start gap-2 px-1">
                 <IconSparkles size={18} className="mt-2 shrink-0 text-accent" />
                 <textarea
+                  aria-label={t.L('Ask a question', 'សួរសំណួរ')}
                   rows={isEmpty ? 3 : 2}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -1050,7 +1058,7 @@ export function AiChatPage() {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     onChange={handleFileChange}
                     className="hidden"
                   />
@@ -1099,15 +1107,21 @@ export function AiChatPage() {
                     </button>
                     {t.L('Citation', 'ប្រភពយោង')}
                   </label>
-
+                {busy ? (
+                  <button type="button" onClick={() => abortRef.current?.abort()}
+                    className="min-h-11 rounded-full bg-fg px-4 text-sm text-page">
+                    {t.L('Stop', 'បញ្ឈប់')}
+                  </button>
+                ) : (
                   <button
                     type="submit"
                     disabled={busy || (!input.trim() && !imageFile)}
                     aria-label={t.L('Send', 'ផ្ញើ')}
-                    className="v2-press grid size-9 place-items-center rounded-full bg-fg text-page transition-opacity disabled:opacity-40"
+                    className="v2-press grid size-11 place-items-center rounded-full bg-fg text-page transition-opacity disabled:opacity-40"
                   >
                     <IconArrowUp size={17} />
                   </button>
+                )}
                 </div>
               </div>
             </form>

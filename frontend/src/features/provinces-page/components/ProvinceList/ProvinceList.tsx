@@ -17,7 +17,13 @@ export function ProvinceList({ rows }: { rows: Row[] }) {
   const { provinceOf, age } = useListContext();
   const wide = useMediaQuery('(min-width: 900px)');
   const [sort, setSort] = useState<Sort>({ key: 'forecast', desc: true });
-  const sorted = useMemo(() => sortRows(rows, sort, t), [rows, sort, t]);
+  const [query, setQuery] = useState('');
+  const sorted = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    const matches = rows.filter(({ province }) =>
+      [province.en, province.kh, province.code].some(name => String(name).toLowerCase().includes(term)));
+    return sortRows(matches, sort, t);
+  }, [rows, sort, t, query]);
   const by = (key: SortKey) => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' }));
 
   const columns: { key: SortKey; label: string; number?: boolean }[] = [
@@ -33,8 +39,17 @@ export function ProvinceList({ rows }: { rows: Row[] }) {
   const val = (v: number | null | undefined, d = 1) => (typeof v === 'number' && Number.isFinite(v) ? t.num(v, d) : none);
 
   return (
-    <SolidCard title={t.L('All provinces', 'ខេត្តទាំងអស់')} note={t.L(`Updated ${age} · Live`, `ធ្វើបច្ចុប្បន្នភាព ${age} · ផ្ទាល់`)}>
-      {wide ? (
+    <SolidCard title={t.L('All provinces', 'ខេត្តទាំងអស់')} note={age}>
+      <div className="mb-3 flex items-center gap-3">
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)}
+          aria-label={t.L('Search provinces', 'ស្វែងរកខេត្ត')}
+          placeholder={t.L('Province name or code', 'ឈ្មោះ ឬលេខកូដខេត្ត')}
+          className="min-h-11 min-w-0 flex-1 rounded-xl border border-hair bg-well px-3 text-base text-fg" />
+        <span role="status" className="text-sm text-fg2">{t.num(sorted.length, 0)} / {t.num(rows.length, 0)}</span>
+      </div>
+      {!sorted.length && query.trim() ? (
+        <p className="py-4 text-center text-fg2">{t.L('No matching province.', 'រកមិនឃើញខេត្ត។')}</p>
+      ) : wide ? (
         <div className="-mx-5 overflow-x-auto">
           <table className="w-full border-collapse text-[15px]">
             <caption className="sr-only">{t.L('Warning levels and last readings by province. Use the column buttons to sort.', 'កម្រិតព្រមាន និងលេខវាស់ចុងក្រោយតាមខេត្ត។ ចុចលើក្បាលជួរឈរដើម្បីតម្រៀប។')}</caption>
