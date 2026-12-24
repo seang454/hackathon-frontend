@@ -9,7 +9,7 @@ autoscaling:
 
 image:
   repository: ghcr.io/seang454/hackathon-frontend
-  tag: "d23aaa4"
+  tag: "c15d7ce"
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
