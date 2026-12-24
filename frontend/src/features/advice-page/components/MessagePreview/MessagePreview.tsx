@@ -9,6 +9,7 @@ import { alertText, capRecord } from '@/lib/domain/share';
 import { makeT } from '@/lib/i18n/translate';
 import { SolidCard } from '@/components/ui/SolidCard';
 import { Segmented } from '@/components/ui/Segmented';
+import { AnimatedTabPanel } from '@/components/motion';
 import { IconCopy } from '@/components/ui/Icons';
 
 /** What a commune's Telegram channel, or an agency reading CAP, would receive. Nothing is ever sent. */
@@ -64,22 +65,24 @@ export function MessagePreview() {
         </p>
       ) : (
         <>
-          {kind === 'telegram' ? (
-            <div className="mt-3 rounded-2xl bg-[var(--map-water)] p-3 sm:p-4">
-              <div className="max-w-[46ch] rounded-2xl rounded-bl-md bg-surface p-4">
-                <p className="text-[14px] font-semibold text-accent">{t.L('Commune weather channel', 'ឆានែលអាកាសធាតុឃុំ')}</p>
-                <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{message}</p>
+          <AnimatedTabPanel activeKey={kind} index={kind === 'telegram' ? 0 : 1} className="mt-3">
+            {kind === 'telegram' ? (
+              <div className="rounded-2xl bg-[var(--map-water)] p-3 sm:p-4">
+                <div className="max-w-[46ch] rounded-2xl rounded-bl-md bg-surface p-4">
+                  <p className="text-[14px] font-semibold text-accent">{t.L('Commune weather channel', 'ឆានែលអាកាសធាតុឃុំ')}</p>
+                  <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{message}</p>
+                </div>
               </div>
-            </div>
-          ) : (
-            <>
-              <p className="mt-3 text-[14px] leading-relaxed text-fg2">
-                {t.L('The Common Alerting Protocol is a shared format that warning systems can read. ', 'CAP គឺជាទម្រង់រួម ដែលប្រព័ន្ធព្រមានអាចអានបាន។ ')}
-                {drill ? t.L('Status “Exercise” marks a drill.', 'ស្ថានភាព “Exercise” មានន័យថាសមយុទ្ធ។') : t.L('Status “Test” marks it as not real.', 'ស្ថានភាព “Test” មានន័យថាមិនមែនពិត។')}
-              </p>
-              <pre tabIndex={0} aria-label="CAP" className="mt-2 max-h-[360px] overflow-auto overscroll-contain rounded-2xl bg-well p-4 font-mono text-[13px] leading-relaxed">{message}</pre>
-            </>
-          )}
+            ) : (
+              <div>
+                <p className="text-[14px] leading-relaxed text-fg2">
+                  {t.L('The Common Alerting Protocol is a shared format that warning systems can read. ', 'CAP គឺជាទម្រង់រួម ដែលប្រព័ន្ធព្រមានអាចអានបាន។ ')}
+                  {drill ? t.L('Status “Exercise” marks a drill.', 'ស្ថានភាព “Exercise” មានន័យថាសមយុទ្ធ។') : t.L('Status “Test” marks it as not real.', 'ស្ថានភាព “Test” មានន័យថាមិនមែនពិត។')}
+                </p>
+                <pre tabIndex={0} aria-label="CAP" className="mt-2 max-h-[360px] overflow-auto overscroll-contain rounded-2xl bg-well p-4 font-mono text-[13px] leading-relaxed">{message}</pre>
+              </div>
+            )}
+          </AnimatedTabPanel>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <button type="button" onClick={copy} className="v2-press inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-5 text-[16px] font-semibold text-on-accent">
               <IconCopy size={18} /> {t.L('Copy', 'ចម្លង')}

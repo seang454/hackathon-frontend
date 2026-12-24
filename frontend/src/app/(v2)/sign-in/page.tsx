@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useAppState, type Session } from '@/providers/AppStateProvider';
 import { env } from '@/config/env';
@@ -12,7 +11,7 @@ import { useCommune } from '@/hooks/useWeatherData';
 import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
 import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
 import { TealPaperWaveBackdrop } from '@/components/auth/TealPaperWaveBackdrop';
-import { SlidingPillTabs, DURATION_REVEAL, MOTION_EASE } from '@/components/motion';
+import { AnimatedTabPanel, SlidingPillTabs } from '@/components/motion';
 import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
 
 type Favorite = { id: number; locationCode: string; label: string };
@@ -33,7 +32,6 @@ export default function AccountPage() {
   const { lang, setLang, t } = useLanguage();
   const { session, setSession, communeCode, setCommuneCode } = useAppState();
   const place = useCommune(communeCode);
-  const reduce = useReducedMotion();
 
   const [register, setRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -876,6 +874,7 @@ export default function AccountPage() {
             {/* Mode Switcher Tabs */}
             <SlidingPillTabs
               label={t.L('Account mode', 'ជ្រើសរើសប្រភេទគណនី')}
+              variant="surface"
               value={register ? 'register' : 'login'}
               onChange={(mode) => {
                 setRegister(mode === 'register');
@@ -889,14 +888,7 @@ export default function AccountPage() {
               className="mb-6 w-full"
             />
 
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={register ? 'register' : 'login'}
-                initial={reduce ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? undefined : { opacity: 0, y: -6 }}
-                transition={{ duration: DURATION_REVEAL, ease: MOTION_EASE }}
-              >
+            <AnimatedTabPanel activeKey={register ? 'register' : 'login'} index={register ? 1 : 0}>
                 <h1 className="text-[24px] font-semibold leading-[1.35] text-fg sm:text-[26px]">
                   {register ? t.L('Create your account', 'បង្កើតគណនីថ្មី') : t.L('Sign in', 'ចូលគណនី')}
                 </h1>
@@ -1090,8 +1082,7 @@ export default function AccountPage() {
                     </p>
                   </div>
                 </div>
-              </motion.div>
-            </AnimatePresence>
+            </AnimatedTabPanel>
           </div>
 
           <p className="text-center text-[13px] leading-relaxed text-fg2">

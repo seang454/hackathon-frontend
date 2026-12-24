@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { adviceAlert, adviceFor, AUDIENCE_ORDER, AUDIENCES } from '@/lib/domain/advice';
 import { Segmented } from '@/components/ui/Segmented';
+import { AnimatedTabPanel } from '@/components/motion';
 import { IconChevronRight } from '@/components/ui/Icons';
 import type { WeatherState } from '@/providers/WeatherProvider';
 import { SolidCard, LoadingLines } from '@/components/ui/SolidCard';
@@ -11,7 +11,6 @@ import { SolidCard, LoadingLines } from '@/components/ui/SolidCard';
 /** Safety advice for one group of people, from the same advice library as version 1. */
 export function WhatToDo({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
-  const reduce = useReducedMotion();
   const { status, audience, setAudience } = home;
 
   let text: string | null = null;
@@ -35,18 +34,13 @@ export function WhatToDo({ home }: { home: WeatherState }) {
         {text === null ? (
           <LoadingLines lines={1} label={t.L('Loading advice…', 'កំពុងបើកដំបូន្មាន…')} />
         ) : (
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.p
-              key={text}
-              className="max-w-[62ch] text-[17px] leading-[1.75]"
-              initial={{ opacity: 0, y: reduce ? 0 : 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={reduce ? { duration: 0.15 } : { type: 'spring', bounce: 0, duration: 0.35 }}
-            >
-              {text}
-            </motion.p>
-          </AnimatePresence>
+          <AnimatedTabPanel
+            activeKey={audience}
+            index={Math.max(0, AUDIENCE_ORDER.indexOf(audience))}
+            animateHeight={false}
+          >
+            <p className="max-w-[62ch] text-[17px] leading-[1.75]">{text}</p>
+          </AnimatedTabPanel>
         )}
       </div>
       <Link href="/advice" className="v2-press -mx-2 mt-1 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-[15px] font-semibold text-accent">

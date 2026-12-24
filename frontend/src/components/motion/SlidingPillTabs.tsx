@@ -1,8 +1,8 @@
 'use client';
 
 import { useId, type KeyboardEvent, type ReactNode } from 'react';
-import { motion } from 'motion/react';
-import { DURATION_BASE, MOTION_EASE } from './tokens';
+import { motion, useReducedMotion } from 'motion/react';
+import { DURATION_TAB_PILL, MOTION_EASE } from './tokens';
 
 export interface SlidingTabOption<V extends string> {
   value: V;
@@ -14,6 +14,7 @@ interface SlidingPillTabsProps<V extends string> {
   options: SlidingTabOption<V>[];
   value: V;
   onChange: (value: V) => void;
+  variant?: 'accent' | 'surface';
   className?: string;
 }
 
@@ -23,9 +24,11 @@ export function SlidingPillTabs<V extends string>({
   options,
   value,
   onChange,
+  variant = 'accent',
   className = '',
 }: SlidingPillTabsProps<V>) {
   const id = useId();
+  const reduce = useReducedMotion();
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -35,6 +38,13 @@ export function SlidingPillTabs<V extends string>({
     onChange(options[i].value);
     (e.currentTarget.children[i] as HTMLElement).focus();
   };
+
+  const activeTextClass = variant === 'surface' ? 'text-accent' : 'text-on-accent';
+  const inactiveTextClass = variant === 'surface' ? 'text-fg2 hover:text-fg' : 'text-fg hover:text-accent';
+  const pillClass =
+    variant === 'surface'
+      ? 'bg-surface shadow-[0_1px_3px_rgb(16_34_44/0.12)] ring-1 ring-hair/60'
+      : 'bg-accent';
 
   return (
     <div
@@ -54,14 +64,14 @@ export function SlidingPillTabs<V extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={`v2-press relative min-h-10 flex-1 whitespace-nowrap rounded-full px-4 text-[14px] font-medium leading-relaxed transition-colors ${
-              active ? 'text-on-accent' : 'text-fg hover:text-accent'
+              active ? activeTextClass : inactiveTextClass
             }`}
           >
             {active && (
               <motion.span
                 layoutId={id}
-                className="absolute inset-0 rounded-full bg-accent"
-                transition={{ duration: DURATION_BASE, ease: MOTION_EASE }}
+                className={`absolute inset-0 rounded-full ${pillClass}`}
+                transition={reduce ? { duration: 0 } : { duration: DURATION_TAB_PILL, ease: MOTION_EASE }}
               />
             )}
             <span className="relative z-10">{o.label}</span>
