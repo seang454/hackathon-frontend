@@ -9,7 +9,10 @@ interface Props {
   locationCode: string;
   preferredLang: string;
   disabled?: boolean;
-  onSuccess: (session: Session) => void;
+  /** When provided, links Telegram to the currently signed-in account instead of switching sessions. */
+  authToken?: string;
+  onSuccess?: (session: Session) => void;
+  onLinked?: () => void;
   onError: (msg: string) => void;
 }
 
@@ -21,10 +24,11 @@ interface StartResponse {
 }
 
 interface StatusResponse {
-  status: 'PENDING' | 'APPROVED' | 'EXPIRED';
+  status: 'PENDING' | 'APPROVED' | 'LINKED' | 'FAILED' | 'EXPIRED';
   token?: string;
   userId?: number;
   fullName?: string;
+  message?: string;
 }
 
 /**
@@ -35,14 +39,16 @@ export function TelegramLoginButton({
   locationCode,
   preferredLang,
   disabled = false,
+  authToken,
   onSuccess,
+  onLinked,
   onError,
 }: Props) {
   const { t } = useLanguage();
   const [starting, setStarting] = useState(false);
   const [pending, setPending] = useState<StartResponse | null>(null);
-  const callbacksRef = useRef({ onSuccess, onError, t });
-  callbacksRef.current = { onSuccess, onError, t };
+  const callbacksRef = useRef({ onSuccess, onLinked, onError, t });
+  callbacksRef.current = { onSuccess, onLinked, onError, t };
 
   useEffect(() => {
     if (!pending) return;
@@ -57,13 +63,25 @@ export function TelegramLoginButton({
         const data = (await res.json()) as StatusResponse;
         if (!active) return;
 
-        if (data.status === 'APPROVED' && data.token && typeof data.userId === 'number') {
+        if (data.status === 'LINKED') {
           setPending(null);
-          callbacksRef.current.onSuccess({
+          callbacksRef.current.onLinked?.();
+        } else if (data.status === 'APPROVED' && data.token && typeof data.userId === 'number') {
+          setPending(null);
+          callbacksRef.current.onSuccess?.({
             token: data.token,
             userId: data.userId,
             fullName: data.fullName || 'Telegram User',
           });
+        } else if (data.status === 'FAILED') {
+          setPending(null);
+          callbacksRef.current.onError(
+            data.message ||
+              callbacksRef.current.t.L(
+                'Could not link Telegram account.',
+                'មិនអាចភ្ជាប់គណនី Telegram បានទេ។',
+              ),
+          );
         } else if (data.status === 'EXPIRED') {
           setPending(null);
           callbacksRef.current.onError(
@@ -88,9 +106,11 @@ export function TelegramLoginButton({
   async function startTelegramLogin() {
     setStarting(true);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (authToken) headers.Authorization = `Bearer ${authToken}`;
       const res = await fetch(`${env.apiUrl}/auth/telegram/start`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ locationCode, preferredLang }),
         cache: 'no-store',
       });

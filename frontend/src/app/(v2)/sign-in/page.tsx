@@ -36,7 +36,7 @@ export default function AccountPage() {
   const [register, setRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotHint, setShowForgotHint] = useState(false);
-  const [autoSubscribe, setAutoSubscribe] = useState(true);
+  const [autoSubscribe, setAutoSubscribe] = useState(false);
   const [showEmailConnect, setShowEmailConnect] = useState(false);
   const [connectEmailInput, setConnectEmailInput] = useState('');
   const [showTelegramConnect, setShowTelegramConnect] = useState(false);
@@ -116,7 +116,6 @@ export default function AccountPage() {
             password,
             fullName,
             preferredLang: language,
-            ...(telegramChatId ? { telegramChatId } : {}),
           }
         : { identifier, password };
 
@@ -709,9 +708,16 @@ export default function AccountPage() {
                                 locationCode={communeCode}
                                 preferredLang={language}
                                 disabled={busy}
-                                onSuccess={(account) => {
+                                authToken={session.token}
+                                onLinked={() => {
                                   setShowTelegramConnect(false);
-                                  handleTelegramSuccess(account);
+                                  setErrorMsg(null);
+                                  setNoticeMsg(
+                                    t.L(
+                                      'Telegram linked! Automatic Telegram weather alerts are now active alongside your email.',
+                                      'បានភ្ជាប់ Telegram ជោគជ័យ! ការព្រមានអាកាសធាតុតាម Telegram កំពុងដំណើរការជាមួយ Email របស់អ្នក។',
+                                    ),
+                                  );
                                   subs.retry();
                                   profileMe.retry();
                                 }}
@@ -1101,6 +1107,21 @@ export default function AccountPage() {
 
                   {register && (
                     <>
+                      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-hair bg-well/60 px-3.5 py-2.5 text-[13px] text-fg">
+                        <input
+                          type="checkbox"
+                          checked={autoSubscribe}
+                          onChange={(e) => setAutoSubscribe(e.target.checked)}
+                          className="mt-0.5 size-4 accent-[var(--c-accent)]"
+                        />
+                        <span className="leading-snug">
+                          {t.L(
+                            'Email me weather alerts for my commune. I can also add Telegram.',
+                            'ផ្ញើការជូនដំណឹងអាកាសធាតុសម្រាប់ឃុំរបស់ខ្ញុំតាមអ៊ីមែល។ ខ្ញុំអាចបន្ថែម Telegram ផងដែរ។',
+                          )}
+                        </span>
+                      </label>
+                    {autoSubscribe && (
                       <div className="space-y-1.5">
                         <label htmlFor="auth-tg" className="block text-[13px] font-medium leading-relaxed text-fg">
                           {t.L('Telegram Chat ID', 'Telegram Chat ID')}{' '}
@@ -1111,25 +1132,12 @@ export default function AccountPage() {
                           <input
                             id="auth-tg"
                             name="telegramChatId"
-                            placeholder={t.L('e.g. 123456789 (get from @userinfobot)', 'ឧ. 123456789 (យកពី @userinfobot)')}
+                            placeholder="123456789"
                             className="w-full bg-transparent text-[15px] leading-relaxed text-fg placeholder:text-fg2/70 focus:outline-none"
                           />
                         </div>
                       </div>
-                      <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-hair bg-well/60 px-4 py-3 text-[13px] text-fg">
-                        <input
-                          type="checkbox"
-                          checked={autoSubscribe}
-                          onChange={(e) => setAutoSubscribe(e.target.checked)}
-                          className="mt-0.5 size-4 accent-[var(--c-accent)]"
-                        />
-                        <span className="leading-relaxed">
-                          {t.L(
-                            'Automatically enable Email & Telegram weather alerts for my selected commune',
-                            'បើកការព្រមានអាកាសធាតុតាម Email និង Telegram ដោយស្វ័យប្រវត្តិសម្រាប់ឃុំរបស់ខ្ញុំ',
-                          )}
-                        </span>
-                      </label>
+                       )}
                     </>
                   )}
 
