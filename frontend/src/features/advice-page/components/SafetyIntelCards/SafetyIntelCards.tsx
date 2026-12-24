@@ -40,6 +40,8 @@ interface MarineSafety {
 
 function levelStyle(level: string | undefined) {
   const up = (level ?? '').toUpperCase();
+  // No data is its own neutral state. Green would look like an all-clear.
+  if (!up || up.includes('UNKNOWN') || up.includes('UNAVAILABLE')) return { background: 'var(--c-well)', color: 'var(--c-fg2)' };
   if (up.includes('CRITICAL') || up.includes('EXTREME') || up.includes('DANGER') || up.includes('UNSAFE') || up.includes('VERY_HIGH')) {
     return { background: 'var(--lvb-red)', color: 'var(--lvc-red)' };
   }
@@ -52,11 +54,17 @@ function levelStyle(level: string | undefined) {
   return { background: 'var(--lvb-green)', color: 'var(--lvc-green)' };
 }
 
+const LEVEL_TEXT: Record<string, [string, string]> = {
+  UNKNOWN: ['Not enough data', 'ទិន្នន័យមិនគ្រប់គ្រាន់'],
+  INLAND_OR_UNAVAILABLE: ['No sea data here', 'គ្មានទិន្នន័យសមុទ្រនៅទីនេះ'],
+};
+
 /** Live Flood Risk (GloFAS), Health/UV/PM2.5 Guide, and Coastal Marine Safety cards. */
 export function SafetyIntelCards() {
   const { t, lang } = useLanguage();
   const { communeCode } = useWeather();
   const code = communeCode || '12';
+  const levelText = (level: string) => (LEVEL_TEXT[level] ? t.L(...LEVEL_TEXT[level]) : level);
 
   const flood = useResource(`intel:flood:${code}`, () =>
     getJson<FloodRisk>(`/alerts/flood-risk?code=${encodeURIComponent(code)}`),
@@ -73,7 +81,7 @@ export function SafetyIntelCards() {
       {/* Flood Risk Card */}
       <SolidCard
         title={t.L('River & flood risk', 'ហានិភ័យទឹកជំនន់')}
-        note={t.L('Open-Meteo GloFAS', 'GloFAS ផ្ទាល់')}
+        note={t.L('Experimental, Open-Meteo GloFAS', 'ពិសោធន៍ Open-Meteo GloFAS')}
       >
         {flood.loading ? (
           <LoadingLines lines={2} height={36} label={t.L('Loading flood risk…', 'កំពុងផ្ទុក…')} />
@@ -83,7 +91,7 @@ export function SafetyIntelCards() {
               className="inline-flex rounded-full px-3 py-1 text-[12px] font-bold"
               style={levelStyle(flood.data.riskLevel)}
             >
-              {flood.data.riskLevel}
+              {levelText(flood.data.riskLevel)}
             </span>
             <dl className="grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-well px-3 py-2">
@@ -115,7 +123,7 @@ export function SafetyIntelCards() {
       {/* Health / Heat / UV / PM2.5 Guide */}
       <SolidCard
         title={t.L('Health, UV & air guide', 'សុខភាព កាំរស្មី UV និងខ្យល់')}
-        note={t.L('Live DataEF', 'DataEF ផ្ទាល់')}
+        note={t.L('Province data, DataEF', 'ទិន្នន័យខេត្ត DataEF')}
       >
         {health.loading ? (
           <LoadingLines lines={2} height={36} label={t.L('Loading health guide…', 'កំពុងផ្ទុក…')} />
@@ -123,13 +131,13 @@ export function SafetyIntelCards() {
           <div className="space-y-2.5 text-[14px]">
             <div className="flex flex-wrap gap-1.5">
               <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-bold" style={levelStyle(health.data.heatLevel)}>
-                {t.L('Heat', 'កម្ដៅ')}: {health.data.heatLevel}
+                {t.L('Heat', 'កម្ដៅ')}: {levelText(health.data.heatLevel)}
               </span>
               <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-bold" style={levelStyle(health.data.uvLevel)}>
-                UV: {health.data.uvLevel}
+                UV: {levelText(health.data.uvLevel)}
               </span>
-              <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-bold" style={levelStyle(health.data.aqiLevel)}>
-                AQI: {health.data.aqiLevel}
+              <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-bold" style={levelStyle('UNKNOWN')}>
+                PM2.5: {typeof health.data.pm25 === 'number' ? `${t.num(health.data.pm25, 1)} µg/m³` : levelText('UNKNOWN')}
               </span>
             </div>
             <ul className="space-y-1 text-[13.5px] leading-relaxed text-fg2">
@@ -156,7 +164,7 @@ export function SafetyIntelCards() {
               className="inline-flex rounded-full px-3 py-1 text-[12px] font-bold"
               style={levelStyle(marine.data.safetyStatus)}
             >
-              {marine.data.safetyStatus}
+              {levelText(marine.data.safetyStatus)}
             </span>
             <dl className="grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-well px-3 py-2">

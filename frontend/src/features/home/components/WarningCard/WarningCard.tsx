@@ -34,10 +34,8 @@ export function WarningCard({ home }: { home: WeatherState }) {
       status.forecast && t.L('3-day forecast', 'ការព្យាករណ៍ ៣ ថ្ងៃ'),
       status.readings && !reading && t.L('province readings', 'ទិន្នន័យខេត្ត'),
       reading && !Number.isFinite(reading.uv) && 'UV',
-      reading && !Number.isFinite(reading.pm25) && 'PM2.5',
       reading && !Number.isFinite(reading.gustKmh) && t.L('gusts', 'ខ្យល់កន្ត្រាក់'),
       reading && !Number.isFinite(reading.heatIndexC) && t.L('heat index', 'សន្ទស្សន៍កម្ដៅ'),
-      reading && !Number.isFinite(reading.rainMm) && t.L('rainfall', 'ទឹកភ្លៀង'),
     ].filter(Boolean).join(t.L(', ', ' និង '));
     const what = t.L(`Missing data for ${missing}.`, `ខ្វះទិន្នន័យសម្រាប់ ${missing}។`);
     return (

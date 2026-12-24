@@ -57,7 +57,8 @@ export function capRecord(c: CommuneDetail, top: Alert | undefined, drill: boole
         event: top ? ALERT_TITLE[top.type].kh : 'គ្មានការព្រមាន',
         urgency: past ? 'Past' : top ? (top.day <= 0 ? 'Immediate' : 'Expected') : 'Unknown',
         severity: LEVELS[level].severity,
-        certainty: past ? 'Observed' : top ? 'Likely' : 'Unknown',
+        // A relayed province reading is not our own observation, and a forecast has no verified likelihood.
+        certainty: top && !past ? 'Possible' : 'Unknown',
         onset,
         headline: dated?.kh ?? (top ? alertMessage(top, 'kh') : noWarningMessage('kh')),
         area: {
