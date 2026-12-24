@@ -799,7 +799,7 @@ export default function AccountPage() {
     <div className="flex min-h-[calc(100svh-40px)] items-center justify-center px-2 py-4 sm:px-4">
       <div className="relative grid w-full max-w-[1220px] overflow-hidden rounded-3xl border border-hair bg-surface shadow-[0_20px_54px_-22px_rgb(8_28_38/0.32)] lg:grid-cols-[0.98fr_1.12fr]">
         {/* Left Branded Value Panel with Layered Teal Paper-Cut Waves */}
-        <div className="relative flex flex-col justify-between gap-4 overflow-hidden bg-[#083D42] px-6 pt-6 pb-14 text-white sm:px-8 sm:pt-7 sm:pb-16 lg:gap-8 lg:py-10 lg:pl-10 lg:pr-20">
+        <div className="relative flex flex-col justify-between gap-4 overflow-hidden bg-[#062E32] px-6 pt-6 pb-16 text-white sm:px-8 sm:pt-7 sm:pb-18 lg:gap-8 lg:py-10 lg:pl-10 lg:pr-28">
           <TealPaperWaveBackdrop />
 
           {/* Top Brand Lockup */}

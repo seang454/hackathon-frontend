@@ -4,80 +4,85 @@ import { motion, useReducedMotion } from 'motion/react';
 import { MOTION_EASE } from '@/components/motion';
 
 /**
- * Multi-layered teal paper-cut wave illustration for the auth brand panel.
- * - Desktop (lg+): organic vertical curves sweeping down the right contour and
- *   terminating seamlessly in var(--c-card) to meet the form panel.
- * - Mobile (<lg): compact horizontal wave along the bottom edge of the top header.
+ * Multi-layered sculptural teal paper-cut wave illustration for the auth brand panel.
+ * - Desktop (lg+): covers ~40% of the right side of the left panel with deep,
+ *   asymmetrical cubic Bézier S-curves and realistic directional paper-cut shadows,
+ *   terminating seamlessly in var(--c-card) to carve into the right form panel.
+ * - Mobile (<lg): deep horizontal paper-cut waves along the bottom edge.
  */
 export function TealPaperWaveBackdrop() {
   const reduce = useReducedMotion();
 
   return (
     <>
-      {/* Desktop right-edge layered paper-cut waves */}
+      {/* Subtle vertical depth wash over the calm deep-teal text zone */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: 'linear-gradient(160deg, #052629 0%, #062E32 55%, #07363B 100%)',
+        }}
+      />
+
+      {/* Desktop right-side sculptural layered paper-cut waves (~40% width) */}
       <svg
         aria-hidden="true"
-        viewBox="0 0 600 800"
+        viewBox="0 0 240 800"
         preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[40%] lg:block"
       >
         <defs>
-          <linearGradient id="teal-wave-base" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#07353A" />
-            <stop offset="55%" stopColor="#083D42" />
-            <stop offset="100%" stopColor="#09454B" />
-          </linearGradient>
-          <filter id="paper-cut-shadow-v" x="-15%" y="-5%" width="130%" height="110%">
-            <feDropShadow dx="-6" dy="4" stdDeviation="7" floodColor="#041E21" floodOpacity="0.34" />
+          <filter id="paper-cut-deep" x="-30%" y="-5%" width="160%" height="110%">
+            <feDropShadow dx="-8" dy="5" stdDeviation="9" floodColor="#021417" floodOpacity="0.46" />
           </filter>
-          <filter id="paper-cut-shadow-edge-v" x="-20%" y="-5%" width="140%" height="110%">
-            <feDropShadow dx="-8" dy="3" stdDeviation="9" floodColor="#03191C" floodOpacity="0.28" />
+          <filter id="paper-cut-mid" x="-30%" y="-5%" width="160%" height="110%">
+            <feDropShadow dx="-9" dy="4" stdDeviation="10" floodColor="#021417" floodOpacity="0.42" />
+          </filter>
+          <filter id="paper-cut-edge" x="-35%" y="-5%" width="170%" height="110%">
+            <feDropShadow dx="-10" dy="4" stdDeviation="11" floodColor="#021417" floodOpacity="0.34" />
           </filter>
         </defs>
 
-        {/* Calm deep teal base behind typography */}
-        <rect width="600" height="800" fill="url(#teal-wave-base)" />
-
-        {/* Layer 1: Deep teal (#0D565D) — sweeps gently through lower-right */}
+        {/* Layer 1: Deep teal (#0A464C) — broadest sweeping S-bend */}
         <motion.path
-          d="M 455 0 C 395 155, 515 280, 440 455 C 375 605, 290 705, 345 800 L 600 800 L 600 0 Z"
-          fill="#0D565D"
-          filter="url(#paper-cut-shadow-v)"
-          initial={reduce ? false : { opacity: 0.75, x: 14 }}
+          d="M 86 0 C 18 110, 14 235, 118 355 S 194 535, 58 675 C 18 725, 36 768, 92 800 L 244 800 L 244 0 Z"
+          fill="#0A464C"
+          filter="url(#paper-cut-deep)"
+          initial={reduce ? false : { opacity: 0.78, x: 12 }}
           animate={reduce ? { opacity: 1, x: 0 } : { opacity: 1, x: [0, -5, 0] }}
           transition={
             reduce
               ? { duration: 0 }
               : {
                   opacity: { duration: 0.5, ease: MOTION_EASE },
-                  x: { duration: 14, repeat: Infinity, ease: 'easeInOut' },
+                  x: { duration: 15, repeat: Infinity, ease: 'easeInOut' },
                 }
           }
         />
 
-        {/* Layer 2: Mid teal (#127078) */}
+        {/* Layer 2: Mid-deep teal (#0F626A) — offset phase crest & valley */}
         <motion.path
-          d="M 492 0 C 445 145, 550 285, 488 455 C 432 605, 385 700, 428 800 L 600 800 L 600 0 Z"
-          fill="#127078"
-          filter="url(#paper-cut-shadow-v)"
-          initial={reduce ? false : { opacity: 0.8, x: 18 }}
-          animate={reduce ? { opacity: 1, x: 0 } : { opacity: 1, x: [0, -7, 0] }}
+          d="M 128 0 C 194 98, 60 218, 80 350 S 212 518, 114 665 C 74 726, 98 768, 140 800 L 244 800 L 244 0 Z"
+          fill="#0F626A"
+          filter="url(#paper-cut-mid)"
+          initial={reduce ? false : { opacity: 0.82, x: 14 }}
+          animate={reduce ? { opacity: 1, x: 0 } : { opacity: 1, x: [0, -6, 0] }}
           transition={
             reduce
               ? { duration: 0 }
               : {
                   opacity: { duration: 0.55, delay: 0.06, ease: MOTION_EASE },
-                  x: { duration: 11, repeat: Infinity, ease: 'easeInOut', delay: 0.4 },
+                  x: { duration: 12, repeat: Infinity, ease: 'easeInOut', delay: 0.4 },
                 }
           }
         />
 
-        {/* Layer 3: Luminous teal (#198B94) */}
+        {/* Layer 3: Luminous teal (#16818B) — counter-sweeping sculptural bend */}
         <motion.path
-          d="M 526 0 C 492 150, 578 295, 528 465 C 484 615, 466 710, 498 800 L 600 800 L 600 0 Z"
-          fill="#198B94"
-          filter="url(#paper-cut-shadow-v)"
-          initial={reduce ? false : { opacity: 0.85, x: 14 }}
+          d="M 166 0 C 102 115, 218 240, 152 380 S 86 558, 178 688 C 208 730, 196 770, 170 800 L 244 800 L 244 0 Z"
+          fill="#16818B"
+          filter="url(#paper-cut-mid)"
+          initial={reduce ? false : { opacity: 0.86, x: 10 }}
           animate={reduce ? { opacity: 1, x: 0 } : { opacity: 1, x: [0, -4, 0] }}
           transition={
             reduce
@@ -89,15 +94,15 @@ export function TealPaperWaveBackdrop() {
           }
         />
 
-        {/* Layer 4: Foreground cut-out matching the right form panel surface */}
+        {/* Layer 4: Foreground cut-out matching the right form panel surface (var(--c-card)) */}
         <path
-          d="M 564 0 C 542 165, 602 315, 566 485 C 538 625, 536 720, 562 800 L 602 800 L 602 0 Z"
+          d="M 206 0 C 148 122, 234 258, 196 408 S 148 595, 214 716 C 228 748, 226 778, 212 800 L 246 800 L 246 0 Z"
           fill="var(--c-card)"
-          filter="url(#paper-cut-shadow-edge-v)"
+          filter="url(#paper-cut-edge)"
         />
       </svg>
 
-      {/* Mobile bottom-edge compact horizontal paper-cut waves */}
+      {/* Mobile bottom-edge sculptural horizontal paper-cut waves */}
       <svg
         aria-hidden="true"
         viewBox="0 0 600 220"
@@ -105,22 +110,16 @@ export function TealPaperWaveBackdrop() {
         className="pointer-events-none absolute inset-0 block h-full w-full lg:hidden"
       >
         <defs>
-          <linearGradient id="teal-wave-mobile-base" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#07353A" />
-            <stop offset="100%" stopColor="#083D42" />
-          </linearGradient>
-          <filter id="paper-cut-shadow-h" x="-5%" y="-20%" width="110%" height="140%">
-            <feDropShadow dx="0" dy="-4" stdDeviation="5" floodColor="#041E21" floodOpacity="0.32" />
+          <filter id="paper-cut-h" x="-5%" y="-25%" width="110%" height="150%">
+            <feDropShadow dx="0" dy="-5" stdDeviation="6" floodColor="#021417" floodOpacity="0.42" />
           </filter>
         </defs>
 
-        <rect width="600" height="220" fill="url(#teal-wave-mobile-base)" />
-
-        {/* Layer 1: #0D565D */}
+        {/* Layer 1: #0A464C */}
         <motion.path
-          d="M 0 156 C 140 128, 250 184, 400 150 C 485 132, 550 144, 600 154 L 600 220 L 0 220 Z"
-          fill="#0D565D"
-          filter="url(#paper-cut-shadow-h)"
+          d="M 0 144 C 125 104, 240 186, 385 134 S 525 148, 600 138 L 600 222 L 0 222 Z"
+          fill="#0A464C"
+          filter="url(#paper-cut-h)"
           initial={reduce ? false : { opacity: 0.8, y: 6 }}
           animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, 3, 0] }}
           transition={
@@ -128,16 +127,16 @@ export function TealPaperWaveBackdrop() {
               ? { duration: 0 }
               : {
                   opacity: { duration: 0.45, ease: MOTION_EASE },
-                  y: { duration: 12, repeat: Infinity, ease: 'easeInOut' },
+                  y: { duration: 13, repeat: Infinity, ease: 'easeInOut' },
                 }
           }
         />
 
-        {/* Layer 2: #127078 */}
+        {/* Layer 2: #0F626A */}
         <motion.path
-          d="M 0 174 C 155 152, 285 198, 435 168 C 510 154, 560 162, 600 172 L 600 220 L 0 220 Z"
-          fill="#127078"
-          filter="url(#paper-cut-shadow-h)"
+          d="M 0 166 C 145 196, 265 126, 415 168 S 545 144, 600 162 L 600 222 L 0 222 Z"
+          fill="#0F626A"
+          filter="url(#paper-cut-h)"
           initial={reduce ? false : { opacity: 0.85, y: 8 }}
           animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, 2.5, 0] }}
           transition={
@@ -145,21 +144,21 @@ export function TealPaperWaveBackdrop() {
               ? { duration: 0 }
               : {
                   opacity: { duration: 0.5, delay: 0.06, ease: MOTION_EASE },
-                  y: { duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 0.4 },
+                  y: { duration: 11, repeat: Infinity, ease: 'easeInOut', delay: 0.4 },
                 }
           }
         />
 
-        {/* Layer 3: #198B94 */}
+        {/* Layer 3: #16818B */}
         <path
-          d="M 0 190 C 175 174, 305 208, 460 184 C 525 174, 568 180, 600 188 L 600 220 L 0 220 Z"
-          fill="#198B94"
-          filter="url(#paper-cut-shadow-h)"
+          d="M 0 184 C 165 154, 295 208, 455 174 S 555 186, 600 180 L 600 222 L 0 222 Z"
+          fill="#16818B"
+          filter="url(#paper-cut-h)"
         />
 
-        {/* Layer 4: Foreground cut-out matching the form panel surface */}
+        {/* Layer 4: Foreground cut-out matching form surface */}
         <path
-          d="M 0 204 C 185 192, 325 218, 480 200 C 540 193, 576 198, 600 204 L 600 222 L 0 222 Z"
+          d="M 0 202 C 175 182, 315 220, 475 194 S 565 202, 600 198 L 600 224 L 0 224 Z"
           fill="var(--c-card)"
         />
       </svg>
