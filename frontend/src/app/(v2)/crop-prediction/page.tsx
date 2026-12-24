@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import dynamic from 'next/dynamic';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { SearchSelect } from '@/components/ui/SearchSelect';
+import { Sheet } from '@/components/ui/Sheet';
 import { MissingNote } from '@/components/ui/SolidCard';
-import { useProvinces } from '@/hooks/useWeatherData';
+import { useCommunesOf, useDistricts, useProvinces, useVillagesOf, type VillageItem } from '@/hooks/useWeatherData';
 import { useResource } from '@/hooks/useResource';
 import { getJson } from '@/lib/api/client';
 import { streamAiAsk } from '@/lib/api/aiStream';
@@ -12,6 +14,9 @@ import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { HarvestPreview, type CropAdvisory, type CropProfile, type LiveHarvestReport } from './HarvestPreview';
 import { PlantingCalendar } from './PlantingCalendar';
+import type { FarmCommunePin, FarmVillagePin } from './FarmLocationMap';
+
+const FarmLocationMap = dynamic(() => import('./FarmLocationMap'), { ssr: false });
 
 const panelClass = 'glass-card min-w-0 rounded-[24px] p-4 text-fg sm:p-6';
 const MIN_AREA = 0.01;
@@ -24,7 +29,18 @@ export default function CropPredictionPage() {
   const provinces = useProvinces();
   const crops = useResource('agriculture:crops', () => getJson<CropProfile[]>('/agriculture/crops'));
 
-  const [provinceCode, setProvinceCode] = useState('');
+  // 4-level map location state (Province -> District -> Commune -> Village)
+  const [provinceCode, setProvinceCode] = useState<string>('');
+  const [districtCode, setDistrictCode] = useState<string | null>(null);
+  const [selectedCommune, setSelectedCommune] = useState<FarmCommunePin | null>(null);
+  const [selectedVillage, setSelectedVillage] = useState<VillageItem | null>(null);
+
+  const districtsRes = useDistricts(provinceCode || null);
+  const communesRes = useCommunesOf(districtCode);
+  const villagesRes = useVillagesOf(selectedCommune?.code ?? null);
+
+  // Popup form modal state
+  const [formOpen, setFormOpen] = useState(false);
   const [cropCode, setCropCode] = useState('');
   const [customCropName, setCustomCropName] = useState('');
   const [areaText, setAreaText] = useState('');
@@ -32,6 +48,7 @@ export default function CropPredictionPage() {
   const [plantingDate, setPlantingDate] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const dateTrigger = useRef<HTMLButtonElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const [report, setReport] = useState<LiveHarvestReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,6 +65,71 @@ export default function CropPredictionPage() {
     () => provinces.data?.data.map(({ code, en, kh }) => ({ value: code, en, kh })) ?? [],
     [provinces.data],
   );
+
+  const districtList = districtsRes.data?.data ?? [];
+  const selectedDistrictObj = districtList.find((d) => d.code === districtCode) ?? null;
+  const communePins = useMemo<FarmCommunePin[]>(
+    () =>
+      (communesRes.data?.data ?? [])
+        .filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon))
+        .map((c) => ({ code: c.code, en: c.en, kh: c.kh, lat: c.lat, lon: c.lon })),
+    [communesRes.data],
+  );
+  const villageList = villagesRes.data ?? [];
+
+  const activeVillagePin = useMemo<FarmVillagePin | null>(() => {
+    if (!selectedVillage) return null;
+    const lat =
+      selectedVillage.lat !== null && Number.isFinite(selectedVillage.lat)
+        ? selectedVillage.lat
+        : selectedCommune?.lat;
+    const lng =
+      selectedVillage.lng !== null && Number.isFinite(selectedVillage.lng)
+        ? selectedVillage.lng
+        : selectedCommune?.lon;
+    if (lat === undefined || lng === undefined) return null;
+    return {
+      code: selectedVillage.code,
+      nameEn: selectedVillage.nameEn,
+      nameKh: selectedVillage.nameKh,
+      lat,
+      lng,
+    };
+  }, [selectedVillage, selectedCommune]);
+
+  const selectProvince = (code: string) => {
+    setProvinceCode(code);
+    setDistrictCode(null);
+    setSelectedCommune(null);
+    setSelectedVillage(null);
+  };
+  const selectDistrict = (code: string) => {
+    setDistrictCode(code);
+    setSelectedCommune(null);
+    setSelectedVillage(null);
+  };
+  const selectCommune = (c: FarmCommunePin) => {
+    setSelectedCommune(c);
+    setSelectedVillage(null);
+  };
+  const stepBack = () => {
+    if (selectedVillage) setSelectedVillage(null);
+    else if (selectedCommune) setSelectedCommune(null);
+    else if (districtCode) setDistrictCode(null);
+    else if (provinceCode) setProvinceCode('');
+  };
+
+  // Exact location label & code used for telemetry + AI prompt
+  const exactLocationLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (selectedVillage) parts.push(lang === 'kh' ? selectedVillage.nameKh : selectedVillage.nameEn);
+    if (selectedCommune) parts.push(lang === 'kh' ? selectedCommune.kh : selectedCommune.en);
+    if (selectedDistrictObj) parts.push(t.pick(selectedDistrictObj));
+    if (province) parts.push(t.pick(province));
+    return parts.join(', ');
+  }, [selectedVillage, selectedCommune, selectedDistrictObj, province, lang, t]);
+
+  const activeLocationCode = selectedCommune?.code ?? districtCode ?? province?.code ?? '';
 
   const cropList = useMemo(() => crops.data ?? [], [crops.data]);
   const isCustomCrop = cropCode === 'CUSTOM';
@@ -82,7 +164,7 @@ export default function CropPredictionPage() {
   const areaError = showErrors && !validArea;
   const waterError = showErrors && !water;
 
-  /** Step 1: Load live Open-Data agricultural telemetry only (0 AI quota used). */
+  /** Step 1: Load live Open-Data agricultural telemetry for the exact pinned location (0 AI quota used). */
   async function runEstimate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!province || !selectedCrop || !plantingDate || !validArea || !water) {
@@ -91,6 +173,7 @@ export default function CropPredictionPage() {
     }
 
     setShowErrors(false);
+    setFormOpen(false);
     abortRef.current?.abort();
     setAiLoading(false);
     setLoading(true);
@@ -109,10 +192,15 @@ export default function CropPredictionPage() {
       streaming: false,
     });
 
+    setTimeout(() => {
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+
     try {
       const advisoryCropCode = selectedCrop.code === 'CUSTOM' ? (cropList[0]?.code ?? 'RICE_WET') : selectedCrop.code;
+      const locCode = activeLocationCode || province.code;
       const advisory = await getJson<CropAdvisory>(
-        `/agriculture/advisory?code=${encodeURIComponent(province.code)}&crop=${encodeURIComponent(advisoryCropCode)}`,
+        `/agriculture/advisory?code=${encodeURIComponent(locCode)}&crop=${encodeURIComponent(advisoryCropCode)}`,
       );
       setReport((prev) => (prev ? { ...prev, advisory } : prev));
     } catch (err) {
@@ -137,14 +225,16 @@ export default function CropPredictionPage() {
 
     const waterLabelEn = report.water === 'irrigation' ? 'rain and irrigation' : 'rain-fed only';
     const waterLabelKh = report.water === 'irrigation' ? 'ទឹកភ្លៀង និងទឹកស្រោចស្រព' : 'ទឹកភ្លៀងប៉ុណ្ណោះ';
+    const locName = exactLocationLabel || t.pick(report.province);
+    const locCode = activeLocationCode || report.province.code;
     const prompt =
       lang === 'kh'
-        ? `សូមប៉ាន់ស្មានទិន្នផលដំណាំ ${report.crop.nameKh} នៅខេត្ត${report.province.kh} លើផ្ទៃដី ${report.area} ហិកតា ដាំនៅថ្ងៃ ${report.plantingDate} ប្រើប្រភពទឹក ${waterLabelKh}។ សូមប្រាប់ជួរទិន្នផលសរុប (តោន) និងក្នុងមួយហិកតា ព្រមទាំងហានិភ័យអាកាសធាតុសំខាន់ៗ។`
-        : `Estimate the harvest yield for ${report.crop.nameEn} in ${report.province.en} province on ${report.area} hectares planted on ${report.plantingDate} using ${waterLabelEn}. Provide expected yield range (tonnes/ha and total tonnes), key weather risks, and practical field actions.`;
+        ? `សូមប៉ាន់ស្មានទិន្នផលដំណាំ ${report.crop.nameKh} នៅទីតាំង ${locName} លើផ្ទៃដី ${report.area} ហិកតា ដាំនៅថ្ងៃ ${report.plantingDate} ប្រើប្រភពទឹក ${waterLabelKh}។ សូមប្រាប់ជួរទិន្នផលសរុប (តោន) និងក្នុងមួយហិកតា ព្រមទាំងហានិភ័យអាកាសធាតុសំខាន់ៗ។`
+        : `Estimate the harvest yield for ${report.crop.nameEn} at ${locName} on ${report.area} hectares planted on ${report.plantingDate} using ${waterLabelEn}. Provide expected yield range (tonnes/ha and total tonnes), key weather risks, and practical field actions.`;
 
     try {
       await streamAiAsk({
-        code: report.province.code,
+        code: locCode,
         crop: report.crop.code === 'CUSTOM' ? undefined : report.crop.code,
         question: prompt,
         token: session?.token,
@@ -189,35 +279,244 @@ export default function CropPredictionPage() {
     <>
       <PageHeader title={t.L('Crop yield', 'ទិន្នផលដំណាំ')}>
         {t.L(
-          'Live weather advisory and AI harvest estimate from your field',
-          'ដំបូន្មានអាកាសធាតុផ្ទាល់ និងការប៉ាន់ស្មានទិន្នផលដោយ AI សម្រាប់ដីដាំដុះរបស់អ្នក',
+          'Pinpoint your exact farm from Province to Village on the map, then run live yield analysis',
+          'ជ្រើសរើសទីតាំងដីដាំដុះពីខេត្តដល់ភូមិលើផែនទី រួចវិភាគទិន្នផលដំណាំផ្ទាល់',
         )}
       </PageHeader>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(280px,0.58fr)_minmax(0,1fr)] lg:gap-5">
-        <form onSubmit={runEstimate} noValidate className={`grid gap-4 ${panelClass}`}>
-          <h2 className="text-lg font-semibold">{t.L('Your field', 'ដីដាំដុះរបស់អ្នក')}</h2>
 
-          <SearchSelect
-            label={t.L('Province', 'ខេត្ត')}
-            searchLabel={t.L('Search provinces', 'ស្វែងរកខេត្ត')}
-            options={provinceOptions}
-            value={province?.code ?? ''}
-            placeholder={
-              rawProvinces.length
-                ? t.L('Choose a province', 'ជ្រើសរើសខេត្ត')
-                : provinces.loading
-                  ? t.L('Loading provinces…', 'កំពុងផ្ទុកបញ្ជីខេត្ត…')
-                  : t.L('Province list unavailable', 'មិនអាចបង្ហាញបញ្ជីខេត្តបាន')
-            }
-            disabled={!rawProvinces.length}
-            error={showErrors && !province ? t.L('Choose a province.', 'សូមជ្រើសរើសខេត្ត។') : undefined}
-            onChange={(code) => setProvinceCode(code)}
+      {/* Interactive Farm Location Picker Map (Province -> District -> Commune -> Village) */}
+      <section className={`mb-5 ${panelClass}`}>
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[17px] font-semibold">
+              {t.L('1. Select your exact farm location', '១. ជ្រើសរើសទីតាំងដីដាំដុះជាក់លាក់')}
+            </h2>
+            <p className="mt-0.5 truncate text-[13.5px] text-fg2">
+              📍 {exactLocationLabel || t.L('Click any province on the map or drill down on the right', 'ចុចលើខេត្តលើផែនទី ឬជ្រើសរើសតាមថ្នាក់នៅខាងស្តាំ')}
+              {activeVillagePin && (
+                <span className="ml-2 font-mono text-[12px] text-accent">
+                  ({activeVillagePin.lat.toFixed(4)}°N, {activeVillagePin.lng.toFixed(4)}°E)
+                </span>
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFormOpen(true)}
+            className="v2-press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-2xl bg-accent px-5 text-[14px] font-semibold text-on-accent shadow-sm"
+          >
+            🌱 {t.L('Make Crop Prediction', 'បង្កើតការព្យាករណ៍ដំណាំ')}
+          </button>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(270px,0.75fr)]">
+          <FarmLocationMap
+            lang={lang}
+            focusProvince={provinceCode || null}
+            communePins={communePins}
+            focusCommune={selectedCommune}
+            focusVillage={activeVillagePin}
+            onSelectProvince={selectProvince}
+            onSelectCommune={selectCommune}
           />
-          {provinces.error && (
-            <MissingNote
-              text={t.L('Could not load the province list.', 'មិនអាចផ្ទុកបញ្ជីខេត្តបានទេ។')}
-              action={t.L('Try again', 'ព្យាយាមម្ដងទៀត')}
-              onRetry={provinces.retry}
+
+          {/* 4-Level Province -> District -> Commune -> Village Drill-Down Panel */}
+          <div className="flex h-[360px] flex-col overflow-hidden rounded-[20px] border border-hair bg-well/65 sm:h-[430px]">
+            <div className="flex items-center justify-between gap-2 border-b border-hair px-3.5 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+                  {!provinceCode
+                    ? t.L('Step 1 · 25 Provinces', 'ថ្នាក់ទី ១ · ខេត្តទាំង ២៥')
+                    : !districtCode
+                      ? t.L('Step 2 · Districts', 'ថ្នាក់ទី ២ · ស្រុក / ខណ្ឌ')
+                      : !selectedCommune
+                        ? t.L('Step 3 · Communes', 'ថ្នាក់ទី ៣ · ឃុំ / សង្កាត់')
+                        : t.L('Step 4 · Villages', 'ថ្នាក់ទី ៤ · ភូមិ')}
+                </p>
+                <p className="truncate text-[14.5px] font-bold text-fg">
+                  {selectedCommune
+                    ? lang === 'kh' ? selectedCommune.kh : selectedCommune.en
+                    : selectedDistrictObj
+                      ? t.pick(selectedDistrictObj)
+                      : province
+                        ? t.pick(province)
+                        : t.L('Cambodia', 'កម្ពុជា')}
+                </p>
+              </div>
+              {provinceCode && (
+                <button
+                  type="button"
+                  onClick={stepBack}
+                  className="v2-press rounded-xl bg-surface px-2.5 py-1 text-[12.5px] font-semibold text-fg shadow-xs hover:bg-fg/10"
+                >
+                  ← {t.L('Back', 'ថយ')}
+                </button>
+              )}
+            </div>
+
+            {/* Scrollable drill-down list */}
+            <div className="flex-1 overflow-y-auto p-2.5">
+              {!provinceCode ? (
+                <ul className="space-y-1">
+                  {rawProvinces.length ? (
+                    rawProvinces.map((p) => (
+                      <li key={p.code}>
+                        <button
+                          type="button"
+                          onClick={() => selectProvince(p.code)}
+                          className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium text-fg transition hover:bg-surface"
+                        >
+                          <span className="truncate">{t.pick(p)}</span>
+                          <span className="text-fg2">›</span>
+                        </button>
+                      </li>
+                    ))
+                  ) : (
+                    <li className="px-2 py-4 text-center text-[13px] text-fg2">
+                      {t.L('Loading provinces…', 'កំពុងផ្ទុកបញ្ជីខេត្ត…')}
+                    </li>
+                  )}
+                </ul>
+              ) : !districtCode ? (
+                <ul className="space-y-1">
+                  {districtList.length ? (
+                    districtList.map((d) => (
+                      <li key={d.code}>
+                        <button
+                          type="button"
+                          onClick={() => selectDistrict(d.code)}
+                          className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium text-fg transition hover:bg-surface"
+                        >
+                          <span className="truncate">{t.pick(d)}</span>
+                          <span className="text-fg2">›</span>
+                        </button>
+                      </li>
+                    ))
+                  ) : (
+                    <li className="px-2 py-4 text-center text-[13px] text-fg2">
+                      {t.L('Loading districts…', 'កំពុងផ្ទុកស្រុក/ខណ្ឌ…')}
+                    </li>
+                  )}
+                </ul>
+              ) : !selectedCommune ? (
+                <ul className="space-y-1">
+                  {communePins.length ? (
+                    communePins.map((c) => (
+                      <li key={c.code}>
+                        <button
+                          type="button"
+                          onClick={() => selectCommune(c)}
+                          className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[13.5px] font-medium text-fg transition hover:bg-surface"
+                        >
+                          <span className="truncate">{lang === 'kh' ? c.kh : c.en}</span>
+                          <span className="text-fg2">›</span>
+                        </button>
+                      </li>
+                    ))
+                  ) : (
+                    <li className="px-2 py-4 text-center text-[13px] text-fg2">
+                      {t.L('Loading communes…', 'កំពុងផ្ទុកឃុំ/សង្កាត់…')}
+                    </li>
+                  )}
+                </ul>
+              ) : (
+                <div className="space-y-2.5 p-1">
+                  <p className="text-[12px] font-semibold text-fg2">
+                    {t.L(`Villages (${villageList.length}) · Click to pin exact farm`, `ភូមិទាំងអស់ (${t.digits(villageList.length)}) · ចុចដើម្បីកំណត់ទីតាំង`)}
+                  </p>
+                  {villageList.length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {villageList.map((v) => {
+                        const active = selectedVillage?.code === v.code;
+                        return (
+                          <button
+                            key={v.code}
+                            type="button"
+                            onClick={() => setSelectedVillage(active ? null : v)}
+                            className={`cursor-pointer rounded-xl border px-2.5 py-1.5 text-[12.5px] font-medium transition ${
+                              active
+                                ? 'border-accent bg-accent text-on-accent shadow-xs'
+                                : 'border-hair bg-surface text-fg hover:border-accent/50'
+                            }`}
+                          >
+                            {lang === 'kh' ? v.nameKh : v.nameEn}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[12.5px] text-fg2">{t.L('Loading villages…', 'កំពុងផ្ទុកបញ្ជីភូមិ…')}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-hair bg-surface/60 p-2.5">
+              <button
+                type="button"
+                onClick={() => setFormOpen(true)}
+                className="v2-press min-h-10 w-full rounded-xl bg-accent px-3 text-[13.5px] font-semibold text-on-accent"
+              >
+                {t.L('Predict Crop for This Location →', 'ព្យាករណ៍ដំណាំសម្រាប់ទីតាំងនេះ →')}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Full-Width Live Field Analysis & Harvest Estimate */}
+      <div ref={resultsRef}>
+        <HarvestPreview
+          className={panelClass}
+          report={report}
+          error={error}
+          aiLoading={aiLoading}
+          quotaReached={quotaReached}
+          onAskAi={() => void runAiGenerate()}
+          fieldName={
+            report
+              ? [
+                  exactLocationLabel || t.pick(report.province),
+                  lang === 'kh' ? report.crop.nameKh : report.crop.nameEn,
+                  `${t.num(report.area, report.area < 1 ? 2 : 1)} ${t.L('ha', 'ហិកតា')}`,
+                ].join(' · ')
+              : ''
+          }
+        />
+      </div>
+
+      {/* Popup Modal Form for Farm & Crop Details */}
+      <Sheet
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        title={t.L('Your field · Crop Prediction', 'ដីដាំដុះរបស់អ្នក · ព្យាករណ៍ដំណាំ')}
+      >
+        <form onSubmit={runEstimate} noValidate className="grid gap-4">
+          {exactLocationLabel ? (
+            <div className="rounded-2xl border border-hair bg-well/70 px-3.5 py-2.5 text-[13px]">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-fg2">
+                {t.L('Selected farm location', 'ទីតាំងដីដាំដុះដែលបានជ្រើស')}
+              </span>
+              <strong className="mt-0.5 block text-[14px] font-semibold text-fg">
+                📍 {exactLocationLabel}
+              </strong>
+            </div>
+          ) : (
+            <SearchSelect
+              label={t.L('Province', 'ខេត្ត')}
+              searchLabel={t.L('Search provinces', 'ស្វែងរកខេត្ត')}
+              options={provinceOptions}
+              value={province?.code ?? ''}
+              placeholder={
+                rawProvinces.length
+                  ? t.L('Choose a province', 'ជ្រើសរើសខេត្ត')
+                  : provinces.loading
+                    ? t.L('Loading provinces…', 'កំពុងផ្ទុកបញ្ជីខេត្ត…')
+                    : t.L('Province list unavailable', 'មិនអាចបង្ហាញបញ្ជីខេត្តបាន')
+              }
+              disabled={!rawProvinces.length}
+              error={showErrors && !province ? t.L('Choose a province.', 'សូមជ្រើសរើសខេត្ត។') : undefined}
+              onChange={selectProvince}
             />
           )}
 
@@ -351,28 +650,12 @@ export default function CropPredictionPage() {
             disabled={!rawProvinces.length || !cropList.length || loading}
             className="v2-press min-h-11 rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-50"
           >
-            {loading ? t.L('Loading field data…', 'កំពុងផ្ទុកទិន្នន័យដីដាំដុះ…') : t.L('Check field data', 'ពិនិត្យទិន្នន័យដីដាំដុះ')}
+            {loading
+              ? t.L('Loading field data…', 'កំពុងផ្ទុកទិន្នន័យដីដាំដុះ…')
+              : t.L('Analyze & Predict Yield', 'វិភាគ និងព្យាករណ៍ទិន្នផល')}
           </button>
         </form>
-
-        <HarvestPreview
-          className={panelClass}
-          report={report}
-          error={error}
-          aiLoading={aiLoading}
-          quotaReached={quotaReached}
-          onAskAi={() => void runAiGenerate()}
-          fieldName={
-            report
-              ? [
-                  t.pick(report.province),
-                  lang === 'kh' ? report.crop.nameKh : report.crop.nameEn,
-                  `${t.num(report.area, report.area < 1 ? 2 : 1)} ${t.L('ha', 'ហិកតា')}`,
-                ].join(' · ')
-              : ''
-          }
-        />
-      </div>
+      </Sheet>
     </>
   );
 }
