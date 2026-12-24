@@ -11,6 +11,7 @@ import { useResource } from '@/hooks/useResource';
 import { useCommune } from '@/hooks/useWeatherData';
 import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
 import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
+import { TealPaperWaveBackdrop } from '@/components/auth/TealPaperWaveBackdrop';
 import { SlidingPillTabs, DURATION_REVEAL, MOTION_EASE } from '@/components/motion';
 import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
 
@@ -796,16 +797,13 @@ export default function AccountPage() {
   // Unauthenticated Split-Card Login / Register View
   return (
     <div className="flex min-h-[calc(100svh-40px)] items-center justify-center px-2 py-4 sm:px-4">
-      <div className="glass-card relative grid w-full max-w-[1220px] overflow-hidden rounded-3xl shadow-[0_20px_54px_-22px_rgb(8_28_38/0.32)] lg:grid-cols-[0.95fr_1.15fr]">
-        {/* Left Branded Value Panel */}
-        <div
-          className="relative flex flex-col justify-between gap-8 overflow-hidden p-7 text-white sm:p-10"
-          style={{
-            background: 'linear-gradient(155deg, #13748a 0%, #0f5f73 52%, #083443 100%)',
-          }}
-        >
+      <div className="relative grid w-full max-w-[1220px] overflow-hidden rounded-3xl border border-hair bg-surface shadow-[0_20px_54px_-22px_rgb(8_28_38/0.32)] lg:grid-cols-[0.98fr_1.12fr]">
+        {/* Left Branded Value Panel with Layered Teal Paper-Cut Waves */}
+        <div className="relative flex flex-col justify-between gap-4 overflow-hidden bg-[#083D42] px-6 pt-6 pb-14 text-white sm:px-8 sm:pt-7 sm:pb-16 lg:gap-8 lg:py-10 lg:pl-10 lg:pr-20">
+          <TealPaperWaveBackdrop />
+
           {/* Top Brand Lockup */}
-          <div className="flex items-center gap-3">
+          <div className="relative z-10 flex items-center gap-3">
             <svg width="36" height="36" viewBox="0 0 30 30" aria-hidden="true" className="shrink-0 rounded-full ring-2 ring-white/25">
               <path d="M0 0h30v30H0z" fill="#0f5f73" />
               <circle cx="20.5" cy="9.5" r="3.8" fill="#ffd98a" />
@@ -821,12 +819,12 @@ export default function AccountPage() {
           </div>
 
           {/* Center Value Proposition & Feature Cards */}
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <h2 className="text-[24px] font-semibold leading-[1.35] sm:text-[28px]">
+          <div className="relative z-10 space-y-5">
+            <div className="space-y-1.5 lg:space-y-2">
+              <h2 className="text-[20px] font-semibold leading-[1.35] sm:text-[23px] lg:text-[28px]">
                 {t.L('Track province weather and crop alerts', 'តាមដានអាកាសធាតុ និងដំណាំគ្រប់ខេត្ត')}
               </h2>
-              <p className="text-[14px] leading-relaxed text-white/85">
+              <p className="text-[13.5px] leading-relaxed text-white/85 lg:text-[14px]">
                 {t.L(
                   'Live commune forecasts, soil moisture, and Khmer farming guidance in one place.',
                   'ព្យាករណ៍អាកាសធាតុតាមឃុំសង្កាត់ សំណើមដី និងការណែនាំកសិកម្មខ្មែរនៅកន្លែងតែមួយ។',
@@ -834,11 +832,11 @@ export default function AccountPage() {
               </p>
             </div>
 
-            <ul className="space-y-2.5">
+            <ul className="hidden space-y-2.5 lg:block">
               {highlights.map(({ icon: Icon, label }) => (
                 <li
                   key={label}
-                  className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-[13.5px] font-medium leading-relaxed text-white/95 backdrop-blur-md"
+                  className="flex items-start gap-3 rounded-2xl border border-white/15 bg-[#062C30]/55 px-4 py-3 text-[13.5px] font-medium leading-relaxed text-white/95 backdrop-blur-md"
                 >
                   <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-cyan-100">
                     <Icon size={15} />
@@ -849,13 +847,13 @@ export default function AccountPage() {
             </ul>
           </div>
 
-          <p className="text-[12px] leading-relaxed text-cyan-100/75">
+          <p className="relative z-10 hidden text-[12px] leading-relaxed text-cyan-100/75 lg:block">
             {t.L('Live weather · Soil & crop guide · AI advisor', 'អាកាសធាតុផ្ទាល់ · ណែនាំដំណាំ · ជំនួយការ AI')}
           </p>
         </div>
 
-        {/* Right Frosted Form Panel */}
-        <div className="relative flex flex-col justify-between gap-6 bg-surface/90 p-6 backdrop-blur-2xl sm:p-10 lg:px-14 lg:py-10">
+        {/* Right Crisp Form Panel */}
+        <div className="relative -mt-px flex flex-col justify-between gap-6 bg-surface p-6 sm:p-10 lg:mt-0 lg:-ml-px lg:px-14 lg:py-10">
           {/* Top utility bar: Back + Language toggle */}
           <div className="flex items-center justify-between gap-2">
             <Link
