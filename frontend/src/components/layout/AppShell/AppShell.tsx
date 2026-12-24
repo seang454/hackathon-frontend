@@ -9,6 +9,7 @@ import { useAppState } from '@/providers/AppStateProvider';
 import { useWeather } from '@/providers/WeatherProvider';
 import { IconMap, IconPin, IconSearch, IconSliders, IconUser } from '@/components/ui/Icons';
 import { DURATION_BASE, DURATION_REVEAL, MOTION_EASE } from '@/components/motion';
+import { NotificationBell } from '../NotificationBell/NotificationBell';
 import { APP_NAV } from '../appNav';
 
 const HOME_PILL_NAV = [
@@ -252,6 +253,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
               </button>
+              <NotificationBell overDark={!scrolled} />
               <button
                 type="button"
                 onClick={() => setSheet('menu')}
@@ -330,6 +332,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
           </button>
+          <NotificationBell />
           <button
             type="button"
             onClick={() => setSheet('menu')}
