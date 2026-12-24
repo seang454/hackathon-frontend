@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { getJson } from '@/lib/api/client';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useResource } from '@/hooks/useResource';
 import { useCommunesOf, useDistricts, useVillagesOf, type VillageItem } from '@/hooks/useWeatherData';
 import { useLanguage } from '@/providers/LanguageProvider';
@@ -265,15 +266,23 @@ interface RainViewerResponse {
 export function LiveRadarPage() {
   const { t, lang, setLang } = useLanguage();
   const { readings, commune, setCommuneCode } = useWeather();
+  const isWide = useMediaQuery('(min-width: 768px)');
 
   const [mode, setMode] = useState<RadarMode>('global');
   const [layer, setLayer] = useState<RadarLayerId>('wind');
+  const [layersOpen, setLayersOpen] = useState(false);
   const [hoveredLayer, setHoveredLayer] = useState<RadarLayerId | null>(null);
   const [model, setModel] = useState<ForecastModel>('ecmwf');
   const [windSpeed, setWindSpeed] = useState<WindAnimSpeed>('normal');
 
   // Province -> District -> Commune -> Village drill-down inspector state
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+
+  // Open side panels automatically on tablet/desktop, keep collapsed on small phone screens
+  useEffect(() => {
+    setLayersOpen(isWide);
+    setInspectorOpen(isWide);
+  }, [isWide]);
   const [inspectProvince, setInspectProvince] = useState<string | null>(null);
   const [inspectDistrict, setInspectDistrict] = useState<string | null>(null);
   const [inspectCommune, setInspectCommune] = useState<CommunePin | null>(null);
@@ -552,47 +561,72 @@ export function LiveRadarPage() {
             />
           )}
 
-          {/* Ventusky-Style Left Floating Layer Pills */}
+          {/* Ventusky-Style Left Floating Layer Toggle + Pills */}
           <aside
             aria-label={t.L('Weather layers', 'ស្រទាប់អាកាសធាតុ')}
             onMouseLeave={() => setHoveredLayer(null)}
-            className="pointer-events-none absolute bottom-16 left-3 top-3 z-[450] flex max-w-[205px] flex-col gap-1 overflow-y-auto pr-1"
+            className="pointer-events-none absolute bottom-16 left-3 top-3 z-[450] flex max-w-[215px] flex-col gap-1 overflow-y-auto pr-1"
           >
-            {RADAR_LAYERS.map((item) => {
-              const active = item.id === layer;
-              const live = formatLayerMetric(item.id, activeReading, lang);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setLayer(item.id)}
-                  onMouseEnter={() => setHoveredLayer(item.id)}
-                  onFocus={() => setHoveredLayer(item.id)}
-                  onBlur={() => setHoveredLayer((cur) => (cur === item.id ? null : cur))}
-                  className={`pointer-events-auto flex items-center justify-between gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold backdrop-blur-md transition ${
-                    active
-                      ? 'bg-[#0f172a]/90 text-white ring-1 ring-amber-400/70 shadow-lg'
-                      : 'bg-[#0f172a]/68 text-white/90 hover:bg-[#0f172a]/88'
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={`grid size-6 shrink-0 place-items-center rounded-full text-[13px] ${
-                        active ? 'bg-amber-500 text-white' : 'bg-white/95 text-[#0f172a]'
-                      }`}
-                    >
-                      {item.icon}
+            <button
+              type="button"
+              onClick={() => setLayersOpen((v) => !v)}
+              aria-expanded={layersOpen}
+              className="pointer-events-auto flex items-center justify-between gap-2 rounded-full bg-[#0f172a]/90 py-1.5 pl-1.5 pr-3 text-left text-[12.5px] font-semibold text-white ring-1 ring-white/25 shadow-lg backdrop-blur-md transition hover:bg-[#0f172a]"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-amber-500 text-[13px] text-white">
+                  {activeLayerDef.icon}
+                </span>
+                <span className="truncate">
+                  {layersOpen
+                    ? t.L('Hide layers', 'លាក់ស្រទាប់')
+                    : lang === 'kh'
+                      ? activeLayerDef.kh
+                      : activeLayerDef.en}
+                </span>
+              </span>
+              <span className="shrink-0 text-[11px] text-white/80">{layersOpen ? '✕' : '▾'}</span>
+            </button>
+
+            {layersOpen &&
+              RADAR_LAYERS.map((item) => {
+                const active = item.id === layer;
+                const live = formatLayerMetric(item.id, activeReading, lang);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setLayer(item.id);
+                      if (!isWide) setLayersOpen(false);
+                    }}
+                    onMouseEnter={() => setHoveredLayer(item.id)}
+                    onFocus={() => setHoveredLayer(item.id)}
+                    onBlur={() => setHoveredLayer((cur) => (cur === item.id ? null : cur))}
+                    className={`pointer-events-auto flex items-center justify-between gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold backdrop-blur-md transition ${
+                      active
+                        ? 'bg-[#0f172a]/90 text-white ring-1 ring-amber-400/70 shadow-lg'
+                        : 'bg-[#0f172a]/68 text-white/90 hover:bg-[#0f172a]/88'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`grid size-6 shrink-0 place-items-center rounded-full text-[13px] ${
+                          active ? 'bg-amber-500 text-white' : 'bg-white/95 text-[#0f172a]'
+                        }`}
+                      >
+                        {item.icon}
+                      </span>
+                      <span className="truncate">{lang === 'kh' ? item.kh : item.en}</span>
                     </span>
-                    <span className="truncate">{lang === 'kh' ? item.kh : item.en}</span>
-                  </span>
-                  {live.value !== '–' && (
-                    <span className="shrink-0 text-[11px] font-bold text-cyan-300/95 tabular-nums">
-                      {live.value.replace(/\s+[NSEW]{1,3}$/, '')}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                    {live.value !== '–' && (
+                      <span className="shrink-0 text-[11px] font-bold text-cyan-300/95 tabular-nums">
+                        {live.value.replace(/\s+[NSEW]{1,3}$/, '')}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
           </aside>
 
           {/* Floating Layer Hover Info Card */}
