@@ -59,16 +59,16 @@ const RAIN_DROPS = [
   },
 ] as const;
 
-/** Glossy V3 hero weather illustration with subtle looping motion from Figma. */
-export function V3WeatherArt({ icon }: { icon: DayIcon }) {
+/** Glossy V3 hero weather illustration with subtle looping motion from Figma (supports day & night). */
+export function V3WeatherArt({ icon, isNight = false }: { icon: DayIcon; isNight?: boolean }) {
   const reduce = useReducedMotion();
-  const showSun = icon === 'sun' || icon === 'hot' || icon === 'cloud' || icon === 'showers';
+  const showCelestial = icon === 'sun' || icon === 'hot' || icon === 'cloud' || icon === 'showers';
   const showCloud = icon !== 'sun' && icon !== 'hot';
   const showRain = icon === 'showers' || icon === 'rain' || icon === 'storm';
 
   return (
     <div className="relative h-[122px] w-[124px] shrink-0 select-none" aria-hidden="true">
-      {showSun && (
+      {showCelestial && !isNight && (
         <>
           <motion.div
             className="absolute size-[78px]"
@@ -96,6 +96,35 @@ export function V3WeatherArt({ icon }: { icon: DayIcon }) {
             <img alt="" className="block size-full max-w-none" src="/weather-v3/sun.svg" />
           </div>
         </>
+      )}
+
+      {showCelestial && isNight && (
+        <motion.div
+          className="absolute size-[62px]"
+          style={{
+            left: showCloud ? 54 : 31,
+            top: showCloud ? 4 : 22,
+          }}
+          initial={{ opacity: 0.88 }}
+          animate={reduce ? { opacity: 0.95 } : { opacity: [0.88, 1, 0.88] }}
+          transition={{ opacity: { duration: 4.5, times: [0, 0.5, 1], ease: 'easeInOut', repeat: Infinity } }}
+        >
+          <svg viewBox="0 0 64 64" className="size-full drop-shadow-[0_4px_14px_rgba(147,197,253,0.45)]">
+            <defs>
+              <radialGradient id="v3-moon-grad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stopColor="#fef9c3" />
+                <stop offset="65%" stopColor="#fde047" />
+                <stop offset="100%" stopColor="#eab308" />
+              </radialGradient>
+            </defs>
+            <path
+              d="M36.5 11.2A20.5 20.5 0 1 0 52.8 43.5 16.5 16.5 0 0 1 36.5 11.2Z"
+              fill="url(#v3-moon-grad)"
+            />
+            <circle cx="48" cy="16" r="1.8" fill="#fef9c3" opacity="0.9" />
+            <circle cx="55" cy="24" r="1.2" fill="#e0f2fe" opacity="0.85" />
+          </svg>
+        </motion.div>
       )}
 
       {showRain && (

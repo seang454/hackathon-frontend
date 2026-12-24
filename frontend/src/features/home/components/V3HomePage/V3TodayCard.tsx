@@ -8,7 +8,7 @@ import { LoadingLines, MissingNote } from '@/components/ui/SolidCard';
 import type { WeatherState } from '@/providers/WeatherProvider';
 import { V3WeatherArt } from './V3WeatherArt';
 
-function translateLiveCondition(raw: string, L: (en: string, kh: string) => string): string {
+export function translateLiveCondition(raw: string, L: (en: string, kh: string) => string): string {
   const s = raw.trim().toLowerCase();
   if (s === 'clear') return L('Clear sky', 'មេឃស្រឡះ');
   if (s === 'sunny') return L('Sunny', 'មានពន្លឺថ្ងៃ');
@@ -21,22 +21,37 @@ function translateLiveCondition(raw: string, L: (en: string, kh: string) => stri
   return raw;
 }
 
+export function observedToIcon(observed: string | undefined): 'storm' | 'rain' | 'showers' | 'cloud' | 'sun' | undefined {
+  if (!observed) return undefined;
+  if (/thunder|storm/i.test(observed)) return 'storm';
+  if (/heavy rain/i.test(observed)) return 'rain';
+  if (/rain|drizzle|shower/i.test(observed)) return 'showers';
+  if (/cloud|overcast|fog|mist/i.test(observed)) return 'cloud';
+  if (/sunny|clear/i.test(observed)) return 'sun';
+  return undefined;
+}
+
 /** Hero Today card from V3 Home, using the webpage's surface/well/accent tokens for light & dark mode. */
 export function V3TodayCard({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
-  const { today, condition, reading: observation, drill, forecastLoading, forecast, now } = home;
+  const { today, condition, reading: observation, drill, forecastLoading, forecast, now, scene } = home;
 
   const reading = drill ? undefined : observation;
   const hasLiveTemp = !drill && typeof reading?.tempC === 'number' && Number.isFinite(reading.tempC);
   const displayTemp = hasLiveTemp ? reading.tempC : today?.maxTempC;
   const observed = hasLiveTemp ? reading?.condition?.trim() : undefined;
   const liveConditionText = observed ? translateLiveCondition(observed, t.L) : condition ? t.pick(condition.label) : '';
-  const observedIcon = !observed ? undefined
-    : /thunder|storm/i.test(observed) ? 'storm'
-    : /heavy rain/i.test(observed) ? 'rain'
-    : /rain|drizzle|shower/i.test(observed) ? 'showers'
-    : /cloud|overcast|fog|mist/i.test(observed) ? 'cloud'
-    : /sunny|clear/i.test(observed) ? 'sun' : undefined;
+  const observedIcon = observedToIcon(observed);
+  const cambodiaHour = now
+    ? Number(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Phnom_Penh',
+          hour: 'numeric',
+          hour12: false,
+        }).format(now),
+      )
+    : null;
+  const isNight = scene.time === 'night' || (cambodiaHour !== null && (cambodiaHour < 6 || cambodiaHour >= 18));
 
   const badgeText = drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ')
     : hasLiveTemp ? t.L('Province reading', 'ទិន្នន័យខេត្ត')
@@ -77,7 +92,9 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
-          <h2 className="text-[17px] font-medium leading-snug">{t.L('Today', 'ថ្ងៃនេះ')}</h2>
+          <h2 className="text-[17px] font-medium leading-snug">
+            {hasLiveTemp ? t.L('Now', 'ឥឡូវនេះ') : t.L('Today', 'ថ្ងៃនេះ')}
+          </h2>
           {today?.date && <span className="text-[14px] text-fg2">{t.dayMonth(today.date)}</span>}
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-fg2">
@@ -92,7 +109,7 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
             <p className="text-[clamp(3rem,17vw,4.5rem)] font-light leading-none tabular-nums sm:text-[84px]">
               <AnimatedNumber value={typeof displayTemp === 'number' ? `${t.num(displayTemp)}°` : '–'} />
             </p>
-            <V3WeatherArt icon={observedIcon ?? condition.icon} />
+            <V3WeatherArt icon={observedIcon ?? condition.icon} isNight={isNight} />
           </div>
 
           <div className="mt-1">

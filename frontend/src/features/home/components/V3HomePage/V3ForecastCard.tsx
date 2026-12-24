@@ -12,13 +12,15 @@ import { LoadingLines, MissingNote } from '@/components/ui/SolidCard';
 import type { ForecastDay } from '@/types/api';
 import type { Level } from '@/types/domain';
 import type { WeatherState } from '@/providers/WeatherProvider';
+import { observedToIcon, translateLiveCondition } from './V3TodayCard';
 
 /** V3 Next 7 days (1-week) card: pill warning chips and an active accent-highlighted row when expanded. */
 export function V3ForecastCard({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
-  const { days, drill, forecastLoading, forecast } = home;
+  const { days, drill, forecastLoading, forecast, reading } = home;
   const [selected, setSelected] = useState<number | null>(null);
   const visibleDays = days?.slice(0, 7) ?? [];
+  const liveTodayCondition = !drill ? reading?.condition?.trim() : undefined;
 
   return (
     <section
@@ -39,6 +41,7 @@ export function V3ForecastCard({ home }: { home: WeatherState }) {
               key={day.date || i}
               day={day}
               index={i}
+              liveCondition={i === 0 ? liveTodayCondition : undefined}
               open={selected === i}
               onToggle={() => setSelected((prev) => (prev === i ? null : i))}
             />
@@ -60,11 +63,13 @@ export function V3ForecastCard({ home }: { home: WeatherState }) {
 function DayRow({
   day,
   index,
+  liveCondition,
   open,
   onToggle,
 }: {
   day: ForecastDay | undefined;
   index: number;
+  liveCondition?: string;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -83,6 +88,10 @@ function DayRow({
   }
 
   const condition = dayCondition(day);
+  const displayIcon = (liveCondition && observedToIcon(liveCondition)) || condition.icon;
+  const displayConditionLabel = liveCondition
+    ? translateLiveCondition(liveCondition, t.L)
+    : t.pick(condition.label);
   const alerts = forecastAlerts([day]);
   const level: Level = levelOf(alerts);
 
@@ -102,7 +111,7 @@ function DayRow({
             open ? 'bg-surface text-accent' : 'bg-well text-fg'
           }`}
         >
-          <WeatherIcon icon={condition.icon} size={24} />
+          <WeatherIcon icon={displayIcon} size={24} />
         </span>
 
         <span className="min-w-0 flex-1">
@@ -110,7 +119,7 @@ function DayRow({
             <span className="text-[15px] font-semibold">{heading}</span>
             <span className={`text-[13px] ${open ? 'opacity-85' : 'text-fg2'}`}>{t.dayMonth(day.date)}</span>
           </span>
-          <span className="block text-[14px] leading-snug">{t.pick(condition.label)}</span>
+          <span className="block text-[14px] leading-snug">{displayConditionLabel}</span>
           <span
             className="mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
             style={{ background: `var(--lvb-${level})`, color: `var(--lvc-${level})` }}
