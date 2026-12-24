@@ -77,14 +77,15 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
   return (
     <section
       aria-label={t.L('Province readings', 'ទិន្នន័យខេត្ត')}
-      className="glass-card rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 text-fg"
+      className="glass-card rounded-2xl p-5 text-fg"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[18px] font-semibold leading-normal">
+        <h2 className="text-[17px] font-medium leading-snug">
           {t.L('Province readings', 'ទិន្នន័យខេត្ត')}
         </h2>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-fg2">
-          DataEF
+          <span aria-hidden="true" className={`size-1.5 rounded-full ${home.liveConnected ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-sky-600 dark:bg-sky-400'}`} />
+          {t.L('Live', 'ផ្ទាល់')}
         </span>
       </div>
 
@@ -155,9 +156,9 @@ function Tile({
           : 'text-fg2';
 
   return (
-    <div className="rounded-[18px] bg-well px-3.5 py-3">
+    <div className="rounded-xl bg-well px-3.5 py-3">
       <dt className="break-words leading-relaxed text-[13px] text-fg2">{label}</dt>
-      <dd className="mt-0.5 break-words leading-relaxed text-[15px] font-semibold tabular-nums">{value}</dd>
+      <dd className="mt-0.5 break-words leading-relaxed text-[15px] font-medium tabular-nums">{value}</dd>
       {hint && <dd className={`mt-0.5 break-words leading-relaxed text-[12px] font-medium ${hintColor}`}>{hint}</dd>}
     </div>
   );

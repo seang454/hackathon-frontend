@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { getJson } from '@/lib/api/client';
+import { IconPin } from '@/components/ui/Icons';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useResource } from '@/hooks/useResource';
 import { useCommunesOf, useDistricts, useVillagesOf, type VillageItem } from '@/hooks/useWeatherData';
@@ -32,7 +33,46 @@ interface LayerDef {
   descKh: string;
   unit: string;
   scale: Array<{ label: string; color: string }>;
-  icon: string;
+}
+
+function LayerIcon({ id, size = 14 }: { id: RadarLayerId; size?: number }) {
+  const props = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true as const,
+  };
+  switch (id) {
+    case 'temp':
+    case 'feels':
+      return <svg {...props}><path d="M14 14.76V3.5a2 2 0 0 0-4 0v11.26a4.5 4.5 0 1 0 4 0z" /></svg>;
+    case 'rain':
+      return <svg {...props}><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" /></svg>;
+    case 'radar':
+      return <svg {...props}><circle cx="12" cy="12" r="9" /><path d="M12 12l5-5" /><circle cx="12" cy="12" r="4" /></svg>;
+    case 'satellite':
+      return <svg {...props}><circle cx="12" cy="12" r="3" /><path d="M4.93 4.93a10 10 0 0 1 14.14 0M7.76 7.76a6 6 0 0 1 8.48 0" /></svg>;
+    case 'clouds':
+      return <svg {...props}><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></svg>;
+    case 'wind':
+    case 'gust':
+      return <svg {...props}><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2M9.6 4.6A2 2 0 1 1 11 8H2m10.6 11.4A2 2 0 1 0 14 16H2" /></svg>;
+    case 'pressure':
+      return <svg {...props}><circle cx="12" cy="12" r="9" /><path d="m16 8-3 5-5 3 3-5z" /></svg>;
+    case 'thunder':
+      return <svg {...props}><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" /></svg>;
+    case 'humidity':
+      return <svg {...props}><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" /><path d="M9 14a3 3 0 0 0 3 3" /></svg>;
+    case 'waves':
+      return <svg {...props}><path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /></svg>;
+    case 'aqi':
+      return <svg {...props}><circle cx="8" cy="12" r="2.5" /><circle cx="16" cy="9" r="3" /><circle cx="15" cy="17" r="2" /></svg>;
+  }
 }
 
 const RADAR_LAYERS: LayerDef[] = [
@@ -44,7 +84,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Live surface air temperature at 2 m above ground.',
     descKh: 'សីតុណ្ហភាពខ្យល់ផ្ទាល់នៅកម្ពស់ ២ ម៉ែត្រពីដី។',
     unit: '°C',
-    icon: '🌡️',
     scale: [
       { label: '40°', color: '#dc2626' },
       { label: '34°', color: '#f97316' },
@@ -61,7 +100,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Heat index combining temperature, humidity, and wind.',
     descKh: 'សីតុណ្ហភាពដែលរាងកាយមានអារម្មណ៍ផ្អែកលើសំណើម និងខ្យល់។',
     unit: '°C',
-    icon: '☀️',
     scale: [
       { label: '42°', color: '#dc2626' },
       { label: '36°', color: '#f97316' },
@@ -78,7 +116,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Rainfall intensity and accumulation across provinces.',
     descKh: 'កម្រិត និងបរិមាណទឹកភ្លៀងធ្លាក់តាមខេត្តនីមួយៗ។',
     unit: 'mm',
-    icon: '🌧️',
     scale: [
       { label: '40+', color: '#dc2626' },
       { label: '20', color: '#f97316' },
@@ -95,7 +132,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Live Doppler precipitation radar echo and moving rain bands.',
     descKh: 'រ៉ាដាភ្លៀងផ្ទាល់ បង្ហាញទិសដៅ និងកម្រិតភ្លៀងកំពុងផ្លាស់ទី។',
     unit: 'dBZ',
-    icon: '📡',
     scale: [
       { label: '55', color: '#dc2626' },
       { label: '45', color: '#f97316' },
@@ -112,7 +148,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Infrared satellite imagery tracking storm tops and cloud cover.',
     descKh: 'រូបភាពផ្កាយរណបតាមដានពពក និងព្យុះពីលើអាកាស។',
     unit: 'IR',
-    icon: '🛰️',
     scale: [
       { label: '100%', color: '#f1f5f9' },
       { label: '60%', color: '#94a3b8' },
@@ -127,7 +162,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Total sky cloud coverage percentage.',
     descKh: 'ភាគរយនៃពពកគ្របដណ្តប់លើផ្ទៃមេឃ។',
     unit: '%',
-    icon: '☁️',
     scale: [
       { label: '100%', color: '#f1f5f9' },
       { label: '50%', color: '#94a3b8' },
@@ -142,7 +176,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Sustained surface wind speed and animated flow direction.',
     descKh: 'ល្បឿន និងទិសដៅខ្យល់បក់ផ្ទាល់លើផ្ទៃដី។',
     unit: 'km/h',
-    icon: '💨',
     scale: [
       { label: '55', color: '#c026d3' },
       { label: '40', color: '#f97316' },
@@ -159,7 +192,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Peak short-duration wind gusts useful for spraying & boating.',
     descKh: 'ល្បឿនខ្យល់កន្ត្រាក់ខ្លាំងបំផុត សម្រាប់ការបាញ់ថ្នាំ និងនេសាទ។',
     unit: 'km/h',
-    icon: '🌬️',
     scale: [
       { label: '60', color: '#c026d3' },
       { label: '45', color: '#f97316' },
@@ -176,7 +208,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Sea-level atmospheric pressure indicating high/low weather systems.',
     descKh: 'សម្ពាធបរិយាកាសបង្ហាញពីប្រព័ន្ធសម្ពាធខ្ពស់ ឬទាប។',
     unit: 'hPa',
-    icon: '🧭',
     scale: [
       { label: '1020', color: '#dc2626' },
       { label: '1012', color: '#22c55e' },
@@ -191,7 +222,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Convective storm activity and lightning risk.',
     descKh: 'សកម្មភាពព្យុះផ្គររន្ទះ និងហានិភ័យរន្ទះបាញ់។',
     unit: 'mm',
-    icon: '⛈️',
     scale: [
       { label: 'High', color: '#dc2626' },
       { label: 'Med', color: '#facc15' },
@@ -206,7 +236,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Relative air humidity affecting comfort and crop fungus risk.',
     descKh: 'សំណើមបរិយាកាសដែលប៉ះពាល់ដល់សុខភាព និងជំងឺដំណាំ។',
     unit: '%',
-    icon: '💧',
     scale: [
       { label: '95%', color: '#2563eb' },
       { label: '75%', color: '#38bdf8' },
@@ -222,7 +251,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Coastal wave height and marine wind for Gulf of Thailand.',
     descKh: 'កម្ពស់រលកសមុទ្រ និងខ្យល់តាមតំបន់ឆ្នេរកម្ពុជា។',
     unit: 'm',
-    icon: '🌊',
     scale: [
       { label: '3.0m', color: '#c026d3' },
       { label: '1.8m', color: '#f97316' },
@@ -238,7 +266,6 @@ const RADAR_LAYERS: LayerDef[] = [
     descEn: 'Fine particulate matter (PM2.5) concentration in the air.',
     descKh: 'កំហាប់ធូលីល្អិត PM2.5 ក្នុងបរិយាកាស។',
     unit: 'µg/m³',
-    icon: '🫧',
     scale: [
       { label: '110', color: '#9333ea' },
       { label: '60', color: '#dc2626' },
@@ -571,11 +598,11 @@ export function LiveRadarPage() {
               type="button"
               onClick={() => setLayersOpen((v) => !v)}
               aria-expanded={layersOpen}
-              className="pointer-events-auto flex items-center justify-between gap-2 rounded-full bg-[#0f172a]/90 py-1.5 pl-1.5 pr-3 text-left text-[12.5px] font-semibold text-white ring-1 ring-white/25 shadow-lg backdrop-blur-md transition hover:bg-[#0f172a]"
+              className="pointer-events-auto flex items-center justify-between gap-2 rounded-[10px] border border-white/15 bg-[#0c1821]/88 py-1.5 pl-2 pr-3 text-left text-[12.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-[#0c1821]"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-amber-500 text-[13px] text-white">
-                  {activeLayerDef.icon}
+                <span className="grid size-6 shrink-0 place-items-center rounded-[8px] bg-accent text-on-accent">
+                  <LayerIcon id={activeLayerDef.id} />
                 </span>
                 <span className="truncate">
                   {layersOpen
@@ -585,7 +612,7 @@ export function LiveRadarPage() {
                       : activeLayerDef.en}
                 </span>
               </span>
-              <span className="shrink-0 text-[11px] text-white/80">{layersOpen ? '✕' : '▾'}</span>
+              <span className="shrink-0 text-[11px] text-white/75">{layersOpen ? '✕' : '▾'}</span>
             </button>
 
             {layersOpen &&
@@ -603,24 +630,24 @@ export function LiveRadarPage() {
                     onMouseEnter={() => setHoveredLayer(item.id)}
                     onFocus={() => setHoveredLayer(item.id)}
                     onBlur={() => setHoveredLayer((cur) => (cur === item.id ? null : cur))}
-                    className={`pointer-events-auto flex items-center justify-between gap-2 rounded-full py-1 pl-1 pr-3 text-left text-[12.5px] font-semibold backdrop-blur-md transition ${
+                    className={`pointer-events-auto flex items-center justify-between gap-2 rounded-[10px] border py-1.5 pl-2 pr-3 text-left text-[12.5px] font-medium backdrop-blur-md transition-colors ${
                       active
-                        ? 'bg-[#0f172a]/90 text-white ring-1 ring-amber-400/70 shadow-lg'
-                        : 'bg-[#0f172a]/68 text-white/90 hover:bg-[#0f172a]/88'
+                        ? 'border-white/25 bg-[#0c1821]/95 text-white'
+                        : 'border-white/10 bg-[#0c1821]/72 text-white/88 hover:bg-[#0c1821]/90'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <span
-                        className={`grid size-6 shrink-0 place-items-center rounded-full text-[13px] ${
-                          active ? 'bg-amber-500 text-white' : 'bg-white/95 text-[#0f172a]'
+                        className={`grid size-6 shrink-0 place-items-center rounded-[7px] ${
+                          active ? 'bg-accent text-on-accent' : 'bg-white/10 text-white/80'
                         }`}
                       >
-                        {item.icon}
+                        <LayerIcon id={item.id} />
                       </span>
                       <span className="truncate">{lang === 'kh' ? item.kh : item.en}</span>
                     </span>
                     {live.value !== '–' && (
-                      <span className="shrink-0 text-[11px] font-bold text-cyan-300/95 tabular-nums">
+                      <span className="shrink-0 text-[11px] font-medium text-sky-300 tabular-nums">
                         {live.value.replace(/\s+[NSEW]{1,3}$/, '')}
                       </span>
                     )}
@@ -631,21 +658,22 @@ export function LiveRadarPage() {
 
           {/* Floating Layer Hover Info Card */}
           {hoveredLayerDef && (
-            <div className="pointer-events-none absolute left-[220px] top-3 z-[455] hidden w-[250px] rounded-2xl border border-white/20 bg-[#0f172a]/88 p-3 text-white shadow-2xl backdrop-blur-xl sm:block">
+            <div className="pointer-events-none absolute left-[228px] top-3 z-[455] hidden w-[252px] rounded-2xl border border-white/14 bg-[#0c1821]/92 p-3 text-white backdrop-blur-md sm:block">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[13px] font-bold">
-                  <span>{hoveredLayerDef.icon}</span>
+                <span className="flex items-center gap-2 text-[13px] font-medium">
+                  <LayerIcon id={hoveredLayerDef.id} />
                   <span>{lang === 'kh' ? hoveredLayerDef.kh : hoveredLayerDef.en}</span>
                 </span>
-                <span className="rounded-lg bg-amber-400/20 px-2 py-0.5 text-[12px] font-bold text-amber-300 tabular-nums">
+                <span className="rounded-[6px] bg-white/12 px-2 py-0.5 text-[12px] font-medium text-sky-300 tabular-nums">
                   {formatLayerMetric(hoveredLayerDef.id, activeReading, lang).value}
                 </span>
               </div>
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-white/80">
+              <p className="mt-1.5 text-[12px] leading-relaxed text-white/75">
                 {lang === 'kh' ? hoveredLayerDef.descKh : hoveredLayerDef.descEn}
               </p>
-              <p className="mt-1.5 text-[10.5px] font-medium text-cyan-300/90">
-                📍 {activeLocationLabel}
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-white/70">
+                <IconPin size={13} className="shrink-0" />
+                <span className="truncate">{activeLocationLabel}</span>
               </p>
             </div>
           )}
@@ -654,22 +682,22 @@ export function LiveRadarPage() {
           {inspectorOpen && (
             <aside
               aria-label={t.L('Area inspector', 'ពិនិត្យតំបន់តាមថ្នាក់')}
-              className={`pointer-events-auto absolute top-3 z-[460] flex max-h-[calc(100%-84px)] w-[280px] flex-col overflow-hidden rounded-2xl border border-white/20 bg-[#0f172a]/82 text-white shadow-2xl backdrop-blur-xl sm:w-[300px] ${
+              className={`pointer-events-auto absolute top-3 z-[460] flex max-h-[calc(100%-84px)] w-[280px] flex-col overflow-hidden rounded-2xl border border-white/14 bg-[#0c1821]/88 text-white backdrop-blur-md sm:w-[300px] ${
                 mode === 'cambodia' ? 'right-14' : 'right-3'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 border-b border-white/15 px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2 border-b border-white/12 px-3.5 py-2.5">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                  <p className="text-[11.5px] font-medium text-sky-300">
                     {!inspectProvince
-                      ? t.L('Step 1 · 25 Provinces', 'ថ្នាក់ទី ១ · ខេត្តទាំង ២៥')
+                      ? t.L('Step 1 · 25 provinces', 'ថ្នាក់ទី ១ · ខេត្តទាំង ២៥')
                       : !inspectDistrict
                         ? t.L('Step 2 · Districts', 'ថ្នាក់ទី ២ · ស្រុក / ខណ្ឌ')
                         : !inspectCommune
                           ? t.L('Step 3 · Communes', 'ថ្នាក់ទី ៣ · ឃុំ / សង្កាត់')
                           : t.L('Step 4 · Villages', 'ថ្នាក់ទី ៤ · ភូមិ')}
                   </p>
-                  <p className="truncate text-[14px] font-bold">
+                  <p className="truncate text-[14px] font-medium">
                     {inspectCommune
                       ? lang === 'kh' ? inspectCommune.kh : inspectCommune.en
                       : selectedDistrictObj
@@ -807,8 +835,9 @@ export function LiveRadarPage() {
                     {inspectVillage && (
                       <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-2.5 text-[12px]">
                         <div className="flex items-center justify-between gap-2">
-                          <strong className="truncate text-[13px] font-bold text-amber-200">
-                            📍 {lang === 'kh' ? inspectVillage.nameKh : inspectVillage.nameEn}
+                          <strong className="flex min-w-0 items-center gap-1.5 truncate text-[13px] font-medium text-white">
+                            <IconPin size={13} className="shrink-0 text-sky-300" />
+                            <span className="truncate">{lang === 'kh' ? inspectVillage.nameKh : inspectVillage.nameEn}</span>
                           </strong>
                           <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10.5px] text-white/75">
                             {inspectVillage.code}

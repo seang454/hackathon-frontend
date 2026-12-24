@@ -104,11 +104,11 @@ function formatBadge(layer: RadarLayerId, val: number | null): string {
 function buildRichTooltip(title: string, r: Reading | undefined, layer: RadarLayerId, lang: 'en' | 'kh'): string {
   if (!r) return `<strong>${title}</strong>`;
   const active = formatLayerMetric(layer, r, lang);
-  const rainText = r.rainMm > 0 ? ` · 🌧 ${r.rainMm.toFixed(1)} mm` : '';
+  const rainText = r.rainMm > 0 ? ` · ${r.rainMm.toFixed(1)} mm` : '';
   return (
     `<div style="min-width:140px;line-height:1.35;">` +
-    `<div style="font-weight:700;font-size:12.5px;margin-bottom:2px;">${title}</div>` +
-    `<div style="font-weight:600;color:#0369a1;font-size:11.5px;">${active.label}: ${active.value}</div>` +
+    `<div style="font-weight:600;font-size:12.5px;margin-bottom:2px;">${title}</div>` +
+    `<div style="font-weight:500;color:#0f5f73;font-size:11.5px;">${active.label}: ${active.value}</div>` +
     `<div style="font-size:11px;color:#475569;margin-top:2px;">${Math.round(r.tempC)}°C · ${Math.round(r.humidity)}% · ${Math.round(r.windKmh)} km/h ${r.windDir || ''}${rainText}</div>` +
     `</div>`
   );

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import {
   IconArrowUp,
   IconCheck,
@@ -68,17 +68,6 @@ interface BackendHistoryRow {
 }
 
 const STORAGE_PREFIX = 'wfc.chat.threads.v1:';
-
-function greeting(hour: number, lang: 'en' | 'kh') {
-  if (lang === 'kh') {
-    if (hour < 12) return 'អរុណសួស្ដី';
-    if (hour < 18) return 'ទិវាសួស្ដី';
-    return 'សាយ័ណ្ហសួស្ដី';
-  }
-  if (hour < 12) return 'Good Morning';
-  if (hour < 18) return 'Good Afternoon';
-  return 'Good Evening';
-}
 
 function loadLocalThreads(storageKey: string): ChatThread[] {
   try {
@@ -256,7 +245,7 @@ function QuickClarifyCard({
 export function AiChatPage() {
   const { t, lang } = useLanguage();
   const { session } = useAppState();
-  const { commune, communeCode, now } = useWeather();
+  const { commune, communeCode } = useWeather();
   const reduce = useReducedMotion();
 
   const crops = useResource('agriculture:crops', () => getJson<CropOption[]>('/agriculture/crops'));
@@ -391,8 +380,6 @@ export function AiChatPage() {
     : lang === 'kh'
       ? 'កម្ពុជា'
       : 'Cambodia';
-  const hour = now !== null ? new Date(now).getHours() : 12;
-  const userName = session?.fullName?.split(' ')[0];
 
   const examples = [
     {
@@ -836,7 +823,7 @@ export function AiChatPage() {
               {t.L('Cambodia Agri-AI · RAG', 'ជំនួយការ AI កសិកម្ម')}
             </span>
             <span className="hidden items-center gap-1.5 rounded-full bg-well px-3 py-1.5 text-[12px] font-medium text-fg2 sm:inline-flex">
-              <span aria-hidden="true" className="size-2 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
               {placeName}
             </span>
           </div>
@@ -855,27 +842,17 @@ export function AiChatPage() {
         <div className="flex min-h-0 flex-1 flex-col justify-between gap-4 pt-4">
           {isEmpty ? (
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center py-4 sm:py-8">
-              <motion.div
+              <div
                 aria-hidden="true"
-                animate={reduce ? undefined : { scale: [1, 1.06, 1] }}
-                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                className="relative mb-5 size-16 rounded-full shadow-[0_12px_34px_-6px_rgba(15,95,115,0.55)]"
-                style={{
-                  background:
-                    'radial-gradient(circle at 32% 28%, #e0f7ff 0%, #5fd3e6 36%, #0f5f73 78%, #073342 100%)',
-                }}
+                className="mb-5 grid size-12 place-items-center rounded-2xl border border-hair bg-well text-accent"
               >
-                <span className="absolute inset-1.5 rounded-full bg-gradient-to-tr from-transparent via-white/30 to-white/70 blur-[2px]" />
-              </motion.div>
+                <IconSparkles size={22} />
+              </div>
 
-              <h1 className="text-center text-[26px] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[34px]">
-                {greeting(hour, lang)}
-                {userName ? `, ${userName}` : ''}
-                <span className="mt-1 block">
-                  {t.L("What's on ", 'តើអ្នកចង់សួរអ្វីអំពី ')}
-                  <span className="bg-gradient-to-r from-accent via-cyan-500 to-sky-500 bg-clip-text text-transparent">
-                    {t.L('your mind?', 'អាកាសធាតុ ឬដំណាំ?')}
-                  </span>
+              <h1 className="text-center text-[24px] font-medium leading-tight tracking-[-0.01em] text-fg sm:text-[32px]">
+                {t.L('Cambodia weather & farming advisor', 'ជំនួយការអាកាសធាតុ និងកសិកម្មកម្ពុជា')}
+                <span className="mt-1.5 block text-[16px] font-normal text-fg2 sm:text-[18px]">
+                  {t.L('Ask about live weather, crops, soil, or upload a field photo', 'សួរអំពីអាកាសធាតុផ្ទាល់ ដំណាំ ដី ឬផ្ញើរូបភាពដំណាំ')}
                 </span>
               </h1>
             </div>

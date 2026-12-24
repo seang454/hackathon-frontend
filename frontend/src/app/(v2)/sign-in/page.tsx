@@ -263,17 +263,10 @@ export default function AccountPage() {
     return (
       <div className="py-3">
         <div className="mx-auto max-w-[1180px] space-y-5">
-          {/* Hero Profile Card matching reference layout */}
-          <section className="glass-card overflow-hidden rounded-[30px] shadow-[0_20px_54px_-20px_rgb(8_28_38/0.3)]">
-            {/* Aurora Gradient Cover Banner */}
-            <div
-              className="relative h-32 w-full sm:h-40"
-              style={{
-                background:
-                  'linear-gradient(115deg, #0f5f73 0%, #22d3ee 32%, #f59e0b 68%, #38bdf8 100%)',
-              }}
-            >
-              <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-transparent" />
+          {/* Hero Profile Card */}
+          <section className="glass-card overflow-hidden rounded-[20px]">
+            {/* Calm Monsoon-Teal Header Strip */}
+            <div className="relative h-28 w-full bg-accent sm:h-32">
               <div className="relative z-10 flex items-center justify-between gap-2 p-4">
                 <Link
                   href="/"
@@ -356,17 +349,17 @@ export default function AccountPage() {
                 {/* Right: Current Plan & Role + Saved Communes Chips */}
                 <div className="flex flex-col gap-4 lg:items-end lg:text-right">
                   <div>
-                    <p className="text-[12px] font-semibold uppercase tracking-wider text-fg2">
+                    <p className="text-[12px] font-medium text-fg2">
                       {t.L('Current plan & role', 'គម្រោង និងតួនាទីបច្ចុប្បន្ន')}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5 lg:justify-end">
-                      <span className="rounded-full bg-well px-3.5 py-1 text-[13px] font-semibold text-fg">
+                      <span className="rounded-[8px] bg-well px-3 py-1 text-[13px] font-medium text-fg">
                         {plan
                           ? `${lang === 'kh' ? plan.nameKh : plan.nameEn} · ${t.digits(plan.aiDailyLimit)}/${t.L('day', 'ថ្ងៃ')}`
                           : t.L('Free Plan', 'គម្រោងឥតគិតថ្លៃ')}
                       </span>
                       {me?.role && (
-                        <span className="rounded-full bg-accent/12 px-3 py-1 text-[12.5px] font-bold text-accent">
+                        <span className="rounded-[8px] bg-accent/12 px-2.5 py-1 text-[12px] font-medium text-accent">
                           {me.role.replace('ROLE_', '')}
                         </span>
                       )}
@@ -374,7 +367,7 @@ export default function AccountPage() {
                   </div>
 
                   <div>
-                    <p className="text-[12px] font-semibold uppercase tracking-wider text-fg2">
+                    <p className="text-[12px] font-medium text-fg2">
                       {t.L('Quick communes', 'ឃុំសង្កាត់សំខាន់ៗ')}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5 lg:justify-end">

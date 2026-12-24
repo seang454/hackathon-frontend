@@ -72,15 +72,15 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
   return (
     <section
       aria-label={t.L("Today's weather", 'អាកាសធាតុថ្ងៃនេះ')}
-      className="glass-card rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 text-fg"
+      className="glass-card rounded-2xl p-5 text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
-          <h2 className="text-[18px] font-semibold leading-normal">{t.L('Today', 'ថ្ងៃនេះ')}</h2>
-          {today?.date && <span className="text-[15px] text-fg2">{t.dayMonth(today.date)}</span>}
+          <h2 className="text-[17px] font-medium leading-snug">{t.L('Today', 'ថ្ងៃនេះ')}</h2>
+          {today?.date && <span className="text-[14px] text-fg2">{t.dayMonth(today.date)}</span>}
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-well px-2.5 py-1 text-[13px] font-medium text-fg2">
-          {hasLiveTemp && <span aria-hidden="true" className="size-2 rounded-full bg-accent" />}
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-fg2">
+          {hasLiveTemp && <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />}
           {badgeText}
         </span>
       </div>
@@ -103,9 +103,9 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
           </div>
 
           <dl className="mt-4 grid grid-cols-3 gap-2">
-            <StatTile icon={<IconWind size={20} />} label={reading?.windKmh == null ? t.L('Peak gust', 'ខ្យល់កន្ត្រាក់') : t.L('Wind', 'ខ្យល់')} value={windVal} />
-            <StatTile icon={<IconDrop size={20} />} label={t.L('Humidity', 'សំណើម')} value={humidityVal} />
-            <StatTile icon={<IconUmbrella size={20} />} label={t.L('Rain chance', 'ឱកាសភ្លៀង')} value={rainChanceVal} />
+            <StatTile icon={<IconWind size={16} />} label={reading?.windKmh == null ? t.L('Peak gust', 'ខ្យល់កន្ត្រាក់') : t.L('Wind', 'ខ្យល់')} value={windVal} />
+            <StatTile icon={<IconDrop size={16} />} label={t.L('Humidity', 'សំណើម')} value={humidityVal} />
+            <StatTile icon={<IconUmbrella size={16} />} label={t.L('Rain chance', 'ឱកាសភ្លៀង')} value={rainChanceVal} />
           </dl>
         </>
       ) : forecastLoading ? (

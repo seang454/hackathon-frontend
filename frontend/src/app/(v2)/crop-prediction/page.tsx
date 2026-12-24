@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { IconPin, IconSprout } from '@/components/ui/Icons';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { Sheet } from '@/components/ui/Sheet';
 import { MissingNote } from '@/components/ui/SolidCard';
@@ -18,7 +19,7 @@ import type { FarmCommunePin, FarmVillagePin } from './FarmLocationMap';
 
 const FarmLocationMap = dynamic(() => import('./FarmLocationMap'), { ssr: false });
 
-const panelClass = 'glass-card min-w-0 rounded-[24px] p-4 text-fg sm:p-6';
+const panelClass = 'glass-card min-w-0 rounded-2xl p-5 text-fg';
 const MIN_AREA = 0.01;
 const MAX_AREA = 100_000;
 const errorClass = 'mt-1.5 text-sm text-[var(--lvc-red)]';
@@ -286,15 +287,18 @@ export default function CropPredictionPage() {
 
       {/* Interactive Farm Location Picker Map (Province -> District -> Commune -> Village) */}
       <section className={`mb-5 ${panelClass}`}>
-        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[17px] font-semibold">
+            <h2 className="text-[17px] font-medium">
               {t.L('1. Select your exact farm location', '១. ជ្រើសរើសទីតាំងដីដាំដុះជាក់លាក់')}
             </h2>
-            <p className="mt-0.5 truncate text-[13.5px] text-fg2">
-              📍 {exactLocationLabel || t.L('Click any province on the map or drill down on the right', 'ចុចលើខេត្តលើផែនទី ឬជ្រើសរើសតាមថ្នាក់នៅខាងស្តាំ')}
+            <p className="mt-1 flex items-center gap-1.5 truncate text-[13.5px] text-fg2">
+              <IconPin size={14} className="shrink-0 text-fg2" />
+              <span className="truncate">
+                {exactLocationLabel || t.L('Click any province on the map or drill down on the right', 'ចុចលើខេត្តលើផែនទី ឬជ្រើសរើសតាមថ្នាក់នៅខាងស្តាំ')}
+              </span>
               {activeVillagePin && (
-                <span className="ml-2 font-mono text-[12px] text-accent">
+                <span className="ml-1 shrink-0 font-mono text-[12px] text-accent tabular-nums">
                   ({activeVillagePin.lat.toFixed(4)}°N, {activeVillagePin.lng.toFixed(4)}°E)
                 </span>
               )}
@@ -303,9 +307,10 @@ export default function CropPredictionPage() {
           <button
             type="button"
             onClick={() => setFormOpen(true)}
-            className="v2-press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-2xl bg-accent px-5 text-[14px] font-semibold text-on-accent shadow-sm"
+            className="v2-press inline-flex min-h-10 shrink-0 items-center gap-2 rounded-[10px] bg-accent px-4 text-[14px] font-medium text-on-accent"
           >
-            🌱 {t.L('Make Crop Prediction', 'បង្កើតការព្យាករណ៍ដំណាំ')}
+            <IconSprout size={16} />
+            {t.L('Make crop prediction', 'បង្កើតការព្យាករណ៍ដំណាំ')}
           </button>
         </div>
 
@@ -321,19 +326,19 @@ export default function CropPredictionPage() {
           />
 
           {/* 4-Level Province -> District -> Commune -> Village Drill-Down Panel */}
-          <div className="flex h-[360px] flex-col overflow-hidden rounded-[20px] border border-hair bg-well/65 sm:h-[430px]">
+          <div className="flex h-[360px] flex-col overflow-hidden rounded-xl border border-hair bg-well/65 sm:h-[430px]">
             <div className="flex items-center justify-between gap-2 border-b border-hair px-3.5 py-2.5">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+                <p className="text-[12px] font-medium text-accent">
                   {!provinceCode
-                    ? t.L('Step 1 · 25 Provinces', 'ថ្នាក់ទី ១ · ខេត្តទាំង ២៥')
+                    ? t.L('Step 1 · 25 provinces', 'ថ្នាក់ទី ១ · ខេត្តទាំង ២៥')
                     : !districtCode
                       ? t.L('Step 2 · Districts', 'ថ្នាក់ទី ២ · ស្រុក / ខណ្ឌ')
                       : !selectedCommune
                         ? t.L('Step 3 · Communes', 'ថ្នាក់ទី ៣ · ឃុំ / សង្កាត់')
                         : t.L('Step 4 · Villages', 'ថ្នាក់ទី ៤ · ភូមិ')}
                 </p>
-                <p className="truncate text-[14.5px] font-bold text-fg">
+                <p className="truncate text-[14.5px] font-medium text-fg">
                   {selectedCommune
                     ? lang === 'kh' ? selectedCommune.kh : selectedCommune.en
                     : selectedDistrictObj
@@ -493,12 +498,13 @@ export default function CropPredictionPage() {
       >
         <form onSubmit={runEstimate} noValidate className="grid gap-4">
           {exactLocationLabel ? (
-            <div className="rounded-2xl border border-hair bg-well/70 px-3.5 py-2.5 text-[13px]">
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-fg2">
+            <div className="rounded-xl border border-hair bg-well/70 px-3.5 py-2.5 text-[13px]">
+              <span className="block text-[12px] font-medium text-fg2">
                 {t.L('Selected farm location', 'ទីតាំងដីដាំដុះដែលបានជ្រើស')}
               </span>
-              <strong className="mt-0.5 block text-[14px] font-semibold text-fg">
-                📍 {exactLocationLabel}
+              <strong className="mt-0.5 flex items-center gap-1.5 text-[14px] font-medium text-fg">
+                <IconPin size={14} className="shrink-0 text-fg2" />
+                <span>{exactLocationLabel}</span>
               </strong>
             </div>
           ) : (

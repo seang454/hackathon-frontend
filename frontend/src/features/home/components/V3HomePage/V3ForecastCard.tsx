@@ -23,11 +23,11 @@ export function V3ForecastCard({ home }: { home: WeatherState }) {
   return (
     <section
       aria-label={t.L('Daily forecast', 'ការព្យាករណ៍ប្រចាំថ្ងៃ')}
-      className="glass-card rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 text-fg"
+      className="glass-card rounded-2xl p-5 text-fg"
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[18px] font-semibold leading-normal">{t.L('Daily forecast', 'ការព្យាករណ៍ប្រចាំថ្ងៃ')}</h2>
-        <p className="text-[13px] font-medium text-fg2">
+        <h2 className="text-[17px] font-medium leading-snug">{t.L('Daily forecast', 'ការព្យាករណ៍ប្រចាំថ្ងៃ')}</h2>
+        <p className="text-[13px] text-fg2">
           {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('High / low', 'ខ្ពស់ / ទាប')}
         </p>
       </div>
@@ -87,13 +87,13 @@ function DayRow({
   const level: Level = levelOf(alerts);
 
   return (
-    <li className="overflow-hidden rounded-[22px]">
+    <li className="overflow-hidden rounded-xl">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={onToggle}
-        className={`v2-press flex w-full items-center gap-2 rounded-[22px] px-2 py-3 sm:gap-3 sm:px-3 text-left transition-colors ${
+        className={`v2-press flex w-full items-center gap-2 rounded-xl px-2 py-3 sm:gap-3 sm:px-3 text-left transition-colors ${
           open ? 'bg-accent text-on-accent' : 'hover:bg-well/70'
         }`}
       >

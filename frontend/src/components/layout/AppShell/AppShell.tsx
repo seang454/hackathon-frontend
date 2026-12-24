@@ -141,45 +141,43 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {!standalone && (
         <motion.header
-          initial={reduce ? false : { opacity: 0, y: -14 }}
+          initial={reduce ? false : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-          className={`fixed z-40 transition-all duration-300 ease-out ${
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className={`fixed z-40 transition-[top,left,right] duration-300 ease-out ${
             scrolled
               ? isHome
-                ? 'inset-x-4 top-[max(14px,env(safe-area-inset-top))] lg:inset-x-10 lg:top-4'
-                : 'inset-x-4 top-[max(14px,env(safe-area-inset-top))] lg:inset-x-4 lg:top-4'
+                ? 'inset-x-4 top-[max(12px,env(safe-area-inset-top))] lg:inset-x-10 lg:top-4'
+                : 'inset-x-4 top-[max(12px,env(safe-area-inset-top))] lg:inset-x-4 lg:top-4'
               : 'inset-x-0 top-0'
           }`}
         >
         {isHome ? (
           <div
             data-scrolled={scrolled}
-            className={`liquid-glass-bar mx-auto flex items-center justify-between gap-2 transition-all duration-300 ease-out ${
+            className={`liquid-glass-bar mx-auto flex items-center justify-between gap-2 transition-[max-width,border-radius,padding,background-color,border-color] duration-300 ease-out ${
               scrolled
                 ? 'h-14 max-w-[1180px] rounded-full px-2.5'
                 : 'h-16 w-full max-w-none rounded-none border-x-0 border-t-0 px-4 sm:px-6 lg:px-10'
             }`}
           >
             {/* Left: Brand + Search */}
-            <div className="flex min-w-0 items-center gap-1.5">
-              <div className={`min-w-0 pr-1 transition-colors ${scrolled ? 'text-fg' : 'text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]'}`}><Brand /></div>
-              <motion.button
+            <div className="flex min-w-0 items-center gap-2">
+              <div className={`min-w-0 pr-1 transition-colors ${scrolled ? 'text-fg' : 'text-white'}`}><Brand /></div>
+              <button
                 type="button"
-                whileHover={reduce ? undefined : { scale: 1.04 }}
-                whileTap={reduce ? undefined : { scale: 0.95 }}
                 onClick={() => setSheet('place')}
                 aria-label={t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}
-                title={t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}
-                className={`flex h-9 items-center gap-2 rounded-full px-3 text-[13.5px] font-medium transition-colors ${
+                title={t.L('Search', 'ស្វែងរក')}
+                className={`v2-press flex h-9 items-center gap-2 rounded-full px-3 text-[13.5px] font-medium transition-colors ${
                   scrolled
                     ? 'bg-fg/[0.06] text-fg2 hover:bg-fg/12 hover:text-fg'
-                    : 'border border-white/20 bg-white/12 text-white hover:bg-white/22'
+                    : 'border border-white/20 bg-white/12 text-white hover:bg-white/20'
                 }`}
               >
                 <IconSearch size={16} className="shrink-0" />
-                <span className="hidden xl:inline">{t.L('Search…', 'ស្វែងរក…')}</span>
-              </motion.button>
+                <span className="hidden xl:inline">{t.L('Search', 'ស្វែងរក')}</span>
+              </button>
             </div>
 
             {/* Center: Liquid Glass Floating Pill Navigation */}
@@ -223,72 +221,64 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {/* Right: Locate me + Language + Display */}
             <div className="flex shrink-0 items-center gap-1">
-              <motion.button
+              <button
                 type="button"
-                whileHover={reduce ? undefined : { scale: 1.04 }}
-                whileTap={reduce ? undefined : { scale: 0.95 }}
                 onClick={() => void detectLocation()}
                 disabled={locating}
                 aria-label={t.L('Detect my current location', 'រកទីតាំងបច្ចុប្បន្នរបស់ខ្ញុំ')}
                 title={t.L('Detect my current GPS location', 'រកទីតាំង GPS បច្ចុប្បន្នរបស់ខ្ញុំ')}
-                className={`flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition-colors disabled:opacity-60 sm:px-3.5 ${
+                className={`v2-press flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors disabled:opacity-60 ${
                   scrolled
-                    ? 'bg-accent/12 text-accent hover:bg-accent/20'
-                    : 'border border-white/25 bg-white/14 text-white backdrop-blur-md hover:bg-white/24'
+                    ? 'bg-accent/12 text-accent hover:bg-accent/18'
+                    : 'border border-white/20 bg-white/14 text-white hover:bg-white/22'
                 }`}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
                   <circle cx="12" cy="12" r="3" />
                   <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
                   <circle cx="12" cy="12" r="7" />
                 </svg>
                 <span className="hidden sm:inline">{locating ? t.L('Locating…', 'កំពុងរក…') : t.L('Locate me', 'ទីតាំងខ្ញុំ')}</span>
-              </motion.button>
-              <motion.button
+              </button>
+              <button
                 type="button"
-                whileHover={reduce ? undefined : { scale: 1.05 }}
-                whileTap={reduce ? undefined : { scale: 0.94 }}
                 onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
                 lang={lang === 'kh' ? 'en' : 'km'}
                 aria-label={lang === 'kh' ? 'Switch to English' : 'ប្ដូរទៅភាសាខ្មែរ'}
-                className={`h-9 min-w-9 rounded-full px-2.5 text-[13px] font-semibold transition-colors ${
+                className={`v2-press h-9 min-w-9 rounded-full px-2.5 text-[13px] font-medium transition-colors ${
                   scrolled ? 'text-fg hover:bg-fg/10' : 'text-white hover:bg-white/15'
                 }`}
               >
                 {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
-              </motion.button>
-              <motion.button
+              </button>
+              <button
                 type="button"
-                whileHover={reduce ? undefined : { scale: 1.05 }}
-                whileTap={reduce ? undefined : { scale: 0.94 }}
                 onClick={() => setSheet('menu')}
                 aria-label={t.L('Display and more', 'ការបង្ហាញ និងផ្សេងៗ')}
-                className={`grid size-9 place-items-center rounded-full transition-colors ${
+                className={`v2-press grid size-9 place-items-center rounded-full transition-colors ${
                   scrolled ? 'text-fg hover:bg-fg/10' : 'text-white hover:bg-white/15'
                 }`}
               >
-                <IconSliders size={17} />
-              </motion.button>
-              <motion.div whileHover={reduce ? undefined : { scale: 1.05 }} whileTap={reduce ? undefined : { scale: 0.94 }}>
-                <Link
-                  href="/sign-in"
-                  aria-label={session?.fullName ? t.L('Profile', 'គណនី') : t.L('Sign in / Register', 'ចូលគណនី / បង្កើតគណនី')}
-                  className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${
-                    scrolled
-                      ? 'bg-accent text-on-accent'
-                      : 'border border-white/25 bg-white/16 text-white backdrop-blur-md hover:bg-white/25'
-                  }`}
-                >
-                  <IconUser size={15} />
-                  <span className="hidden sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូល')}</span>
-                </Link>
-              </motion.div>
+                <IconSliders size={16} />
+              </button>
+              <Link
+                href="/sign-in"
+                aria-label={session?.fullName ? t.L('Profile', 'គណនី') : t.L('Sign in / Register', 'ចូលគណនី / បង្កើតគណនី')}
+                className={`v2-press flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors ${
+                  scrolled
+                    ? 'bg-accent text-on-accent'
+                    : 'border border-white/20 bg-white/16 text-white hover:bg-white/24'
+                }`}
+              >
+                <IconUser size={15} />
+                <span className="hidden sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូល')}</span>
+              </Link>
             </div>
           </div>
         ) : (
         <div
           data-scrolled={scrolled}
-          className={`liquid-glass-bar flex items-center gap-1.5 transition-all duration-300 ease-out ${
+          className={`liquid-glass-bar flex items-center gap-1.5 transition-[border-radius,padding,background-color,border-color] duration-300 ease-out ${
             scrolled
               ? 'h-14 rounded-full px-2.5 lg:px-3.5'
               : 'h-16 w-full rounded-none border-x-0 border-t-0 px-3 sm:px-5 lg:px-6'
@@ -298,73 +288,63 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
             aria-label={t.L('Open navigation menu', 'បើកម៉ឺនុយ')}
-            className="grid size-10 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-fg/10 lg:hidden"
+            className="v2-press grid size-9 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-fg/10 lg:hidden"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
           <div className="min-w-0 flex-1 lg:flex-none lg:pr-3"><Brand showTag /></div>
-          <motion.button
+          <button
             type="button"
-            whileHover={reduce ? undefined : { scale: 1.015 }}
-            whileTap={reduce ? undefined : { scale: 0.985 }}
             onClick={() => setSheet('place')}
             aria-label={t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}
-            className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full bg-fg/[0.06] text-fg transition-colors hover:bg-fg/12 lg:w-[290px] lg:justify-start lg:px-3.5"
+            className="v2-press flex h-9 min-w-9 items-center justify-center gap-2 rounded-full bg-fg/[0.06] text-fg transition-colors hover:bg-fg/12 lg:w-[280px] lg:justify-start lg:px-3.5"
           >
-            <IconSearch size={17} className="shrink-0 text-fg2" />
-            <span className="hidden truncate text-[13.5px] text-fg2 lg:inline">{t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}</span>
-          </motion.button>
+            <IconSearch size={16} className="shrink-0 text-fg2" />
+            <span className="hidden truncate text-[13.5px] text-fg2 lg:inline">{t.L('Search commune', 'ស្វែងរកឃុំ សង្កាត់')}</span>
+          </button>
           <div className="hidden flex-1 lg:block" />
-          <motion.button
+          <button
             type="button"
-            whileHover={reduce ? undefined : { scale: 1.03 }}
-            whileTap={reduce ? undefined : { scale: 0.96 }}
             onClick={() => void detectLocation()}
             disabled={locating}
             aria-label={t.L('Detect my current location', 'រកទីតាំងបច្ចុប្បន្នរបស់ខ្ញុំ')}
             title={t.L('Detect my current GPS location', 'រកទីតាំង GPS បច្ចុប្បន្នរបស់ខ្ញុំ')}
-            className="flex h-9 items-center gap-1.5 rounded-full bg-accent/12 px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-60 sm:px-3.5"
+            className="v2-press flex h-9 items-center gap-1.5 rounded-full bg-accent/12 px-3 text-[13px] font-medium text-accent transition-colors hover:bg-accent/18 disabled:opacity-60"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
               <circle cx="12" cy="12" r="3" />
               <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
               <circle cx="12" cy="12" r="7" />
             </svg>
             <span className="hidden md:inline">{locating ? t.L('Locating…', 'កំពុងរក…') : t.L('Locate me', 'ទីតាំងខ្ញុំ')}</span>
-          </motion.button>
-          <motion.button
+          </button>
+          <button
             type="button"
-            whileHover={reduce ? undefined : { scale: 1.05 }}
-            whileTap={reduce ? undefined : { scale: 0.94 }}
             onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
             lang={lang === 'kh' ? 'en' : 'km'}
             aria-label={lang === 'kh' ? 'Switch to English' : 'ប្ដូរទៅភាសាខ្មែរ'}
-            className="h-9 min-w-9 rounded-full px-2.5 text-[13px] font-semibold transition-colors hover:bg-fg/10"
+            className="v2-press h-9 min-w-9 rounded-full px-2.5 text-[13px] font-medium transition-colors hover:bg-fg/10"
           >
             {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
-          </motion.button>
-          <motion.button
+          </button>
+          <button
             type="button"
-            whileHover={reduce ? undefined : { scale: 1.05 }}
-            whileTap={reduce ? undefined : { scale: 0.94 }}
             onClick={() => setSheet('menu')}
             aria-label={t.L('Display and more', 'ការបង្ហាញ និងផ្សេងៗ')}
-            className="grid size-9 place-items-center rounded-full transition-colors hover:bg-fg/10"
+            className="v2-press grid size-9 place-items-center rounded-full transition-colors hover:bg-fg/10"
           >
-            <IconSliders size={18} />
-          </motion.button>
-          <motion.div whileHover={reduce ? undefined : { scale: 1.03 }} whileTap={reduce ? undefined : { scale: 0.96 }}>
-            <Link
-              href="/sign-in"
-              aria-label={session?.fullName ? t.L('Profile', 'គណនី') : t.L('Sign in / Register', 'ចូលគណនី / បង្កើតគណនី')}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-fg/[0.06] px-3 text-[13px] font-semibold transition-colors hover:bg-fg/12"
-            >
-              <IconUser size={16} />
-              <span className="hidden sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូលគណនី')}</span>
-            </Link>
-          </motion.div>
+            <IconSliders size={16} />
+          </button>
+          <Link
+            href="/sign-in"
+            aria-label={session?.fullName ? t.L('Profile', 'គណនី') : t.L('Sign in / Register', 'ចូលគណនី / បង្កើតគណនី')}
+            className="v2-press flex h-9 items-center gap-1.5 rounded-full bg-fg/[0.06] px-3 text-[13px] font-medium transition-colors hover:bg-fg/12"
+          >
+            <IconUser size={15} />
+            <span className="hidden sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូលគណនី')}</span>
+          </Link>
         </div>
         )}
         <AnimatePresence>
@@ -405,10 +385,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           {!isHome && (
             <nav
               aria-label={t.L('Pages', 'ទំព័រ')}
-              className="v2-glass fixed bottom-4 left-4 top-[84px] z-40 hidden w-[232px] flex-col rounded-[26px] p-3.5 lg:flex"
+              className="v2-glass fixed bottom-4 left-4 top-[80px] z-40 hidden w-[236px] flex-col rounded-[20px] p-3 lg:flex"
             >
         <div className="flex-1 overflow-y-auto pr-0.5">
-          <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-fg2">
+          <p className="mb-2 px-3 text-[12px] font-medium text-fg2">
             {t.L('Navigation', 'ម៉ឺនុយ')}
           </p>
           <NavItems side warm={sheetsReady} />
@@ -523,8 +503,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
 
               <div className="mt-3 flex-1 overflow-y-auto pr-0.5">
-                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-fg2">
-                  {t.L('Dashboard & Tools', 'ផ្ទាំងគ្រប់គ្រង និងឧបករណ៍')}
+                <p className="mb-2 px-3 text-[12px] font-medium text-fg2">
+                  {t.L('Dashboard & tools', 'ផ្ទាំងគ្រប់គ្រង និងឧបករណ៍')}
                 </p>
                 <NavItems side warm={sheetsReady} onNavigate={() => setMobileDrawerOpen(false)} />
               </div>

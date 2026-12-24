@@ -227,7 +227,7 @@ export default function FarmLocationMap({
         fillOpacity: 1,
       });
       vm.bindTooltip(
-        `<strong>📍 ${lang === 'kh' ? focusVillage.nameKh : focusVillage.nameEn}</strong><br/><span style="font-size:11px;color:#475569;">${focusVillage.lat.toFixed(4)}°N, ${focusVillage.lng.toFixed(4)}°E</span>`,
+        `<strong style="font-weight:600;">${lang === 'kh' ? focusVillage.nameKh : focusVillage.nameEn}</strong><br/><span style="font-size:11px;color:#475569;">${focusVillage.lat.toFixed(4)}°N, ${focusVillage.lng.toFixed(4)}°E</span>`,
         {
           permanent: true,
           direction: 'top',

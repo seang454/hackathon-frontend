@@ -111,11 +111,12 @@ export function V3HomePage() {
             {liveTimeText && (
               <div
                 aria-live="off"
-                className="hidden min-h-11 items-center gap-2 rounded-full bg-surface/90 sm:inline-flex px-3.5 text-fg shadow-[var(--c-shadow)] backdrop-blur-md [text-shadow:none]"
+                className="hidden min-h-10 items-center gap-2 rounded-full bg-surface/92 px-3.5 text-fg shadow-[var(--c-shadow)] [text-shadow:none] sm:inline-flex"
               >
-                <span className="text-[14px] font-semibold tabular-nums">{liveTimeText}</span>
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                <span className="text-[13.5px] font-medium tabular-nums">{liveTimeText}</span>
                 {liveDateText && (
-                  <span className="hidden text-[12.5px] font-medium text-fg2 sm:inline">
+                  <span className="hidden text-[12.5px] text-fg2 sm:inline">
                     · {liveDateText}
                   </span>
                 )}
@@ -125,9 +126,9 @@ export function V3HomePage() {
             <button
               type="button"
               onClick={home.communeError ? home.retryCommune : () => openSheet('place')}
-              className="v2-press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-fg shadow-[var(--c-shadow)] [text-shadow:none]"
+              className="v2-press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface px-4 text-[13.5px] font-medium text-fg shadow-[var(--c-shadow)] [text-shadow:none]"
             >
-              {!home.communeError && <IconPin size={17} />}
+              {!home.communeError && <IconPin size={16} />}
               {home.communeError ? t.L('Try again', 'សាកម្ដងទៀត') : t.L('Change', 'ប្ដូរទីតាំង')}
             </button>
           </div>
@@ -150,16 +151,16 @@ export function V3HomePage() {
       </div>
 
       {/* Quick Explore Platform / Dashboard Strip */}
-      <section aria-label={t.L('Explore platform', 'ស្វែងយល់ពីប្រព័ន្ធ')} className="mt-5">
+      <section aria-label={t.L('Explore platform', 'ស្វែងយល់ពីប្រព័ន្ធ')} className="mt-6">
         <div className="mb-3 flex items-center justify-between gap-3 px-1">
-          <h2 className="text-[16px] font-semibold text-fg">
+          <h2 className="text-[16px] font-medium text-fg">
             {t.L('Explore', 'ស្វែងយល់បន្ថែម')}
           </h2>
           <Link
-            href="/overview"
-            className="v2-press inline-flex min-h-11 items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-on-accent shadow-sm"
+            href="/analytics"
+            className="v2-press inline-flex min-h-10 items-center gap-1 rounded-[10px] bg-accent px-3.5 py-1.5 text-[13px] font-medium text-on-accent"
           >
-            {t.L('Weather overview', 'ទិដ្ឋភាពអាកាសធាតុ')}
+            {t.L('Open dashboard', 'បើកផ្ទាំងគ្រប់គ្រង')}
             <IconChevronRight size={15} />
           </Link>
         </div>
@@ -170,13 +171,13 @@ export function V3HomePage() {
               {
                 href: '/analytics',
                 icon: IconChart,
-                title: t.L('Analytics Dashboard', 'ផ្ទាំងវិភាគទិន្នន័យ'),
+                title: t.L('Analytics dashboard', 'ផ្ទាំងវិភាគទិន្នន័យ'),
                 desc: t.L('25-province weather charts, trends & rankings', 'ក្រាហ្វ និងការប្រៀបធៀបអាកាសធាតុទាំង ២៥ ខេត្ត'),
               },
               {
                 href: '/crop-prediction',
                 icon: IconSprout,
-                title: t.L('Crop Prediction', 'ការព្យាករណ៍ដំណាំ'),
+                title: t.L('Crop prediction', 'ការព្យាករណ៍ដំណាំ'),
                 desc: t.L('Check crop suitability for your field', 'ពិនិត្យដំណាំសមស្របសម្រាប់ដីរបស់អ្នក'),
               },
               {

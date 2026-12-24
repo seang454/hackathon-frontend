@@ -169,7 +169,7 @@ export function AdminPage() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       formEl.reset();
-      setBanner({ kind: 'ok', text: t.L('PDF uploaded & indexed into pgvector!', 'បានផ្ទុកឡើង និងដាក់ចូល pgvector រួចរាល់!') });
+      setBanner({ kind: 'ok', text: t.L('PDF uploaded & indexed into pgvector', 'បានផ្ទុកឡើង និងដាក់ចូល pgvector រួចរាល់') });
       void loadAll();
     } catch (err) {
       setBanner({ kind: 'err', text: `Upload failed (${err instanceof Error ? err.message : 'error'})` });
@@ -213,7 +213,7 @@ export function AdminPage() {
         }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setBanner({ kind: 'ok', text: t.L('Global alert threshold rule added!', 'បានបន្ថែមច្បាប់ព្រមានរួចរាល់!') });
+      setBanner({ kind: 'ok', text: t.L('Global alert threshold rule added', 'បានបន្ថែមច្បាប់ព្រមានរួចរាល់') });
       void loadAll();
     } catch (err) {
       setBanner({ kind: 'err', text: `Failed (${err instanceof Error ? err.message : 'error'})` });
@@ -252,7 +252,7 @@ export function AdminPage() {
         { method: 'POST', headers: authHeaders() },
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setBanner({ kind: 'ok', text: t.L('Test notification sent!', 'បានផ្ញើសារសាកល្បងរួចរាល់!') });
+      setBanner({ kind: 'ok', text: t.L('Test notification sent', 'បានផ្ញើសារសាកល្បងរួចរាល់') });
       void loadAll();
     } catch (err) {
       setBanner({ kind: 'err', text: `Failed (${err instanceof Error ? err.message : 'error'})` });

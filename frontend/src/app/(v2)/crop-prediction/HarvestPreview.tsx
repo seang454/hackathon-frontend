@@ -285,14 +285,14 @@ export function HarvestPreview({
 
             {/* Instant Open-Data Yield & Suitability Prediction (0 AI quota used) */}
             {pred && (
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-[1.25fr_1fr]">
-                <div className="rounded-2xl border border-accent/25 bg-accent/8 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-accent">
+              <div className="mt-3 grid gap-3 sm:grid-cols-[1.25fr_1fr]">
+                <div className="rounded-xl border border-accent/25 bg-accent/8 p-4">
+                  <p className="text-[12px] font-medium text-accent">
                     {t.L('Estimated harvest (Open Data)', 'ទិន្នផលប៉ាន់ស្មាន (ទិន្នន័យផ្ទាល់)')}
                   </p>
                   {report.crop.code === 'CUSTOM' ? (
                     <>
-                      <p className="mt-1 text-[20px] font-bold leading-snug text-fg">
+                      <p className="mt-1 text-[20px] font-semibold leading-snug text-fg">
                         {lang === 'kh' ? report.crop.nameKh : report.crop.nameEn}
                       </p>
                       <p className="mt-1 text-xs text-fg2">
@@ -304,9 +304,9 @@ export function HarvestPreview({
                     </>
                   ) : (
                     <>
-                      <p className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-fg tabular-nums sm:text-[30px]">
+                      <p className="mt-1 text-[26px] font-semibold leading-tight tracking-tight text-fg tabular-nums sm:text-[30px]">
                         {t.num(pred.minTotal, 1)} – {t.num(pred.maxTotal, 1)}{' '}
-                        <span className="text-[16px] font-semibold text-fg2">{t.L('tonnes', 'តោន')}</span>
+                        <span className="text-[15px] font-medium text-fg2">{t.L('tonnes', 'តោន')}</span>
                       </p>
                       <p className="mt-1 text-xs text-fg2">
                         {t.L(
@@ -318,13 +318,13 @@ export function HarvestPreview({
                   )}
                 </div>
 
-                <div className="flex flex-col justify-between rounded-2xl border border-hair bg-well p-4">
+                <div className="flex flex-col justify-between rounded-xl border border-hair bg-well p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-fg2">
+                    <p className="text-[12px] font-medium text-fg2">
                       {t.L('Field suitability', 'ភាពសមស្របដី និងអាកាសធាតុ')}
                     </p>
                     <span
-                      className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
+                      className="rounded-[6px] px-2 py-0.5 text-xs font-medium tabular-nums"
                       style={{
                         background:
                           pred.suitability >= 75
@@ -343,9 +343,9 @@ export function HarvestPreview({
                       {t.num(pred.suitability)}%
                     </span>
                   </div>
-                  <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-surface">
+                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-surface">
                     <div
-                      className="h-full rounded-full transition-all duration-500"
+                      className="h-full rounded-full transition-[width] duration-300 ease-out"
                       style={{
                         width: `${pred.suitability}%`,
                         background:
@@ -375,14 +375,8 @@ export function HarvestPreview({
             {/* Open-Data Location & Crop Suitability Verdict + Best Crops for Zone */}
             {pred && (
               <div
-                className="mt-3 rounded-2xl border p-4"
+                className="mt-3 rounded-xl border border-hair p-4"
                 style={{
-                  borderColor:
-                    pred.verdict === 'suitable'
-                      ? 'var(--lvc-green)'
-                      : pred.verdict === 'caution'
-                        ? 'var(--lvc-yellow)'
-                        : 'var(--lvc-red)',
                   background:
                     pred.verdict === 'suitable'
                       ? 'var(--lvb-green)'
@@ -393,7 +387,7 @@ export function HarvestPreview({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p
-                    className="text-sm font-bold"
+                    className="flex items-center gap-2 text-sm font-medium"
                     style={{
                       color:
                         pred.verdict === 'suitable'
@@ -403,13 +397,25 @@ export function HarvestPreview({
                             : 'var(--lvc-red)',
                     }}
                   >
+                    <span
+                      aria-hidden="true"
+                      className="size-2 shrink-0 rounded-full"
+                      style={{
+                        background:
+                          pred.verdict === 'suitable'
+                            ? 'var(--lvc-green)'
+                            : pred.verdict === 'caution'
+                              ? 'var(--lvc-yellow)'
+                              : 'var(--lvc-red)',
+                      }}
+                    />
                     {pred.verdict === 'suitable'
-                      ? t.L('✅ Suitable to plant at this location', '✅ សមស្របសម្រាប់ដាំដុះនៅទីតាំងនេះ')
+                      ? t.L('Suitable to plant at this location', 'សមស្របសម្រាប់ដាំដុះនៅទីតាំងនេះ')
                       : pred.verdict === 'caution'
-                        ? t.L('⚠️ Possible with care / irrigation needed', '⚠️ អាចដាំបាន ប៉ុន្តែត្រូវប្រុងប្រយ័ត្ន និងត្រូវការទឹកស្រោចស្រព')
-                        : t.L('❌ Not recommended for this location', '❌ មិនសមស្របសម្រាប់ដាំដុះនៅទីតាំងនេះទេ')}
+                        ? t.L('Possible with care / irrigation needed', 'អាចដាំបាន ប៉ុន្តែត្រូវប្រុងប្រយ័ត្ន និងត្រូវការទឹកស្រោចស្រព')
+                        : t.L('Not recommended for this location', 'មិនសមស្របសម្រាប់ដាំដុះនៅទីតាំងនេះទេ')}
                   </p>
-                  <span className="rounded-full bg-surface/80 px-2.5 py-0.5 text-[11.5px] font-semibold text-fg">
+                  <span className="rounded-[6px] bg-surface/85 px-2.5 py-0.5 text-[12px] font-medium text-fg">
                     {lang === 'kh' ? pred.zone.nameKh : pred.zone.nameEn}
                   </span>
                 </div>
@@ -424,13 +430,13 @@ export function HarvestPreview({
                       : pred.zone.noteEn}
                 </p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[12px] font-semibold text-fg2">
+                  <span className="text-[12px] font-medium text-fg2">
                     {t.L('Best crops for this area:', 'ដំណាំសមស្របបំផុតសម្រាប់តំបន់នេះ៖')}
                   </span>
                   {(lang === 'kh' ? pred.zone.bestCropsKh : pred.zone.bestCropsEn).map((name) => (
                     <span
                       key={name}
-                      className="rounded-full border border-hair bg-surface/85 px-2.5 py-0.5 text-[12px] font-semibold text-fg"
+                      className="rounded-[6px] border border-hair bg-surface/85 px-2 py-0.5 text-[12px] font-medium text-fg"
                     >
                       {name}
                     </span>
@@ -483,9 +489,9 @@ export function HarvestPreview({
 
             <div className="mt-3 rounded-xl border border-hair bg-well p-4 text-[15px] leading-relaxed">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-fg2">
+                <p className="flex items-center gap-1.5 text-[12px] font-medium text-fg2">
                   <IconSparkles size={14} className="text-accent" />
-                  {t.L('AI Yield & Agronomy Estimate', 'ការប៉ាន់ស្មានទិន្នផលដោយ AI')}
+                  {t.L('AI yield & agronomy estimate', 'ការប៉ាន់ស្មានទិន្នផលដោយ AI')}
                 </p>
                 {report.aiText && !report.streaming && (
                   <button

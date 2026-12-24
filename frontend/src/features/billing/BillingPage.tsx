@@ -472,14 +472,10 @@ export function BillingPage() {
                   return (
                     <article
                       key={plan.code}
-                      className="rounded-[28px] p-[2.5px] shadow-[0_20px_50px_-16px_rgb(15_95_115/0.45)] lg:-my-3"
-                      style={{
-                        background:
-                          'linear-gradient(135deg, #22d3ee 0%, #0f5f73 50%, #38bdf8 100%)',
-                      }}
+                      className="overflow-hidden rounded-[20px] border-2 border-accent bg-accent lg:-my-2"
                     >
-                      <div className="py-2 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-white">
-                        {t.L('BEST VALUE TO PRICE', 'តម្លៃល្អបំផុត')}
+                      <div className="py-1.5 text-center text-[12px] font-medium text-on-accent">
+                        {t.L('Recommended', 'ណែនាំ')}
                       </div>
                       {cardInner}
                     </article>
@@ -541,8 +537,8 @@ export function BillingPage() {
                   <span className="mx-auto grid size-16 place-items-center rounded-full bg-[var(--lvb-green)] text-[var(--lvc-green)]">
                     <IconCheck size={32} />
                   </span>
-                  <h3 className="text-[22px] font-bold text-fg">
-                    {t.L('Payment Confirmed!', 'ការទូទាត់បានជោគជ័យ!')}
+                  <h3 className="text-[20px] font-semibold text-fg">
+                    {t.L('Payment confirmed', 'ការទូទាត់បានជោគជ័យ')}
                   </h3>
                   <p className="text-[14.5px] text-fg2">
                     {paymentResult.message ||
@@ -574,7 +570,7 @@ export function BillingPage() {
                   <div className="overflow-hidden rounded-2xl border border-hair bg-white text-[#0f2236] shadow-sm">
                     <div className="flex items-center justify-between border-b border-dashed border-slate-200 px-4 py-3">
                       <div className="text-left">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <p className="text-[12px] font-medium text-slate-500">
                           {t.L('Merchant', 'ឈ្មោះគណនី')}
                         </p>
                         <p className="text-[14px] font-bold text-[#0f2236]">Cambodia Weather AI</p>
