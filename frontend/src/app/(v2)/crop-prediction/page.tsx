@@ -24,11 +24,11 @@ export default function CropPredictionPage() {
   const provinces = useProvinces();
   const crops = useResource('agriculture:crops', () => getJson<CropProfile[]>('/agriculture/crops'));
 
-  const [provinceCode, setProvinceCode] = useState('02');
-  const [cropCode, setCropCode] = useState('RICE_WET');
+  const [provinceCode, setProvinceCode] = useState('');
+  const [cropCode, setCropCode] = useState('');
   const [customCropName, setCustomCropName] = useState('');
-  const [areaText, setAreaText] = useState('2');
-  const [water, setWater] = useState<'rain' | 'irrigation'>('rain');
+  const [areaText, setAreaText] = useState('');
+  const [water, setWater] = useState<LiveHarvestReport['water'] | ''>('');
   const [plantingDate, setPlantingDate] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const dateTrigger = useRef<HTMLButtonElement>(null);
@@ -43,7 +43,7 @@ export default function CropPredictionPage() {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const rawProvinces = provinces.data?.data ?? [];
-  const province = rawProvinces.find(({ code }) => code === provinceCode) ?? rawProvinces[0];
+  const province = rawProvinces.find(({ code }) => code === provinceCode);
   const provinceOptions = useMemo(
     () => provinces.data?.data.map(({ code, en, kh }) => ({ value: code, en, kh })) ?? [],
     [provinces.data],
@@ -67,7 +67,7 @@ export default function CropPredictionPage() {
           descriptionKh: `ដំណាំផ្ទាល់ខ្លួន៖ ${cleanCustomCrop}`,
         }
       : undefined
-    : (cropList.find(({ code }) => code === cropCode) ?? cropList[0]);
+    : cropList.find(({ code }) => code === cropCode);
 
   const cropOptions = useMemo(
     () => [
@@ -80,11 +80,12 @@ export default function CropPredictionPage() {
   const area = Number(areaText);
   const validArea = Number.isFinite(area) && area >= MIN_AREA && area <= MAX_AREA;
   const areaError = showErrors && !validArea;
+  const waterError = showErrors && !water;
 
   /** Step 1: Load live Open-Data agricultural telemetry only (0 AI quota used). */
   async function runEstimate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!province || !selectedCrop || !plantingDate || !validArea) {
+    if (!province || !selectedCrop || !plantingDate || !validArea || !water) {
       setShowErrors(true);
       return;
     }
@@ -312,7 +313,7 @@ export default function CropPredictionPage() {
             )}
           </div>
 
-          <fieldset>
+          <fieldset aria-describedby={waterError ? 'crop-water-error' : undefined}>
             <legend className="text-sm font-medium">{t.L('Water for the field', 'ទឹកសម្រាប់ដីដាំដុះ')}</legend>
             <div className="grid text-[15px]">
               <label className="flex min-h-10 items-center gap-2">
@@ -338,11 +339,16 @@ export default function CropPredictionPage() {
                 {t.L('Rain and irrigation', 'ទឹកភ្លៀង និងទឹកស្រោចស្រព')}
               </label>
             </div>
+            {waterError && (
+              <p id="crop-water-error" role="alert" className={errorClass}>
+                {t.L('Choose a water source.', 'សូមជ្រើសរើសប្រភពទឹក។')}
+              </p>
+            )}
           </fieldset>
 
           <button
             type="submit"
-            disabled={!province || !selectedCrop || loading}
+            disabled={!rawProvinces.length || !cropList.length || loading}
             className="v2-press min-h-11 rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-50"
           >
             {loading ? t.L('Loading field data…', 'កំពុងផ្ទុកទិន្នន័យដីដាំដុះ…') : t.L('Check field data', 'ពិនិត្យទិន្នន័យដីដាំដុះ')}
