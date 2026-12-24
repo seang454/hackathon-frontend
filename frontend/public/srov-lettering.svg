@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 0 150 110" width="300" height="220" role="img" aria-labelledby="name">
+  <title id="name">ស្រូវ</title>
+  <g fill="#fffff0" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="none" stroke="#fffff0" stroke-width="7" d="M70 19 C39 8 17 22 16 55 C15 80 34 90 58 80 C67 76 73 74 77 78"/>
+    <path fill="none" stroke="#fffff0" stroke-width="7.5" d="M61 33 C44 30 34 35 40 42 C47 48 52 51 49 60 C45 70 34 65 37 57 C43 41 60 37 67 51 C71 60 75 67 84 64 C96 60 87 30 101 35"/>
+    <path fill="none" stroke="#fffff0" stroke-width="7" d="M122 37 C114 31 104 43 114 45 C120 46 124 53 120 61 C116 69 108 65 110 59 C113 51 132 50 133 39 L136 23 C138 12 123 10 123 20 C123 25 129 26 135 25"/>
+    <path fill="none" stroke="#fffff0" stroke-width="6" d="M87 80 C92 71 98 74 94 83 L90 93 C87 102 99 101 102 91 L107 77"/>
+    <path d="M40 16 C28 17 21 11 22 6 C23 0 31 1 30 7 Q29 12 40 16Z"/>
+    <path d="M95 6 Q96 18 103 19 Q96 20 95 28 Q94 20 87 19 Q94 18 95 6Z M146 40 Q147 48 152 49 Q147 50 146 58 Q145 50 140 49 Q145 48 146 40Z M34 91 Q35 97 39 98 Q35 99 34 105 Q33 99 29 98 Q33 97 34 91Z"/>
+    <path d="M113 85 Q120 76 135 76 C145 76 149 65 142 64 C136 63 135 71 140 71 Q140 74 131 73 Q117 73 113 85Z"/>
+  </g>
+</svg>

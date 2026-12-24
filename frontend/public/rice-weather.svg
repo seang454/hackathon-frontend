@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-labelledby="title">
+  <title id="title">Cambodia Weather — rice at sunrise</title>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .rice { transform-origin: 45px 86px; animation: breeze 4.6s ease-in-out 1 }
+      .sun { animation: rise 3.8s cubic-bezier(.37,0,.22,1) both }
+      @keyframes breeze { 0%,100% {transform:rotate(0)} 25% {transform:rotate(5deg)} 58% {transform:rotate(-4deg)} 83% {transform:rotate(1.5deg)} }
+      @keyframes rise { from {transform:translateY(58px)} to {transform:translateY(0)} }
+    }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0f7085"/><stop offset="1" stop-color="#083e53"/></linearGradient>
+    <radialGradient id="dawn">
+      <stop offset=".42" stop-color="#ffd98a" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="disc"><circle cx="50" cy="50" r="50"/></clipPath>
+  </defs>
+  <g clip-path="url(#disc)">
+    <circle cx="50" cy="50" r="50" fill="url(#sky)"/>
+    <g class="sun">
+      <circle cx="26" cy="34" r="21" fill="url(#dawn)"/>
+      <circle cx="26" cy="34" r="10" fill="#ffd98a"/>
+    </g>
+    <g class="rice">
+      <path d="M45 86Q37 14 73 26Q81 29 84 40" fill="none" stroke="#fff0bb" stroke-width="3" stroke-linecap="round"/>
+      <path fill="#ffcf65" d="M48 30Q44 14 58 10Q60 22 48 30M60 21Q63 7 76 13Q71 21 60 21M73 23Q85 17 89 31Q79 31 73 23M84 35Q95 39 86 54Q77 46 84 35M75 29Q83 42 72 49Q66 37 75 29M65 27Q69 40 56 44Q54 32 65 27M53 36Q56 50 45 55Q42 43 53 36"/>
+      <path fill="#a9e9d1" d="M45 86Q42 55 11 51Q20 72 45 86M45 86Q47 54 77 53Q69 72 45 86"/>
+    </g>
+    <path fill="#a9dbe2" d="M-3 72C32 58 52 101 103 64V103H-3Z"/>
+    <path fill="#3599ac" d="M-3 87C42 101 69 65 103 77V103H-3Z"/>
+  </g>
+</svg>
