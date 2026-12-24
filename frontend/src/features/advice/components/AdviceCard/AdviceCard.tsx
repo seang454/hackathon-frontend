@@ -9,10 +9,12 @@ import { IconBulb } from '@/components/ui/Icons';
 import type { Alert, Audience } from '@/types/domain';
 
 /** Practical advice by audience, plus a question box connected to the live AI Advisor. */
-export function AdviceCard({ top, audience, setAudience }: { top: Alert | undefined; audience: Audience; setAudience: (a: Audience) => void }) {
+export function AdviceCard({ top, ready, audience, setAudience }: { top: Alert | undefined; ready: boolean; audience: Audience; setAudience: (a: Audience) => void }) {
   const { t } = useLanguage();
   const reduce = useReducedMotion();
-  const advice = adviceFor(top, audience);
+  const advice = ready
+    ? adviceFor(top, audience)
+    : { en: 'There is no data yet, so we can’t give advice. Ask your commune office or listen to the radio.', kh: 'មិនទាន់មានទិន្នន័យ ដូច្នេះមិនអាចផ្ដល់ដំបូន្មានបានទេ។ សូមសួរសាលាឃុំ ឬស្ដាប់វិទ្យុ។' };
   const [question, setQuestion] = useState('');
   const [asked, setAsked] = useState<string | null>(null);
   const [aiAnswer, setAiAnswer] = useState<string | null>(null);

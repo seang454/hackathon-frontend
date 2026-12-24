@@ -98,24 +98,24 @@ export function MapPage() {
   const thirdDay = wx.days?.[2]?.date;
   const note =
     source === 'readings'
-      ? `${t.L('Live readings', 'លេខវាស់ផ្ទាល់')}, ${reading && now !== null ? ageText(reading.updated, now, t) : t.L('age unknown', 'មិនដឹងអាយុ')}`
+      ? `${t.L('Province readings', 'ទិន្នន័យខេត្ត')}, ${reading && now !== null ? ageText(reading.updated, now, t) : t.L('age unknown', 'មិនដឹងអាយុ')}`
       : drill
         ? t.L('Drill numbers, not real', 'លេខសមយុទ្ធ មិនមែនពិត')
-        : t.L('Live forecast', 'ការព្យាករណ៍ផ្ទាល់');
+        : t.L('Forecast', 'ការព្យាករណ៍');
 
   return (
     <>
       <PageHeader title={t.L('Map', 'ផែនទី')}>{t.L('Tap a province, then a commune.', 'ចុចលើខេត្ត រួចចុចលើឃុំ សង្កាត់។')}</PageHeader>
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-5">
         <section className="glass-card flex flex-col overflow-hidden rounded-[26px]" aria-label={t.L('Map of warning levels', 'ផែនទីកម្រិតព្រមាន')}>
-          <div className="grid gap-2 border-b border-hair p-3 sm:grid-cols-2 sm:p-4">
+          <div className="grid gap-2 border-b border-hair p-3 sm:p-4">
             <Segmented
               label={t.L('Show', 'បង្ហាញ')}
               value={source}
               onChange={setSource}
               options={[
                 { value: 'forecast', label: t.L('Forecast', 'ការព្យាករណ៍') },
-                { value: 'readings', label: t.L('Live readings', 'លេខវាស់ផ្ទាល់') },
+                { value: 'readings', label: t.L('Province readings', 'ទិន្នន័យខេត្ត') },
               ]}
             />
             {source === 'forecast' ? (

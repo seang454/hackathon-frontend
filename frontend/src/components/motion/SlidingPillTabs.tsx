@@ -32,9 +32,9 @@ export function SlidingPillTabs<V extends string>({
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (!dir) return;
+    if (!options.length || (!dir && e.key !== 'Home' && e.key !== 'End')) return;
     e.preventDefault();
-    const i = (options.findIndex((o) => o.value === value) + dir + options.length) % options.length;
+    const i = e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 : (options.findIndex((o) => o.value === value) + dir + options.length) % options.length;
     onChange(options[i].value);
     (e.currentTarget.children[i] as HTMLElement).focus();
   };
@@ -51,7 +51,7 @@ export function SlidingPillTabs<V extends string>({
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKey}
-      className={`flex shrink-0 rounded-full bg-well p-1 ${className}`}
+      className={`flex min-w-0 rounded-full bg-well p-1 ${className}`}
     >
       {options.map((o) => {
         const active = o.value === value;
@@ -63,7 +63,7 @@ export function SlidingPillTabs<V extends string>({
             aria-checked={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(o.value)}
-            className={`v2-press relative min-h-10 flex-1 whitespace-nowrap rounded-full px-4 text-[14px] font-medium leading-relaxed transition-colors ${
+            className={`v2-press relative min-h-11 min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere] rounded-full px-1 sm:px-2 text-[14px] font-medium leading-relaxed transition-colors ${
               active ? activeTextClass : inactiveTextClass
             }`}
           >

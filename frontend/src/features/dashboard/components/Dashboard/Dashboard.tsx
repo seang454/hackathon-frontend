@@ -74,7 +74,7 @@ export function Dashboard() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <AdviceCard top={s.adviceTop} audience={s.audience} setAudience={s.setAudience} />
+            <AdviceCard top={s.adviceTop} ready={!!s.forecast.data && !!s.reading} audience={s.audience} setAudience={s.setAudience} />
             <SharePreview commune={s.forecast.data && s.reading ? c : undefined} top={s.top} adviceTop={s.adviceTop} drill={s.drill} audience={s.audience} days={s.days} />
           </div>
 

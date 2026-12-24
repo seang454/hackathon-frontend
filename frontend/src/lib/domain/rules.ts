@@ -3,21 +3,22 @@ import type { Alert, AlertType, Bilingual, Lang, Level } from '@/types/domain';
 import { capitalise, DAY_WORDS, toKhmerDigits } from '@/lib/i18n/translate';
 import { LEVELS } from './levels';
 
-// Draft thresholds, to be agreed with the Department of Meteorology.
+// Operator defaults for the experimental cards. The Department of Meteorology has not validated them.
 export const THRESHOLDS = {
   forecastRainMm: [20, 35, 50],
   rainChanceYellow: 70,
   forecastMaxTempC: [36, 38, 40],
   gustKmh: [40, 60, 80],
   heatIndexC: [38, 41, 54],
-  rainNowMm: [10, 20, 30],
-  pm25: [35.5, 55.5, 150.5],
   uv: [8, 11, 99],
 } as const;
 
 const levelFor = (v: number, [a, b, c]: readonly number[]): Level => (v >= c ? 'red' : v >= b ? 'orange' : v >= a ? 'yellow' : 'green');
 
-/** Warnings from the current province reading. */
+/**
+ * Warnings from the latest province reading. Rain is left out because the provider does not say what period its
+ * millimetres cover, and PM2.5 because its health categories need a 24-hour average. Both numbers are still shown.
+ */
 export function nowAlerts(n: Reading | null | undefined): Alert[] {
   if (!n) return [];
   const out: Alert[] = [];
@@ -26,8 +27,6 @@ export function nowAlerts(n: Reading | null | undefined): Alert[] {
   };
   add('heat', levelFor(n.heatIndexC, THRESHOLDS.heatIndexC), n.heatIndexC);
   add('wind', levelFor(n.gustKmh, THRESHOLDS.gustKmh), n.gustKmh);
-  add('rain', levelFor(n.rainMm, THRESHOLDS.rainNowMm), n.rainMm);
-  if (n.pm25 != null) add('air', levelFor(n.pm25, THRESHOLDS.pm25), n.pm25);
   if (n.uv != null) add('uv', levelFor(n.uv, THRESHOLDS.uv), n.uv);
   return out;
 }
@@ -55,7 +54,7 @@ export const levelOf = (a: Alert[]): Level => topAlert(a)?.level ?? 'green';
 export const ALERT_TITLE: Record<AlertType, Bilingual> = {
   rain: { en: 'Heavy rain', kh: 'ភ្លៀងធ្លាក់ខ្លាំង' },
   chance: { en: 'Rain likely', kh: 'ទំនងជាមានភ្លៀង' },
-  heat: { en: 'Extreme heat', kh: 'កម្ដៅខ្លាំង' },
+  heat: { en: 'Hot weather', kh: 'អាកាសធាតុក្ដៅ' },
   wind: { en: 'Strong wind', kh: 'ខ្យល់បក់ខ្លាំង' },
   air: { en: 'Unhealthy air', kh: 'គុណភាពខ្យល់មិនល្អ' },
   uv: { en: 'Very high UV', kh: 'កាំរស្មី UV ខ្លាំង' },
@@ -96,4 +95,4 @@ export function alertMessage(a: Alert, lang: Lang): string {
 }
 
 export const noWarningMessage = (lang: Lang) =>
-  lang === 'kh' ? 'ក្នុងរយៈពេល ៧ ថ្ងៃខាងមុខ មិនមានការព្រមានអាកាសធាតុទេ។' : 'No weather warnings for the next 7 days.';
+  lang === 'kh' ? 'ក្នុងរយៈពេល ៧ ថ្ងៃខាងមុខ គ្មានអ្វីលើសកម្រិតពិសោធន៍របស់យើងទេ។ នេះមិនមែនជាការបញ្ជាក់ផ្លូវការថាមានសុវត្ថិភាពទេ។' : 'Nothing passes our experimental limits in the next 7 days. This is not an official all-clear.';

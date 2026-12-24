@@ -103,7 +103,7 @@ export function BillingPage() {
     let active = true;
     QRCode.toDataURL(checkout.khqrString, {
       width: 300,
-      margin: 2,
+      margin: 4,
       errorCorrectionLevel: 'H',
       color: { dark: '#0b1f2a', light: '#ffffff' },
     })
@@ -121,13 +121,21 @@ export function BillingPage() {
   useEffect(() => {
     if (!checkout?.expiresAt || paymentResult?.subscriptionActivated) return;
     const update = () => {
-      const diff = Math.max(0, Math.floor((Date.parse(checkout.expiresAt) - Date.now()) / 1000));
+      const diff = Math.max(0, Math.ceil((Date.parse(checkout.expiresAt) - Date.now()) / 1000));
       setSecondsLeft(diff);
     };
     update();
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
   }, [checkout?.expiresAt, paymentResult?.subscriptionActivated]);
+
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || !checkout) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [checkout]);
 
   const activeCheck = useRef<AbortController | null>(null);
   const retryAt = useRef(0);
@@ -224,6 +232,8 @@ export function BillingPage() {
         throw new Error(msg);
       }
       const data = (await res.json()) as CheckoutResponse;
+      setSecondsLeft(Math.max(0, Math.ceil((Date.parse(data.expiresAt) - Date.now()) / 1000)) || 0);
+      setQrDataUrl(null);
       setCheckout(data);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t.L('Checkout failed.', 'ការទូទាត់មានបញ្ហា។'));
@@ -232,7 +242,8 @@ export function BillingPage() {
     }
   }
 
-  const plans = (plansRes.data ?? []).filter((p) => p.active);
+  // API access does not exist yet, so a plan that sells it is not offered.
+  const plans = (plansRes.data ?? []).filter((p) => p.active && !p.apiAccess);
   const currentCode = subStatus?.effectivePlan?.code ?? 'FREE';
 
   const formatTimer = (secs: number) => {
@@ -248,12 +259,6 @@ export function BillingPage() {
       return {
         eyebrow: t.L('Farm Pro', 'កសិករ Pro'),
         tagline: t.L('Higher daily AI chats & photo diagnosis', 'ជជែក AI និងវិភាគរូបភាពដំណាំបានច្រើនជាងមុន'),
-      };
-    }
-    if (code === 'BUSINESS') {
-      return {
-        eyebrow: t.L('Agri-Business', 'អាជីវកម្មកសិកម្ម'),
-        tagline: t.L('Full API & enterprise team capacity', 'សម្រាប់សហគមន៍កសិកម្ម និងក្រុមការងារ'),
       };
     }
     return {
@@ -315,15 +320,15 @@ export function BillingPage() {
         <header className="relative z-10 mx-auto mt-6 max-w-2xl text-center sm:mt-8">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--lvb-green)] px-3.5 py-1 text-[12px] font-medium text-[var(--lvc-green)]">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-            {t.L('Instant activation with Bakong KHQR', 'ដំណើរការភ្លាមៗជាមួយ Bakong KHQR')}
+            {t.L('Pay with Bakong KHQR', 'ទូទាត់តាម Bakong KHQR')}
           </span>
           <h1 className="mt-3 text-[28px] font-semibold leading-[1.4] text-fg sm:text-[38px]">
-            {t.L('Transparent pricing, built for Cambodia', 'តម្លៃច្បាស់លាស់ សម្រាប់កសិកម្មកម្ពុជា')}
+            {t.L('Choose a plan', 'ជ្រើសរើសគម្រោង')}
           </h1>
           <p className="mt-2 text-[14.5px] leading-relaxed text-fg2 sm:text-[15.5px]">
             {t.L(
-              'Choose the plan that fits your farm or team — live weather warnings, Khmer AI Advisor, and verified agricultural reports.',
-              'ជ្រើសរើសគម្រោងដែលសមស្របនឹងដីដាំដុះ ឬក្រុមការងាររបស់អ្នក ជាមួយការព្រមានអាកាសធាតុផ្ទាល់ និងជំនួយការ AI ខ្មែរ។',
+              'Compare prices and AI question limits.',
+              'ប្រៀបធៀបតម្លៃ និងចំនួនសំណួរ AI។',
             )}
           </p>
         </header>
@@ -337,7 +342,7 @@ export function BillingPage() {
           </p>
         )}
 
-        {/* 3-Card Pricing Showcase */}
+        {/* Plans */}
         <div className="relative z-10 mt-8 sm:mt-10">
           {plansRes.loading ? (
             <div className="mx-auto max-w-3xl rounded-3xl bg-well/60 p-6">
@@ -352,7 +357,7 @@ export function BillingPage() {
               />
             </div>
           ) : (
-            <div className="grid items-center gap-5 lg:grid-cols-3 lg:gap-6">
+            <div className="mx-auto grid max-w-[900px] items-center gap-5 lg:grid-cols-2 lg:gap-6">
               {plans.map((plan) => {
                 const isCurrent = session ? currentCode === plan.code : plan.code === 'FREE';
                 const isFeatured = plan.code === 'PRO_FARM';
@@ -455,15 +460,10 @@ export function BillingPage() {
                       />
                       <FeatureRow
                         text={t.L(
-                          'Live Telegram & Email severe weather alerts',
-                          'ការព្រមានអាកាសធាតុផ្ទាល់តាម Telegram & Email',
+                          'Weather warnings in the app',
+                          'ការព្រមានអាកាសធាតុក្នុងកម្មវិធី',
                         )}
                       />
-                      {plan.apiAccess && (
-                        <FeatureRow
-                          text={t.L('Priority API & enterprise analytics', 'សិទ្ធិប្រើប្រាស់ API និងទិន្នន័យវិភាគ')}
-                        />
-                      )}
                     </ul>
                   </div>
                 );
@@ -493,8 +493,8 @@ export function BillingPage() {
           <span aria-hidden="true" className="inline-block size-2 rounded-full bg-emerald-500" />
           <span>
             {t.L(
-              'Instant verification via Bakong KHQR · Supported by ABA, ACLEDA, Wing & all Cambodian banks.',
-              'ផ្ទៀងផ្ទាត់ភ្លាមៗតាម Bakong KHQR · គាំទ្រដោយ ABA, ACLEDA, Wing និងគ្រប់ធនាគារនៅកម្ពុជា។',
+              'Use a banking app that supports KHQR.',
+              'ប្រើកម្មវិធីធនាគារដែលគាំទ្រ KHQR។',
             )}
           </span>
         </footer>
@@ -502,13 +502,10 @@ export function BillingPage() {
 
       {/* Authentic Bakong KHQR Payment Modal */}
       {checkout && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <button
-            type="button"
-            aria-label={t.L('Close payment window', 'បិទផ្ទាំងទូទាត់')}
-            onClick={() => setCheckout(null)}
-            className="fixed inset-0 bg-[#061822]/60 backdrop-blur-md"
-          />
+        <dialog ref={dialogRef} aria-label={t.L('KHQR payment', 'ការទូទាត់ KHQR')}
+          onCancel={() => setCheckout(null)}
+          onClick={e => { if (e.target === e.currentTarget) setCheckout(null); }}
+          className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%_-_2rem)] max-w-[460px] overflow-y-auto rounded-[30px] bg-surface p-0 text-fg backdrop:bg-black/60">
           <div className="relative z-10 w-full max-w-[460px] overflow-hidden rounded-3xl border border-white/25 bg-surface/95 shadow-[0_30px_80px_-15px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
             {/* Official KHQR Red Header with subtle diagonal sheen */}
             <div className="relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-[#d91e2a] to-[#e82936] px-5 py-4 text-white">
@@ -525,13 +522,14 @@ export function BillingPage() {
                 type="button"
                 onClick={() => setCheckout(null)}
                 aria-label={t.L('Close', 'បិទ')}
-                className="v2-press grid size-8 place-items-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
+                className="v2-press grid size-11 place-items-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
               >
                 <IconClose size={16} />
               </button>
             </div>
 
             <div className="p-5 sm:p-6">
+              {errorMsg && <p role="alert" className="mb-3 text-sm text-fg">{errorMsg}</p>}
               {paymentResult?.subscriptionActivated ? (
                 <div className="space-y-4 py-4 text-center">
                   <span className="mx-auto grid size-16 place-items-center rounded-full bg-[var(--lvb-green)] text-[var(--lvc-green)]">
@@ -564,6 +562,17 @@ export function BillingPage() {
                     </button>
                   </div>
                 </div>
+              ) : settled || secondsLeft === 0 ? (
+                <div className="space-y-3 text-center">
+                  <p role="status">{paymentResult?.status === 'PAID'
+                    ? t.L('Payment received. Check your subscription.', 'បានទទួលប្រាក់។ សូមពិនិត្យការជាវរបស់អ្នក។')
+                    : t.L('This QR code is no longer active.', 'កូដ QR នេះលែងមានសុពលភាពហើយ។')}</p>
+                  {!settled && <button type="button" disabled={checkingStatus}
+                    className="min-h-11 rounded-xl bg-accent px-4 text-on-accent"
+                    onClick={() => void verifyNow(checkout.md5, true)}>
+                    {t.L('Check payment', 'ពិនិត្យការទូទាត់')}
+                  </button>}
+                </div>
               ) : (
                 <>
                   {/* High-contrast KHQR Ticket Card */}
@@ -588,13 +597,7 @@ export function BillingPage() {
                         {qrDataUrl ? (
                           <>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={qrDataUrl} alt="Bakong KHQR Code" className="size-[250px] rounded-xl" />
-                            <span
-                              aria-hidden="true"
-                              className="absolute grid size-10 place-items-center rounded-full border-2 border-white bg-[#0f2236] text-[15px] font-black text-white shadow-md"
-                            >
-                              $
-                            </span>
+                            <img src={qrDataUrl} alt="Bakong KHQR Code" className="h-auto w-full max-w-[250px]" />
                           </>
                         ) : (
                           <div className="grid size-[224px] place-items-center text-sm text-slate-500">
@@ -657,7 +660,7 @@ export function BillingPage() {
               )}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

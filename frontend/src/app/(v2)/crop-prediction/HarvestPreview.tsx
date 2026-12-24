@@ -3,6 +3,7 @@ import { IconChevronRight, IconSparkles } from '@/components/ui/Icons';
 import { MarkdownText } from '@/components/ui/MarkdownText';
 import { SourceCitations } from '@/features/ai-chat/SourceCitations';
 import { useLanguage } from '@/providers/LanguageProvider';
+import type { FieldFacts } from '@/lib/domain/fieldFacts';
 import type { Name } from '@/types/api';
 import { CropGrowthTimeline } from './CropGrowthTimeline';
 
@@ -65,160 +66,30 @@ export interface CropAdvisory {
 
 export interface LiveHarvestReport {
   province: Name & { code: string };
-  crop: CropProfile;
+  /** Only the name. Crop limits come from the advisory, so a crop without a profile never gets invented ones. */
+  crop: Pick<CropProfile, 'code' | 'nameEn' | 'nameKh'>;
   plantingDate: string;
   water: 'rain' | 'irrigation';
   area: number;
   advisory: CropAdvisory | null;
+  /** Weather only, for a crop without a profile. */
+  facts: FieldFacts | null;
   aiText: string;
   sources: string[];
   streaming: boolean;
 }
 
-interface CropBaseline {
-  minTPerHa: number;
-  maxTPerHa: number;
-  flowerDays: number;
-  harvestDays: number;
-}
-
-/** Cambodia MAFF / NIS 2023 Agricultural Census baseline yields (tonnes/ha) & cycle lengths. */
-const CROP_BASELINES: Record<string, CropBaseline> = {
-  RICE_WET: { minTPerHa: 3.1, maxTPerHa: 3.8, flowerDays: 85, harvestDays: 120 },
-  RICE_DRY: { minTPerHa: 4.2, maxTPerHa: 5.0, flowerDays: 75, harvestDays: 105 },
-  CASSAVA: { minTPerHa: 21.0, maxTPerHa: 27.0, flowerDays: 150, harvestDays: 270 },
-  CORN: { minTPerHa: 4.0, maxTPerHa: 5.2, flowerDays: 60, harvestDays: 95 },
-  MAIZE: { minTPerHa: 4.0, maxTPerHa: 5.2, flowerDays: 60, harvestDays: 95 },
-  PEPPER: { minTPerHa: 2.5, maxTPerHa: 3.6, flowerDays: 120, harvestDays: 180 },
-  CASHEW: { minTPerHa: 1.0, maxTPerHa: 1.5, flowerDays: 90, harvestDays: 150 },
-  MANGO: { minTPerHa: 9.0, maxTPerHa: 13.0, flowerDays: 65, harvestDays: 125 },
-  VEGETABLES: { minTPerHa: 11.0, maxTPerHa: 15.0, flowerDays: 30, harvestDays: 55 },
-  VEGETABLE: { minTPerHa: 11.0, maxTPerHa: 15.0, flowerDays: 30, harvestDays: 55 },
+/**
+ * Usual days from planting to flowering and harvest, for annual crops only. General guidance, not a forecast:
+ * a crop that is not listed gets no timeline.
+ */
+const CYCLE_DAYS: Record<string, { flower: number; harvest: number }> = {
+  RICE_WET: { flower: 85, harvest: 120 },
+  RICE_DRY: { flower: 75, harvest: 105 },
+  CASSAVA: { flower: 150, harvest: 270 },
+  CORN: { flower: 60, harvest: 95 },
+  VEGETABLES: { flower: 30, harvest: 55 },
 };
-
-interface AgroZoneInfo {
-  id: 'tonle_sap' | 'mekong' | 'coastal' | 'plateau';
-  nameEn: string;
-  nameKh: string;
-  bestCropsEn: string[];
-  bestCropsKh: string[];
-  goodKeys: string[];
-  avoidKeys: string[];
-  noteEn: string;
-  noteKh: string;
-}
-
-/** Official Cambodia MAFF / NIS 4 Agro-Ecological Zones mapped by 2-digit province code. */
-function getAgroZone(provinceCode: string): AgroZoneInfo {
-  const code = provinceCode.padStart(2, '0');
-  if (['07', '09', '18', '23'].includes(code)) {
-    return {
-      id: 'coastal',
-      nameEn: 'Coastal Agro-Ecological Zone',
-      nameKh: 'តំបន់កសិ-អេកូឡូស៊ីឆ្នេរសមុទ្រ',
-      bestCropsEn: ['Pepper', 'Durian', 'Coconut', 'Pineapple', 'Cashew', 'Wet Rice'],
-      bestCropsKh: ['ម្រេច', 'ទុរេន', 'ដូង', 'ម្នាស់', 'ស្វាយចន្ទី', 'ស្រូវវស្សា'],
-      goodKeys: ['PEPPER', 'DURIAN', 'COCONUT', 'PINEAPPLE', 'CASHEW', 'RICE_WET', 'MANGO', 'LONGAN', 'ម្រេច', 'ទុរេន', 'ដូង', 'ម្នាស់', 'ស្វាយចន្ទី', 'ស្រូវ'],
-      avoidKeys: ['COFFEE', 'AVOCADO', 'WHEAT', 'STRAWBERRY', 'កាហ្វេ', 'ប័រ', 'ស្ត្របឺរី'],
-      noteEn: 'High coastal rainfall & humidity favor perennial fruit trees, pepper, and wet-season rice; highland cool-climate crops perform poorly.',
-      noteKh: 'តំបន់ឆ្នេរមានភ្លៀង និងសំណើមខ្ពស់ សមស្របសម្រាប់ម្រេច ទុរេន ដូង ម្នាស់ និងស្រូវវស្សា ប៉ុន្តែមិនសមស្របសម្រាប់ដំណាំអាកាសធាតុត្រជាក់ដូចជាកាហ្វេ ឬប័រទេ។',
-    };
-  }
-  if (['10', '11', '13', '16', '19'].includes(code)) {
-    return {
-      id: 'plateau',
-      nameEn: 'Plateau & Mountain Zone',
-      nameKh: 'តំបន់ខ្ពង់រាប និងភ្នំ',
-      bestCropsEn: ['Cashew', 'Cassava', 'Rubber', 'Coffee', 'Avocado', 'Durian', 'Corn'],
-      bestCropsKh: ['ស្វាយចន្ទី', 'ដំឡូងមី', 'កៅស៊ូ', 'កាហ្វេ', 'ប័រ', 'ទុរេន', 'ពោត'],
-      goodKeys: ['CASHEW', 'CASSAVA', 'RUBBER', 'COFFEE', 'AVOCADO', 'DURIAN', 'CORN', 'MAIZE', 'PEPPER', 'ស្វាយចន្ទី', 'ដំឡូងមី', 'កៅស៊ូ', 'កាហ្វេ', 'ប័រ', 'ទុរេន', 'ពោត'],
-      avoidKeys: ['RICE_DRY', 'LOTUS', 'WATER_SPINACH', 'ស្រូវប្រាំង', 'ឈូក'],
-      noteEn: 'Volcanic red basalt & upland soils excel for cashew, cassava, rubber, coffee, avocado, and durian; flooded dry-season paddy rice is limited to irrigated valleys.',
-      noteKh: 'ដីក្រហមបាសាល់ និងដីខ្ពង់រាបសមស្របខ្លាំងសម្រាប់ស្វាយចន្ទី ដំឡូងមី កៅស៊ូ កាហ្វេ ប័រ និងទុរេន ប៉ុន្តែស្រូវប្រាំងមិនសមស្របលើដីចំណោតដែលគ្មានទឹកស្រោចស្រពទេ។',
-    };
-  }
-  if (['01', '02', '04', '06', '15', '17', '22', '24'].includes(code)) {
-    return {
-      id: 'tonle_sap',
-      nameEn: 'Tonle Sap Plain Zone',
-      nameKh: 'តំបន់វាលទំនាបបឹងទន្លេសាប',
-      bestCropsEn: ['Wet Rice', 'Dry Rice', 'Cassava', 'Corn', 'Longan', 'Mango'],
-      bestCropsKh: ['ស្រូវវស្សា', 'ស្រូវប្រាំង', 'ដំឡូងមី', 'ពោត', 'មៀន/មាន', 'ស្វាយ'],
-      goodKeys: ['RICE_WET', 'RICE_DRY', 'CASSAVA', 'CORN', 'MAIZE', 'LONGAN', 'MANGO', 'VEGETABLE', 'CASHEW', 'ស្រូវ', 'ដំឡូងមី', 'ពោត', 'មៀន', 'មាន', 'ស្វាយ', 'បន្លែ'],
-      avoidKeys: ['COFFEE', 'AVOCADO', 'TEA', 'STRAWBERRY', 'កាហ្វេ', 'ប័រ', 'តែ', 'ស្ត្របឺរី'],
-      noteEn: 'Fertile alluvial plains ideal for Cambodia’s rice bowl, cassava, corn, mango, and Pailin longan; cool highland crops (coffee, avocado) are unsuitable.',
-      noteKh: 'វាលទំនាបមានជីជាតិល្អសម្រាប់ស្រូវ ដំឡូងមី ពោត ស្វាយ និងផ្លែមៀន ប៉ុន្តែដំណាំតំបន់ត្រជាក់ដូចជាកាហ្វេ និងប័រមិនសមស្របទេ។',
-    };
-  }
-  return {
-    id: 'mekong',
-    nameEn: 'Mekong Plain Zone',
-    nameKh: 'តំបន់វាលទំនាបទន្លេមេគង្គ',
-    bestCropsEn: ['Wet Rice', 'Dry Rice', 'Vegetables', 'Corn', 'Mango', 'Cashew'],
-    bestCropsKh: ['ស្រូវវស្សា', 'ស្រូវប្រាំង', 'បន្លែ', 'ពោត', 'ស្វាយ', 'ស្វាយចន្ទី'],
-    goodKeys: ['RICE_WET', 'RICE_DRY', 'VEGETABLE', 'CORN', 'MAIZE', 'MANGO', 'CASHEW', 'CASSAVA', 'BANANA', 'LONGAN', 'ស្រូវ', 'បន្លែ', 'ពោត', 'ស្វាយ', 'ចេក', 'មៀន', 'មាន'],
-    avoidKeys: ['COFFEE', 'AVOCADO', 'STRAWBERRY', 'TEA', 'កាហ្វេ', 'ប័រ', 'ស្ត្របឺរី', 'តែ'],
-    noteEn: 'River-fed lowlands ideal for rice, vegetables, corn, and fruit orchards; highland cool-climate crops cannot thrive in lowland heat.',
-    noteKh: 'វាលទំនាបតាមដងទន្លេសមស្របសម្រាប់ស្រូវ បន្លែ ពោត និងដំណាំហូបផ្លែ ប៉ុន្តែដំណាំតំបន់ភ្នំត្រជាក់ (កាហ្វេ ប័រ) មិនសមស្របនឹងកម្ដៅវាលទំនាបទេ។',
-  };
-}
-
-function computeOpenDataPrediction(report: LiveHarvestReport) {
-  const key = report.crop.code.toUpperCase();
-  const cropTokens = `${key} ${report.crop.nameEn.toUpperCase()} ${report.crop.nameKh}`;
-  const zone = getAgroZone(report.province.code);
-  const isZoneAvoid = zone.avoidKeys.some((k) => cropTokens.includes(k));
-  const isZoneGood = zone.goodKeys.some((k) => cropTokens.includes(k));
-
-  const base =
-    CROP_BASELINES[key] ??
-    Object.entries(CROP_BASELINES).find(([k]) => key.includes(k))?.[1] ??
-    { minTPerHa: 3.5, maxTPerHa: 4.8, flowerDays: 75, harvestDays: 110 };
-
-  let score = report.water === 'irrigation' ? 86 : 78;
-  if (isZoneAvoid) score -= 42;
-  else if (isZoneGood) score += 6;
-  else score -= 6;
-
-  const adv = report.advisory;
-  if (adv) {
-    const stress = (adv.cropStressLevel ?? '').toUpperCase();
-    if (stress === 'LOW') score += 6;
-    else if (stress === 'MODERATE' || stress === 'MEDIUM') score -= 8;
-    else if (stress === 'HIGH' || stress === 'SEVERE') score -= 18;
-
-    const soil = adv.irrigation?.rootSoilMoisture;
-    const minSoil = adv.crop?.minSoilMoisture;
-    if (typeof soil === 'number' && typeof minSoil === 'number') {
-      if (soil >= minSoil) score += 5;
-      else score -= report.water === 'rain' ? 14 : 4;
-    }
-
-    const riskCount = adv.fieldRisksEn?.length ?? 0;
-    score -= Math.min(12, riskCount * 4);
-  }
-
-  const suitability = Math.max(18, Math.min(98, Math.round(score)));
-  const verdict: 'suitable' | 'caution' | 'not_recommended' =
-    isZoneAvoid || suitability < 50 ? 'not_recommended' : suitability >= 72 ? 'suitable' : 'caution';
-
-  const factor = 0.65 + (suitability / 100) * 0.42;
-  const minPerHa = base.minTPerHa * factor;
-  const maxPerHa = base.maxTPerHa * factor;
-
-  return {
-    zone,
-    verdict,
-    isZoneAvoid,
-    suitability,
-    minPerHa,
-    maxPerHa,
-    minTotal: minPerHa * report.area,
-    maxTotal: maxPerHa * report.area,
-    flowerDays: base.flowerDays,
-    harvestDays: base.harvestDays,
-  };
-}
 
 export function HarvestPreview({
   report,
@@ -238,19 +109,25 @@ export function HarvestPreview({
   className: string;
 }) {
   const { t, lang } = useLanguage();
-  const pred = report ? computeOpenDataPrediction(report) : null;
-
   const adv = report?.advisory;
+  const cycle = report ? CYCLE_DAYS[report.crop.code.toUpperCase()] : undefined;
+  const facts: FieldFacts | null = adv
+    ? {
+        et0Mm: adv.irrigation?.todayEt0Mm ?? null,
+        rain24hMm: adv.irrigation?.next24hRainMm ?? null,
+        soilMoisture: adv.irrigation?.rootSoilMoisture ?? null,
+      }
+    : (report?.facts ?? null);
   const risks = adv ? (lang === 'kh' ? adv.fieldRisksKh : adv.fieldRisksEn) : [];
 
   return (
     <section aria-labelledby="harvest-title" className={className}>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="harvest-title" className="text-lg font-semibold">
-          {t.L('Live field & harvest analysis', 'ការវិភាគដីដាំដុះ និងទិន្នផលផ្ទាល់')}
+          {t.L('Weather at your field', 'អាកាសធាតុនៅដីរបស់អ្នក')}
         </h2>
         <p className="text-xs text-fg2">
-          {t.L('Live field data', 'ទិន្នន័យដីផ្ទាល់')}
+          {t.L('Open-Meteo model estimate', 'ការប៉ាន់ស្មានតាមម៉ូដែល Open-Meteo')}
         </p>
       </header>
 
@@ -259,195 +136,63 @@ export function HarvestPreview({
           <>
             <p className="text-sm font-medium text-fg2">{fieldName}</p>
 
-            {/* Instant Open-Data Yield & Suitability Prediction (0 AI quota used) */}
-            {pred && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-[1.25fr_1fr]">
-                <div className="rounded-2xl border border-accent/25 bg-accent/8 p-4">
-                  <p className="text-[12px] font-medium text-accent">
-                    {t.L('Estimated harvest (Open Data)', 'ទិន្នផលប៉ាន់ស្មាន (ទិន្នន័យផ្ទាល់)')}
-                  </p>
-                  {report.crop.code === 'CUSTOM' ? (
-                    <>
-                      <p className="mt-1 text-[20px] font-semibold leading-snug text-fg">
-                        {lang === 'kh' ? report.crop.nameKh : report.crop.nameEn}
-                      </p>
-                      <p className="mt-1 text-xs text-fg2">
-                        {t.L(
-                          'Live soil & weather telemetry is ready below. Click "Ask AI to generate" for a tailored yield estimate for this custom crop.',
-                          'ទិន្នន័យដី និងអាកាសធាតុផ្ទាល់រួចរាល់ខាងក្រោម។ ចុច "សួរ AI វិភាគដំណាំ" ដើម្បីទទួលការប៉ាន់ស្មានទិន្នផលសម្រាប់ដំណាំនេះ។',
-                        )}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="mt-1 text-[26px] font-semibold leading-tight text-fg tabular-nums sm:text-[30px]">
-                        {t.num(pred.minTotal, 1)} – {t.num(pred.maxTotal, 1)}{' '}
-                        <span className="text-[15px] font-medium text-fg2">{t.L('tonnes', 'តោន')}</span>
-                      </p>
-                      <p className="mt-1 text-xs text-fg2">
-                        {t.L(
-                          `${t.num(pred.minPerHa, 1)} – ${t.num(pred.maxPerHa, 1)} t/ha · Adjusted by live soil & weather`,
-                          `${t.num(pred.minPerHa, 1)} – ${t.num(pred.maxPerHa, 1)} តោន/ហិកតា · គណនាតាមសំណើមដី និងអាកាសធាតុផ្ទាល់`,
-                        )}
-                      </p>
-                    </>
+            <div className="mt-3 rounded-2xl border border-hair bg-well p-4 text-sm leading-relaxed">
+              {report.crop.code === 'CUSTOM' ? (
+                <p>
+                  {t.L(
+                    `We have no crop profile for ${report.crop.nameEn}. Only the weather at this place is shown, with no crop advice.`,
+                    `យើងមិនមានព័ត៌មានដំណាំសម្រាប់ «${report.crop.nameKh}» ទេ។ ខាងក្រោមបង្ហាញតែអាកាសធាតុនៅទីនេះ មិនមែនជាដំបូន្មានដំណាំទេ។`,
                   )}
-                </div>
-
-                <div className="flex flex-col justify-between rounded-2xl border border-hair bg-well p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[12px] font-medium text-fg2">
-                      {t.L('Field suitability', 'ភាពសមស្របដី និងអាកាសធាតុ')}
-                    </p>
-                    <span
-                      className="rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
-                      style={{
-                        background:
-                          pred.suitability >= 75
-                            ? 'var(--lvb-green)'
-                            : pred.suitability >= 55
-                              ? 'var(--lvb-yellow)'
-                              : 'var(--lvb-red)',
-                        color:
-                          pred.suitability >= 75
-                            ? 'var(--lvc-green)'
-                            : pred.suitability >= 55
-                              ? 'var(--lvc-yellow)'
-                              : 'var(--lvc-red)',
-                      }}
-                    >
-                      {t.num(pred.suitability)}%
-                    </span>
-                  </div>
-                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-surface">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-300 ease-out"
-                      style={{
-                        width: `${pred.suitability}%`,
-                        background:
-                          pred.suitability >= 75
-                            ? 'var(--lvc-green)'
-                            : pred.suitability >= 55
-                              ? 'var(--lvc-yellow)'
-                              : 'var(--lvc-red)',
-                      }}
-                    />
-                  </div>
-                  <p className="mt-2 text-xs text-fg2">
-                    {adv?.currentVpdKpa !== null && adv?.currentVpdKpa !== undefined
-                      ? t.L(
-                          `VPD ${t.num(adv.currentVpdKpa, 2)} kPa · Optimal ${t.num(report.crop.minTempC)}–${t.num(report.crop.maxTempC)}°C`,
-                          `VPD ${t.num(adv.currentVpdKpa, 2)} kPa · សីតុណ្ហភាពសមស្រប ${t.num(report.crop.minTempC)}–${t.num(report.crop.maxTempC)}°C`,
-                        )
-                      : t.L(
-                          `Optimal ${t.num(report.crop.minTempC)}–${t.num(report.crop.maxTempC)}°C · Water need ${t.num(report.crop.dailyWaterNeedMm, 1)} mm/day`,
-                          `សីតុណ្ហភាពសមស្រប ${t.num(report.crop.minTempC)}–${t.num(report.crop.maxTempC)}°C · ត្រូវការទឹក ${t.num(report.crop.dailyWaterNeedMm, 1)} ម.ម/ថ្ងៃ`,
-                        )}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Open-Data Location & Crop Suitability Verdict + Best Crops for Zone */}
-            {pred && (
-              <div
-                className="mt-3 rounded-2xl border border-hair p-4"
-                style={{
-                  background:
-                    pred.verdict === 'suitable'
-                      ? 'var(--lvb-green)'
-                      : pred.verdict === 'caution'
-                        ? 'var(--lvb-yellow)'
-                        : 'var(--lvb-red)',
-                }}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p
-                    className="flex items-center gap-2 text-sm font-medium"
-                    style={{
-                      color:
-                        pred.verdict === 'suitable'
-                          ? 'var(--lvc-green)'
-                          : pred.verdict === 'caution'
-                            ? 'var(--lvc-yellow)'
-                            : 'var(--lvc-red)',
-                    }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-2 shrink-0 rounded-full"
-                      style={{
-                        background:
-                          pred.verdict === 'suitable'
-                            ? 'var(--lvc-green)'
-                            : pred.verdict === 'caution'
-                              ? 'var(--lvc-yellow)'
-                              : 'var(--lvc-red)',
-                      }}
-                    />
-                    {pred.verdict === 'suitable'
-                      ? t.L('Suitable to plant at this location', 'សមស្របសម្រាប់ដាំដុះនៅទីតាំងនេះ')
-                      : pred.verdict === 'caution'
-                        ? t.L('Possible with care / irrigation needed', 'អាចដាំបាន ប៉ុន្តែត្រូវប្រុងប្រយ័ត្ន និងត្រូវការទឹកស្រោចស្រព')
-                        : t.L('Not recommended for this location', 'មិនសមស្របសម្រាប់ដាំដុះនៅទីតាំងនេះទេ')}
-                  </p>
-                  <span className="rounded-full bg-surface/85 px-3 py-0.5 text-[12px] font-medium text-fg">
-                    {lang === 'kh' ? pred.zone.nameKh : pred.zone.nameEn}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-fg">
-                  {pred.verdict === 'not_recommended' && pred.isZoneAvoid
-                    ? t.L(
-                        `${report.crop.nameEn} is poorly suited to the ${pred.zone.nameEn}. ${pred.zone.noteEn}`,
-                        `ដំណាំ ${report.crop.nameKh} មិនសមស្របនឹង${pred.zone.nameKh}ទេ។ ${pred.zone.noteKh}`,
-                      )
-                    : lang === 'kh'
-                      ? pred.zone.noteKh
-                      : pred.zone.noteEn}
                 </p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[12px] font-medium text-fg2">
-                    {t.L('Best crops for this area:', 'ដំណាំសមស្របបំផុតសម្រាប់តំបន់នេះ៖')}
-                  </span>
-                  {(lang === 'kh' ? pred.zone.bestCropsKh : pred.zone.bestCropsEn).map((name) => (
-                    <span
-                      key={name}
-                      className="rounded-full border border-hair bg-surface/85 px-3 py-0.5 text-[12px] font-medium text-fg"
-                    >
-                      {name}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
+              ) : (
+                adv && (
+                  <p>
+                    {t.L(
+                      `Crop range ${t.num(adv.crop.minTempC)}–${t.num(adv.crop.maxTempC)}°C · Water need ${t.num(adv.crop.dailyWaterNeedMm, 1)} mm/day`,
+                      `សីតុណ្ហភាពសម្រាប់ដំណាំ ${t.num(adv.crop.minTempC)}–${t.num(adv.crop.maxTempC)}°C · ត្រូវការទឹក ${t.num(adv.crop.dailyWaterNeedMm, 1)} ម.ម/ថ្ងៃ`,
+                    )}
+                    {typeof adv.currentVpdKpa === 'number' &&
+                      t.L(` · Air dryness (VPD) ${t.num(adv.currentVpdKpa, 2)} kPa`, ` · ភាពស្ងួតខ្យល់ (VPD) ${t.num(adv.currentVpdKpa, 2)} kPa`)}
+                  </p>
+                )
+              )}
+              <p className="text-fg2">
+                {t.L(
+                  'We do not estimate your harvest or say if a place suits a crop. Ask your local agriculture office.',
+                  'យើងមិនប៉ាន់ស្មានទិន្នផល ឬប្រាប់ថាទីតាំងសមនឹងដំណាំឬទេ។ សូមសួរការិយាល័យកសិកម្មមូលដ្ឋាន។',
+                )}
+              </p>
+            </div>
 
-            {adv && (
+            {facts && (
               <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Metric
-                  label={t.L('Crop stress', 'ភាពតានតឹងដំណាំ')}
-                  value={adv.cropStressLevel ?? '–'}
-                />
+                {adv && (
+                  <Metric
+                    label={t.L('Crop stress', 'ភាពតានតឹងដំណាំ')}
+                    value={adv.cropStressLevel ?? '–'}
+                  />
+                )}
                 <Metric
                   label={t.L('Water loss (ET₀)', 'ទឹកហួតថ្ងៃនេះ (ET₀)')}
                   value={
-                    typeof adv.irrigation?.todayEt0Mm === 'number'
-                      ? `${t.num(adv.irrigation.todayEt0Mm, 1)} ${t.unit.mm}`
+                    facts.et0Mm !== null
+                      ? `${t.num(facts.et0Mm, 1)} ${t.unit.mm}`
                       : '–'
                   }
                 />
                 <Metric
                   label={t.L('24h rain', 'ភ្លៀង ២៤ ម៉ោង')}
                   value={
-                    typeof adv.irrigation?.next24hRainMm === 'number'
-                      ? `${t.num(adv.irrigation.next24hRainMm, 1)} ${t.unit.mm}`
+                    facts.rain24hMm !== null
+                      ? `${t.num(facts.rain24hMm, 1)} ${t.unit.mm}`
                       : '–'
                   }
                 />
                 <Metric
                   label={t.L('Soil moisture', 'សំណើមដីឫស')}
                   value={
-                    typeof adv.irrigation?.rootSoilMoisture === 'number'
-                      ? `${t.num(adv.irrigation.rootSoilMoisture, 2)} m³/m³`
+                    facts.soilMoisture !== null
+                      ? `${t.num(facts.soilMoisture, 2)} m³/m³`
                       : '–'
                   }
                 />
@@ -467,7 +212,7 @@ export function HarvestPreview({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-center gap-1.5 text-[12px] font-medium text-fg2">
                   <IconSparkles size={14} className="text-accent" />
-                  {t.L('AI yield & agronomy estimate', 'ការប៉ាន់ស្មានទិន្នផលដោយ AI')}
+                  {t.L('AI explanation', 'ការពន្យល់ដោយ AI')}
                 </p>
                 {report.aiText && !report.streaming && (
                   <button
@@ -488,8 +233,8 @@ export function HarvestPreview({
                   </p>
                   <p className="mt-1 text-xs text-fg2">
                     {t.L(
-                      'Upgrade your plan with Bakong KHQR for up to 50 or 500 daily AI questions.',
-                      'ដំឡើងគម្រោងតាម Bakong KHQR ដើម្បីទទួលបាន ៥០ ឬ ៥០០ សំណួរ AI ក្នុងមួយថ្ងៃ។',
+                      'Upgrade your plan with Bakong KHQR for more daily AI questions.',
+                      'ដំឡើងគម្រោងតាម Bakong KHQR ដើម្បីទទួលបានសំណួរ AI ច្រើនជាងមុនក្នុងមួយថ្ងៃ។',
                     )}
                   </p>
                   <Link
@@ -502,13 +247,13 @@ export function HarvestPreview({
               ) : report.aiText ? (
                 <MarkdownText content={report.aiText} className="mt-2" />
               ) : report.streaming ? (
-                <p className="mt-2 text-fg2">{t.L('Generating live AI estimate…', 'កំពុងបង្កើតការប៉ាន់ស្មានដោយ AI…')}</p>
+                <p className="mt-2 text-fg2">{t.L('AI is writing…', 'AI កំពុងសរសេរ…')}</p>
               ) : (
                 <div className="mt-3 flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-fg2">
                     {t.L(
-                      'Live soil and weather data is ready above. Tap to get a tailored AI harvest plan (uses 1 daily AI question).',
-                      'ទិន្នន័យដី និងអាកាសធាតុផ្ទាល់រួចរាល់ខាងលើ។ ចុចដើម្បីទទួលផែនការទិន្នផលពី AI (គិតជា ១ សំណួរ AI ប្រចាំថ្ងៃ)។',
+                      'Ask AI to explain this weather for your field (uses 1 daily AI question).',
+                      'សួរ AI ឲ្យពន្យល់អាកាសធាតុនេះសម្រាប់ដីរបស់អ្នក (គិតជា ១ សំណួរ AI ប្រចាំថ្ងៃ)។',
                     )}
                   </p>
                   <button
@@ -518,7 +263,7 @@ export function HarvestPreview({
                     className="v2-press inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-accent px-4 text-sm font-medium text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
                   >
                     <IconSparkles size={16} />
-                    {t.L('Ask AI to generate', 'សួរ AI វិភាគដំណាំ')}
+                    {t.L('Ask AI', 'សួរ AI')}
                   </button>
                 </div>
               )}
@@ -534,19 +279,29 @@ export function HarvestPreview({
         ) : (
           <p className="rounded-xl bg-well px-4 py-3 text-sm leading-relaxed text-fg2">
             {t.L(
-              'Pin your farm on the map above and tap Make crop prediction to view live soil, weather, and yield guidance.',
-              'ជ្រើសទីតាំងដីលើផែនទីខាងលើ រួចចុច «បង្កើតការព្យាករណ៍ដំណាំ» ដើម្បីមើលទិន្នន័យដី អាកាសធាតុ និងការប៉ាន់ស្មានទិន្នផល។',
+              'Choose your farm on the map above, then tap Check my field to see its soil and weather.',
+              'ជ្រើសទីតាំងដីលើផែនទីខាងលើ រួចចុច «ពិនិត្យដីរបស់ខ្ញុំ» ដើម្បីមើលដី និងអាកាសធាតុ។',
             )}
           </p>
         )}
       </div>
 
-      <CropGrowthTimeline
-        plantingDate={report?.plantingDate ?? null}
-        flowerDays={pred?.flowerDays ?? 85}
-        harvestDays={pred?.harvestDays ?? 120}
-        cropLabel={report ? (lang === 'kh' ? report.crop.nameKh : report.crop.nameEn) : undefined}
-      />
+      {report && cycle && (
+        <>
+          <CropGrowthTimeline
+            plantingDate={report.plantingDate}
+            flowerDays={cycle.flower}
+            harvestDays={cycle.harvest}
+            cropLabel={lang === 'kh' ? report.crop.nameKh : report.crop.nameEn}
+          />
+          <p className="mt-2 text-xs leading-relaxed text-fg2">
+            {t.L(
+              'Usual number of days only. Your variety and field may differ.',
+              'នេះជាចំនួនថ្ងៃធម្មតាប៉ុណ្ណោះ។ ពូជ និងដីរបស់អ្នកអាចខុសពីនេះ។',
+            )}
+          </p>
+        </>
+      )}
 
       {risks.length > 0 && (
         <div className="mt-5">

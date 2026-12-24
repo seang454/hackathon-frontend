@@ -466,7 +466,7 @@ export default function AccountPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="text-[14px] font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent">
-                          {t.L('Yield & Spray Windows', 'ទិន្នផល និងម៉ោងបាញ់ថ្នាំ')}
+                          {t.L('Crop weather & spray times', 'អាកាសធាតុដំណាំ និងម៉ោងបាញ់ថ្នាំ')}
                         </p>
                         <p className="mt-0.5 text-[12.5px] leading-relaxed text-fg2">
                           {t.L('Live soil ET₀, spray times & drying guide.', 'ទិន្នន័យ ET₀ ម៉ោងបាញ់ថ្នាំ និងថ្ងៃហាលកសិផល។')}
