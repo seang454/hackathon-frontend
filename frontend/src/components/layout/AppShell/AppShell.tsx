@@ -77,20 +77,17 @@ export function useShell() {
 function Brand({ showTag = false }: { showTag?: boolean }) {
   const { t } = useLanguage();
   return (
-    <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl">
-      <svg width="32" height="32" viewBox="0 0 30 30" aria-hidden="true" className="shrink-0 rounded-full shadow-sm">
-        <path d="M0 0h30v30H0z" fill="#0f5f73" />
-        <circle cx="20.5" cy="9.5" r="3.8" fill="#ffd98a" />
-        <path d="M0 19.5Q8 17.500 15 19T30 18.500V30H0z" fill="#a9dbe2" />
-        <path d="M9.700 20.500l.5-10h1l.6 10zM10.700 3l1.200 3.200 3.300-.9-1.900 2.900 2.900 1.800-3.400.4.5 3.400-2.600-2.200-2.600 2.200.5-3.400-3.400-.4 2.900-1.800L6.200 5.300l3.300.9z" fill="#06222b" />
-      </svg>
-      <span className="min-w-0">
-        <span className="block truncate text-[15px] font-semibold leading-normal">
-          <span className="max-[420px]:sr-only min-[460px]:hidden">{t.L('Weather', 'អាកាសធាតុ')}</span>
-          <span className="hidden min-[460px]:inline">{t.L('Cambodia weather', 'អាកាសធាតុកម្ពុជា')}</span>
+    <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl max-[360px]:gap-1.5">
+      <span
+        aria-hidden="true"
+        className="size-10 shrink-0 rounded-full bg-[url('/rice-weather.svg')] bg-cover bg-center shadow-sm ring-1 ring-[#ffe2a1] max-[360px]:size-9"
+      />
+      <span className="flex min-w-0 flex-col items-start">
+        <span lang="km" className="block h-10 w-[54px] shrink-0 bg-[url('/srov-lettering.svg')] bg-contain bg-center bg-no-repeat drop-shadow-[0_1px_1.5px_rgba(4,25,62,0.85)] max-[360px]:h-9 max-[360px]:w-[48px]">
+          <span className="sr-only">ស្រូវ</span>
         </span>
         {showTag && (
-          <span className="block truncate text-[11px] font-medium text-fg2">
+          <span className="hidden max-w-full truncate text-[11px] font-medium text-fg2 sm:block">
             {t.L('Live weather · AI Advisor', 'អាកាសធាតុផ្ទាល់ · AI')}
           </span>
         )}
@@ -163,23 +160,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 : 'h-16 w-full max-w-none rounded-none border-x-0 border-t-0 px-4 sm:px-6 lg:px-10'
             }`}
           >
-            {/* Left: Brand + Search */}
+            {/* Left: Brand */}
             <div className="flex min-w-0 items-center gap-2">
               <div className={`min-w-0 pr-1 transition-colors ${scrolled ? 'text-fg' : 'text-white'}`}><Brand /></div>
-              <button
-                type="button"
-                onClick={() => setSheet('place')}
-                aria-label={t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}
-                title={t.L('Search', 'ស្វែងរក')}
-                className={`v2-press flex h-9 items-center gap-2 rounded-full px-3 text-[13.5px] font-medium transition-colors ${
-                  scrolled
-                    ? 'bg-fg/[0.06] text-fg2 hover:bg-fg/12 hover:text-fg'
-                    : 'border border-white/20 bg-white/12 text-white hover:bg-white/20'
-                }`}
-              >
-                <IconSearch size={16} className="shrink-0" />
-                <span className="hidden xl:inline">{t.L('Search', 'ស្វែងរក')}</span>
-              </button>
             </div>
 
             {/* Center: Liquid Glass Floating Pill Navigation */}
