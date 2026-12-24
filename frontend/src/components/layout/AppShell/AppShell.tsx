@@ -133,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           initial={reduce ? false : { opacity: 0, y: -14 }}
           animate={{ opacity: 1, y: scrolled && isHome ? 4 : 0 }}
           transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-          className={`fixed inset-x-4 top-[max(14px,env(safe-area-inset-top))] z-40 lg:top-5 ${isHome ? 'lg:inset-x-10' : 'lg:left-[264px] lg:right-6'}`}
+          className={`fixed inset-x-4 top-[max(14px,env(safe-area-inset-top))] z-40 lg:top-4 ${isHome ? 'lg:inset-x-10' : 'lg:inset-x-4'}`}
         >
         {isHome ? (
           <div
@@ -276,7 +276,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
-          <div className="min-w-0 flex-1 lg:hidden"><Brand /></div>
+          <div className="min-w-0 flex-1 lg:flex-none lg:pr-3"><Brand showTag /></div>
           <motion.button
             type="button"
             whileHover={reduce ? undefined : { scale: 1.015 }}
@@ -377,13 +377,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           {!isHome && (
             <nav
               aria-label={t.L('Pages', 'ទំព័រ')}
-              className="v2-glass fixed inset-y-4 left-4 z-40 hidden w-[232px] flex-col rounded-[26px] p-3.5 lg:flex"
+              className="v2-glass fixed bottom-4 left-4 top-[84px] z-40 hidden w-[232px] flex-col rounded-[26px] p-3.5 lg:flex"
             >
-        <div className="border-b border-hair pb-3.5 pl-1 pr-1">
-          <Brand showTag />
-        </div>
-
-        <div className="mt-3 flex-1 overflow-y-auto pr-0.5">
+        <div className="flex-1 overflow-y-auto pr-0.5">
           <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-fg2">
             {t.L('Navigation', 'ម៉ឺនុយ')}
           </p>
