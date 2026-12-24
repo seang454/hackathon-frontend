@@ -578,9 +578,6 @@ function NavItems({ side = false, warm, onNavigate }: { side?: boolean; warm: bo
                   : 'text-fg hover:bg-fg/8'
               }`}
             >
-              {side && on && (
-                <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-accent" />
-              )}
               <Icon size={side ? 19 : 21} className={on ? 'text-accent' : 'text-fg2'} />
               <span className={side ? 'truncate' : 'w-full truncate px-0.5 text-center'}>
                 {t.pick(!side && mobileLabel ? mobileLabel : label)}
