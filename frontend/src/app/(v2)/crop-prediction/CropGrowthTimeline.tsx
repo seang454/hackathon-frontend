@@ -175,7 +175,7 @@ export function CropGrowthTimeline({
     }
     if (daysElapsed >= safeHarvest) {
       return {
-        label: t.L('Ready to harvest', 'រួចរាល់សម្រាប់ប្រមូលផល'),
+        label: t.L('Usual harvest time reached', 'ដល់ពេលប្រមូលផលធម្មតា'),
         tone: 'done' as const,
       };
     }

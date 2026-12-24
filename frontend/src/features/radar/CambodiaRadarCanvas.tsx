@@ -82,20 +82,11 @@ function formatBadge(layer: RadarLayerId, val: number | null): string {
       return `${Math.round(val)}°`;
     case 'rain':
     case 'radar':
-    case 'thunder':
       return `${val.toFixed(1)}mm`;
     case 'clouds':
     case 'satellite':
     case 'humidity':
       return `${Math.round(val)}%`;
-    case 'wind':
-    case 'gust':
-    case 'waves':
-      return `${Math.round(val)}`;
-    case 'aqi':
-      return `${Math.round(val)}`;
-    case 'pressure':
-      return `${Math.round(val)}`;
     default:
       return `${Math.round(val)}`;
   }
@@ -147,7 +138,7 @@ function colorForValue(layer: RadarLayerId, val: number): [number, number, numbe
       [95, [37, 99, 235]],
     ]);
   }
-  if (layer === 'wind' || layer === 'gust' || layer === 'waves') {
+  if (layer === 'wind' || layer === 'gust') {
     return ramp(val, [
       [0, [56, 189, 248]],
       [12, [34, 197, 94]],

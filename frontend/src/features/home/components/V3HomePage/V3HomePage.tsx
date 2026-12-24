@@ -179,8 +179,8 @@ export function V3HomePage() {
               {
                 href: '/crop-prediction',
                 icon: IconSprout,
-                title: t.L('Crop prediction', 'ការព្យាករណ៍ដំណាំ'),
-                desc: t.L('Check crop suitability for your field', 'ពិនិត្យដំណាំសមស្របសម្រាប់ដីរបស់អ្នក'),
+                title: t.L('Crop weather', 'អាកាសធាតុដំណាំ'),
+                desc: t.L('Soil, rain and spray times for your field', 'ដី ភ្លៀង និងម៉ោងបាញ់ថ្នាំសម្រាប់ដីរបស់អ្នក'),
               },
               {
                 href: '/radar',

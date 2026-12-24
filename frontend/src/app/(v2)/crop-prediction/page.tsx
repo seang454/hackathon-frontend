@@ -11,6 +11,7 @@ import { useCommunesOf, useDistricts, useProvinces, useVillagesOf, type VillageI
 import { useResource } from '@/hooks/useResource';
 import { getJson } from '@/lib/api/client';
 import { streamAiAsk } from '@/lib/api/aiStream';
+import { fieldFacts, type RawForecast } from '@/lib/domain/fieldFacts';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { HarvestPreview, type CropAdvisory, type CropProfile, type LiveHarvestReport } from './HarvestPreview';
@@ -135,20 +136,10 @@ export default function CropPredictionPage() {
   const cropList = useMemo(() => crops.data ?? [], [crops.data]);
   const isCustomCrop = cropCode === 'CUSTOM';
   const cleanCustomCrop = customCropName.trim();
-  const selectedCrop: CropProfile | undefined = isCustomCrop
+  // A typed-in crop has a name and nothing else: we have no limits for it and must not invent any.
+  const selectedCrop: LiveHarvestReport['crop'] | undefined = isCustomCrop
     ? cleanCustomCrop
-      ? {
-          code: 'CUSTOM',
-          nameEn: cleanCustomCrop,
-          nameKh: cleanCustomCrop,
-          minTempC: 20,
-          maxTempC: 35,
-          maxSprayWindKph: 15,
-          dailyWaterNeedMm: 4.5,
-          minSoilMoisture: 0.22,
-          descriptionEn: `Custom crop: ${cleanCustomCrop}`,
-          descriptionKh: `ដំណាំផ្ទាល់ខ្លួន៖ ${cleanCustomCrop}`,
-        }
+      ? { code: 'CUSTOM', nameEn: cleanCustomCrop, nameKh: cleanCustomCrop }
       : undefined
     : cropList.find(({ code }) => code === cropCode);
 
@@ -188,6 +179,7 @@ export default function CropPredictionPage() {
       water,
       area,
       advisory: null,
+      facts: null,
       aiText: '',
       sources: [],
       streaming: false,
@@ -198,10 +190,16 @@ export default function CropPredictionPage() {
     }, 120);
 
     try {
-      const advisoryCropCode = selectedCrop.code === 'CUSTOM' ? (cropList[0]?.code ?? 'RICE_WET') : selectedCrop.code;
       const locCode = activeLocationCode || province.code;
+      if (selectedCrop.code === 'CUSTOM') {
+        const raw = await getJson<RawForecast>(`/weather/forecast?code=${encodeURIComponent(locCode)}`);
+        if (raw.stale) throw new Error('503');
+        const facts = fieldFacts(raw, Date.now());
+        setReport((prev) => (prev ? { ...prev, facts } : prev));
+        return;
+      }
       const advisory = await getJson<CropAdvisory>(
-        `/agriculture/advisory?code=${encodeURIComponent(locCode)}&crop=${encodeURIComponent(advisoryCropCode)}`,
+        `/agriculture/advisory?code=${encodeURIComponent(locCode)}&crop=${encodeURIComponent(selectedCrop.code)}`,
       );
       setReport((prev) => (prev ? { ...prev, advisory } : prev));
     } catch (err) {
@@ -246,13 +244,14 @@ export default function CropPredictionPage() {
     const locCode = activeLocationCode || report.province.code;
     const prompt =
       lang === 'kh'
-        ? `សូមវិភាគ និងប៉ាន់ស្មានទិន្នផលសម្រាប់ប្រភេទដំណាំឈ្មោះ «${report.crop.nameKh}» (នេះគឺជាឈ្មោះដំណាំពិតប្រាកដដែលកសិករបានបញ្ចូល សូមយល់តាមបរិបទកសិកម្មកម្ពុជា ឧ. «មាន» ឬ «មៀន» គឺដំណាំផ្លែមៀន/Longan ហើយសូមវិភាគផ្ទាល់ដោយមិនបាច់សួរបញ្ជាក់ឈ្មោះដំណាំវិញទេ) នៅទីតាំង ${locName} លើផ្ទៃដី ${report.area} ហិកតា ដាំនៅថ្ងៃ ${report.plantingDate} ប្រើប្រភពទឹក ${waterLabelKh}។ សូមឆ្លើយច្បាស់ៗជា ៣ ចំណុច៖ ១) តើទីតាំងនេះអាចដាំដំណាំ «${report.crop.nameKh}» បានឬទេ (សមស្រប / ត្រូវប្រុងប្រយ័ត្ន / មិនសមស្រប) និងមូលហេតុតាមអាកាសធាតុ និងដីផ្ទាល់ ២) ជួរទិន្នផលប៉ាន់ស្មាន (តោន/ហិកតា និងសរុប) ៣) បើមិនសមស្រប ឬមានហានិភ័យ សូមណែនាំដំណាំជំនួស ៣-៤ មុខដែលសមស្របបំផុតសម្រាប់ទីតាំងនេះ។`
-        : `Analyze and estimate harvest yield for the crop named "${report.crop.nameEn}" (exact crop specified by the farmer in Cambodia — do not ask for crop confirmation) at ${locName} on ${report.area} hectares planted on ${report.plantingDate} using ${waterLabelEn}. Structure your answer clearly in 3 parts: 1) Location Suitability Verdict (Suitable / Caution / Not Recommended to plant here) and why based on live soil, rainfall, temperature, and Cambodia agro-ecology; 2) Expected yield range (tonnes/ha and total tonnes) & key risks; 3) Best 3–4 alternative crops recommended for this exact location if this crop is risky or unsuitable.`;
+        ? `សូមពន្យល់ថាទិន្នន័យអាកាសធាតុ និងដីនៅ ${locName} មានន័យយ៉ាងណាសម្រាប់ដំណាំ «${report.crop.nameKh}» លើដី ${report.area} ហិកតា ដាំនៅថ្ងៃ ${report.plantingDate} ប្រើ${waterLabelKh}។ តើខ្ញុំគួរពិនិត្យអ្វីខ្លះនៅដីក្នុងសប្ដាហ៍នេះ? សូមប្រាប់ឲ្យច្បាស់ពេលខ្វះទិន្នន័យ។ កុំប៉ាន់ស្មានទិន្នផលជាតោន ហើយកុំកាត់សេចក្ដីថាទីតាំងនេះសមស្របសម្រាប់ដាំឬទេ។`
+        : `Explain what the weather and soil data at ${locName} mean for "${report.crop.nameEn}" on ${report.area} hectares planted on ${report.plantingDate} using ${waterLabelEn}. What should I check in the field this week? Say clearly when data is missing. Do not estimate a harvest in tonnes and do not judge whether this place suits the crop.`;
 
     try {
       await streamAiAsk({
         code: locCode,
-        crop: report.crop.code === 'CUSTOM' ? undefined : report.crop.code,
+        // 'CUSTOM' has no profile, so the backend adds no crop advisory. Left out, it would guess a crop from the text.
+        crop: report.crop.code,
         question: prompt,
         token: session?.token,
         signal: controller.signal,
@@ -290,8 +289,8 @@ export default function CropPredictionPage() {
           setError(
             msg ||
               t.L(
-                "Couldn't generate AI prediction right now — please try again.",
-                'មិនអាចបង្កើតការប៉ាន់ស្មានដោយ AI បានទេ — សូមសាកម្ដងទៀត។',
+                "Couldn't get an AI answer right now — please try again.",
+                'មិនអាចទទួលចម្លើយពី AI បានទេ — សូមសាកម្ដងទៀត។',
               ),
           );
         }
@@ -307,10 +306,10 @@ export default function CropPredictionPage() {
 
   return (
     <>
-      <PageHeader title={t.L('Crop yield', 'ទិន្នផលដំណាំ')}>
+      <PageHeader title={t.L('Crop weather', 'អាកាសធាតុដំណាំ')}>
         {t.L(
-          'Pinpoint your exact farm from Province to Village on the map, then run live yield analysis',
-          'ជ្រើសរើសទីតាំងដីដាំដុះពីខេត្តដល់ភូមិលើផែនទី រួចវិភាគទិន្នផលដំណាំផ្ទាល់',
+          'Choose the nearest village and your crop to see the weather at your field.',
+          'ជ្រើសរើសភូមិដែលនៅជិតបំផុត និងដំណាំរបស់អ្នក ដើម្បីមើលអាកាសធាតុនៅដីរបស់អ្នក។',
         )}
       </PageHeader>
 
@@ -339,7 +338,7 @@ export default function CropPredictionPage() {
             className="v2-press inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-medium text-on-accent"
           >
             <IconSprout size={16} />
-            {t.L('Make crop prediction', 'បង្កើតការព្យាករណ៍ដំណាំ')}
+            {t.L('Check my field', 'ពិនិត្យដីរបស់ខ្ញុំ')}
           </button>
         </div>
 
@@ -491,14 +490,14 @@ export default function CropPredictionPage() {
                 onClick={() => setFormOpen(true)}
                 className="v2-press min-h-10 w-full rounded-full bg-accent px-4 text-[13.5px] font-medium text-on-accent"
               >
-                {t.L('Predict Crop for This Location →', 'ព្យាករណ៍ដំណាំសម្រាប់ទីតាំងនេះ →')}
+                {t.L('Check this place →', 'ពិនិត្យទីតាំងនេះ →')}
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Full-Width Live Field Analysis & Harvest Estimate */}
+      {/* Weather at the chosen field */}
       <div ref={resultsRef}>
         <HarvestPreview
           className={panelClass}
@@ -523,7 +522,7 @@ export default function CropPredictionPage() {
       <Sheet
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={t.L('Your field · Crop Prediction', 'ដីដាំដុះរបស់អ្នក · ព្យាករណ៍ដំណាំ')}
+        title={t.L('Your field', 'ដីដាំដុះរបស់អ្នក')}
       >
         <form onSubmit={runEstimate} noValidate className="grid gap-4">
           {exactLocationLabel ? (
@@ -596,7 +595,7 @@ export default function CropPredictionPage() {
           )}
           {crops.error && (
             <MissingNote
-              text={t.L('Could not load the crop profiles from the backend.', 'មិនអាចផ្ទុកបញ្ជីដំណាំពីម៉ាស៊ីនមេបានទេ។')}
+              text={t.L('Could not load crops. Try again.', 'មិនអាចទាញយកបញ្ជីដំណាំបានទេ។ សូមព្យាយាមម្ដងទៀត។')}
               action={t.L('Try again', 'ព្យាយាមម្ដងទៀត')}
               onRetry={crops.retry}
             />
@@ -630,7 +629,7 @@ export default function CropPredictionPage() {
                 value={areaText}
                 onChange={(event) => setAreaText(event.currentTarget.value)}
                 aria-invalid={areaError || undefined}
-                aria-describedby={areaError ? 'crop-area-error' : undefined}
+                aria-describedby={areaError ? 'area-range crop-area-error' : 'area-range'}
                 className="min-h-11 min-w-0 flex-1 text-[15px] text-fg placeholder:text-fg2"
                 required
               />
@@ -638,6 +637,7 @@ export default function CropPredictionPage() {
                 {t.L('hectares', 'ហិកតា')}
               </span>
             </span>
+              <span id="area-range" className="text-sm text-fg2">{MIN_AREA}–{MAX_AREA} {t.L('hectares', 'ហិកតា')}</span>
             {areaError && (
               <p id="crop-area-error" role="alert" className={errorClass}>
                 {areaText
@@ -650,7 +650,7 @@ export default function CropPredictionPage() {
           <fieldset aria-describedby={waterError ? 'crop-water-error' : undefined}>
             <legend className="text-sm font-medium">{t.L('Water for the field', 'ទឹកសម្រាប់ដីដាំដុះ')}</legend>
             <div className="grid text-[15px]">
-              <label className="flex min-h-10 items-center gap-2">
+              <label className="flex min-h-11 rounded-xl px-2 has-[:checked]:bg-accent/10 items-center gap-2">
                 <input
                   type="radio"
                   name="water"
@@ -661,7 +661,7 @@ export default function CropPredictionPage() {
                 />
                 {t.L('Rain only', 'ទឹកភ្លៀងប៉ុណ្ណោះ')}
               </label>
-              <label className="flex min-h-10 items-center gap-2">
+              <label className="flex min-h-11 rounded-xl px-2 has-[:checked]:bg-accent/10 items-center gap-2">
                 <input
                   type="radio"
                   name="water"
@@ -687,7 +687,7 @@ export default function CropPredictionPage() {
           >
             {loading
               ? t.L('Loading field data…', 'កំពុងផ្ទុកទិន្នន័យដីដាំដុះ…')
-              : t.L('Analyze & Predict Yield', 'វិភាគ និងព្យាករណ៍ទិន្នផល')}
+              : t.L('See field weather', 'មើលអាកាសធាតុនៅដី')}
           </button>
         </form>
       </Sheet>

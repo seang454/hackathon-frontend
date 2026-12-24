@@ -10,7 +10,7 @@ import { useResource } from '@/hooks/useResource';
 import { useCommunesOf, useDistricts, useVillagesOf, type VillageItem } from '@/hooks/useWeatherData';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
-import { formatLayerMetric, type RadarLayerId } from './radarMetrics';
+import { formatLayerMetric, METRIC_FIELD, metricValue, type RadarLayerId } from './radarMetrics';
 import type {
   CommunePin,
   ProvinceStation,
@@ -129,8 +129,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'radar',
     en: 'Radar',
     kh: 'រ៉ាដាភ្លៀង',
-    descEn: 'Live Doppler precipitation radar echo and moving rain bands.',
-    descKh: 'រ៉ាដាភ្លៀងផ្ទាល់ បង្ហាញទិសដៅ និងកម្រិតភ្លៀងកំពុងផ្លាស់ទី។',
+    descEn: 'Radar picture of moving rain. Province numbers show rain in mm.',
+    descKh: 'រូបភាពរ៉ាដានៃភ្លៀងកំពុងផ្លាស់ទី។ លេខតាមខេត្តបង្ហាញទឹកភ្លៀងគិតជា ម.ម។',
     unit: 'dBZ',
     scale: [
       { label: '55', color: '#dc2626' },
@@ -145,8 +145,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'satellite',
     en: 'Satellite',
     kh: 'ផ្កាយរណប',
-    descEn: 'Infrared satellite imagery tracking storm tops and cloud cover.',
-    descKh: 'រូបភាពផ្កាយរណបតាមដានពពក និងព្យុះពីលើអាកាស។',
+    descEn: 'Satellite picture of clouds. Province numbers show cloud cover.',
+    descKh: 'រូបភាពពពកពីផ្កាយរណប។ លេខតាមខេត្តបង្ហាញភាគរយពពកគ្របដណ្តប់។',
     unit: 'IR',
     scale: [
       { label: '100%', color: '#f1f5f9' },
@@ -379,6 +379,11 @@ export function LiveRadarPage() {
 
   const activeLayerDef = RADAR_LAYERS.find((l) => l.id === layer) ?? RADAR_LAYERS[0];
   const hoveredLayerDef = hoveredLayer ? RADAR_LAYERS.find((l) => l.id === hoveredLayer) ?? null : null;
+
+  const noProvinceData = t.L(
+    'We have no province numbers for this. See the Windy map.',
+    'យើងមិនមានលេខតាមខេត្តសម្រាប់ទិន្នន័យនេះទេ។ សូមមើលផែនទី Windy។',
+  );
 
   const selectedStation = stations.find((s) => s.code === inspectProvince) ?? null;
   const fallbackStation = stations.find((s) => s.code === '12') ?? stations[0] ?? null;
@@ -646,7 +651,7 @@ export function LiveRadarPage() {
                       </span>
                       <span className="truncate">{lang === 'kh' ? item.kh : item.en}</span>
                     </span>
-                    {live.value !== '–' && (
+                    {metricValue(item.id, activeReading) !== null && (
                       <span className="shrink-0 text-[11px] font-medium text-sky-300 tabular-nums">
                         {live.value.replace(/\s+[NSEW]{1,3}$/, '')}
                       </span>
@@ -669,7 +674,9 @@ export function LiveRadarPage() {
                 </span>
               </div>
               <p className="mt-1.5 text-[12px] leading-relaxed text-white/75">
-                {lang === 'kh' ? hoveredLayerDef.descKh : hoveredLayerDef.descEn}
+                {METRIC_FIELD[hoveredLayerDef.id] === null
+                  ? noProvinceData
+                  : lang === 'kh' ? hoveredLayerDef.descKh : hoveredLayerDef.descEn}
               </p>
               <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-white/70">
                 <IconPin size={13} className="shrink-0" />
@@ -882,7 +889,7 @@ export function LiveRadarPage() {
           )}
 
           {/* Right-Side Ventusky Vertical Color Scale (Cambodia Live Radar mode) */}
-          {mode === 'cambodia' && (
+          {mode === 'cambodia' && METRIC_FIELD[layer] !== null && (
             <div className="pointer-events-none absolute bottom-16 right-3 z-[450] overflow-hidden rounded-xl border border-white/25 bg-[#0f172a]/80 text-center text-[11px] font-bold text-white shadow-lg backdrop-blur-md">
               <div className="border-b border-white/15 px-2 py-1 text-[10px] text-white/80">{activeLayerDef.unit}</div>
               {activeLayerDef.scale.map((s) => (
@@ -912,7 +919,9 @@ export function LiveRadarPage() {
                 <span className="shrink-0 rounded-full bg-white/12 px-2.5 py-1 text-[12px] font-semibold tabular-nums">
                   {frameTimeLabel}
                 </span>
-                {activeFrames.length > 1 ? (
+                {METRIC_FIELD[layer] === null ? (
+                  <span className="flex-1 text-[12px] text-white/75">{noProvinceData}</span>
+                ) : activeFrames.length > 1 ? (
                   <input
                     type="range"
                     min={0}

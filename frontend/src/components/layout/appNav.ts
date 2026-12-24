@@ -21,8 +21,8 @@ export const APP_NAV: AppNavItem[] = [
   { href: '/advice', label: { en: 'Advice', kh: 'ដំបូន្មាន' }, icon: IconBulb },
   {
     href: '/crop-prediction',
-    label: { en: 'Crop Prediction', kh: 'ការព្យាករណ៍ដំណាំ' },
-    mobileLabel: { en: 'Yield', kh: 'ទិន្នផល' },
+    label: { en: 'Crop weather', kh: 'អាកាសធាតុដំណាំ' },
+    mobileLabel: { en: 'Crops', kh: 'ដំណាំ' },
     icon: IconSprout,
   },
   { href: '/billing', label: { en: 'Plans & Billing', kh: 'គម្រោង និងទូទាត់' }, desktopOnly: true, icon: IconCreditCard },
