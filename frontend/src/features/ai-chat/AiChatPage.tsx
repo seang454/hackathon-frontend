@@ -849,7 +849,7 @@ export function AiChatPage() {
                 <IconSparkles size={22} />
               </div>
 
-              <h1 className="text-center text-[24px] font-medium leading-tight tracking-[-0.01em] text-fg sm:text-[32px]">
+              <h1 className="text-center text-[24px] font-medium leading-[1.4] text-fg sm:text-[32px]">
                 {t.L('Cambodia weather & farming advisor', 'ជំនួយការអាកាសធាតុ និងកសិកម្មកម្ពុជា')}
                 <span className="mt-1.5 block text-[16px] font-normal text-fg2 sm:text-[18px]">
                   {t.L('Ask about live weather, crops, soil, or upload a field photo', 'សួរអំពីអាកាសធាតុផ្ទាល់ ដំណាំ ដី ឬផ្ញើរូបភាពដំណាំ')}
@@ -861,7 +861,7 @@ export function AiChatPage() {
               {messages.map((msg, msgIndex) =>
                 msg.role === 'user' ? (
                   <div key={msg.id} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-[22px] rounded-br-md bg-accent px-4 py-3 text-[15px] leading-relaxed text-on-accent shadow-sm">
+                    <div className="max-w-[85%] rounded-2xl rounded-br-xl bg-accent px-4 py-3 text-[15px] leading-relaxed text-on-accent shadow-sm">
                       {msg.imagePreview && (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img

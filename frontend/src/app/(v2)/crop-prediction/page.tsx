@@ -19,7 +19,7 @@ import type { FarmCommunePin, FarmVillagePin } from './FarmLocationMap';
 
 const FarmLocationMap = dynamic(() => import('./FarmLocationMap'), { ssr: false });
 
-const panelClass = 'glass-card min-w-0 rounded-2xl p-5 text-fg';
+const panelClass = 'glass-card min-w-0 rounded-3xl p-5 text-fg';
 const MIN_AREA = 0.01;
 const MAX_AREA = 100_000;
 const errorClass = 'mt-1.5 text-sm text-[var(--lvc-red)]';
@@ -307,7 +307,7 @@ export default function CropPredictionPage() {
           <button
             type="button"
             onClick={() => setFormOpen(true)}
-            className="v2-press inline-flex min-h-10 shrink-0 items-center gap-2 rounded-[10px] bg-accent px-4 text-[14px] font-medium text-on-accent"
+            className="v2-press inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-medium text-on-accent"
           >
             <IconSprout size={16} />
             {t.L('Make crop prediction', 'បង្កើតការព្យាករណ៍ដំណាំ')}
@@ -326,7 +326,7 @@ export default function CropPredictionPage() {
           />
 
           {/* 4-Level Province -> District -> Commune -> Village Drill-Down Panel */}
-          <div className="flex h-[360px] flex-col overflow-hidden rounded-xl border border-hair bg-well/65 sm:h-[430px]">
+          <div className="flex h-[360px] flex-col overflow-hidden rounded-2xl border border-hair bg-well/65 sm:h-[430px]">
             <div className="flex items-center justify-between gap-2 border-b border-hair px-3.5 py-2.5">
               <div className="min-w-0">
                 <p className="text-[12px] font-medium text-accent">
@@ -352,7 +352,7 @@ export default function CropPredictionPage() {
                 <button
                   type="button"
                   onClick={stepBack}
-                  className="v2-press rounded-xl bg-surface px-2.5 py-1 text-[12.5px] font-semibold text-fg shadow-xs hover:bg-fg/10"
+                  className="v2-press rounded-full bg-surface px-3 py-1 text-[12.5px] font-medium text-fg shadow-xs hover:bg-fg/10"
                 >
                   ← {t.L('Back', 'ថយ')}
                 </button>
@@ -438,7 +438,7 @@ export default function CropPredictionPage() {
                             key={v.code}
                             type="button"
                             onClick={() => setSelectedVillage(active ? null : v)}
-                            className={`cursor-pointer rounded-xl border px-2.5 py-1.5 text-[12.5px] font-medium transition ${
+                            className={`cursor-pointer rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
                               active
                                 ? 'border-accent bg-accent text-on-accent shadow-xs'
                                 : 'border-hair bg-surface text-fg hover:border-accent/50'
@@ -460,7 +460,7 @@ export default function CropPredictionPage() {
               <button
                 type="button"
                 onClick={() => setFormOpen(true)}
-                className="v2-press min-h-10 w-full rounded-xl bg-accent px-3 text-[13.5px] font-semibold text-on-accent"
+                className="v2-press min-h-10 w-full rounded-full bg-accent px-4 text-[13.5px] font-medium text-on-accent"
               >
                 {t.L('Predict Crop for This Location →', 'ព្យាករណ៍ដំណាំសម្រាប់ទីតាំងនេះ →')}
               </button>
@@ -498,7 +498,7 @@ export default function CropPredictionPage() {
       >
         <form onSubmit={runEstimate} noValidate className="grid gap-4">
           {exactLocationLabel ? (
-            <div className="rounded-xl border border-hair bg-well/70 px-3.5 py-2.5 text-[13px]">
+            <div className="rounded-2xl border border-hair bg-well/70 px-3.5 py-2.5 text-[13px]">
               <span className="block text-[12px] font-medium text-fg2">
                 {t.L('Selected farm location', 'ទីតាំងដីដាំដុះដែលបានជ្រើស')}
               </span>
@@ -654,7 +654,7 @@ export default function CropPredictionPage() {
           <button
             type="submit"
             disabled={!rawProvinces.length || !cropList.length || loading}
-            className="v2-press min-h-11 rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-50"
+            className="v2-press min-h-11 rounded-full bg-accent px-5 py-2 font-medium text-on-accent disabled:opacity-50"
           >
             {loading
               ? t.L('Loading field data…', 'កំពុងផ្ទុកទិន្នន័យដីដាំដុះ…')

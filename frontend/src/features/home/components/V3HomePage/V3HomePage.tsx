@@ -96,7 +96,7 @@ export function V3HomePage() {
               exit={{ opacity: 0, y: reduce ? 0 : -6 }}
               transition={reduce ? { duration: 0.15 } : { type: 'spring', bounce: 0, duration: 0.35 }}
             >
-              <h1 className="[overflow-wrap:anywhere] text-[24px] font-semibold leading-snug tracking-[-0.01em] lg:text-[32px]">
+              <h1 className="[overflow-wrap:anywhere] text-[24px] font-semibold leading-[1.4] lg:text-[32px]">
                 {c
                   ? t.pick(c)
                   : home.communeError
@@ -158,7 +158,7 @@ export function V3HomePage() {
           </h2>
           <Link
             href="/analytics"
-            className="v2-press inline-flex min-h-10 items-center gap-1 rounded-[10px] bg-accent px-3.5 py-1.5 text-[13px] font-medium text-on-accent"
+            className="v2-press inline-flex min-h-10 items-center gap-1 rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium text-on-accent"
           >
             {t.L('Open dashboard', 'បើកផ្ទាំងគ្រប់គ្រង')}
             <IconChevronRight size={15} />
@@ -199,10 +199,10 @@ export function V3HomePage() {
               <Link
                 key={card.href}
                 href={card.href}
-                className="glass-card v2-press group flex flex-col justify-between gap-3 rounded-[24px] p-4 text-fg transition hover:ring-1 hover:ring-accent/40"
+                className="glass-card v2-press group flex flex-col justify-between gap-3 rounded-3xl p-4 text-fg transition-colors hover:border-accent/35"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent/12 text-accent">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-well text-fg2 transition-colors group-hover:text-accent">
                     <Icon size={20} />
                   </span>
                   <IconChevronRight

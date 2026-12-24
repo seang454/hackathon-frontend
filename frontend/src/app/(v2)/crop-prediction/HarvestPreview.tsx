@@ -286,7 +286,7 @@ export function HarvestPreview({
             {/* Instant Open-Data Yield & Suitability Prediction (0 AI quota used) */}
             {pred && (
               <div className="mt-3 grid gap-3 sm:grid-cols-[1.25fr_1fr]">
-                <div className="rounded-xl border border-accent/25 bg-accent/8 p-4">
+                <div className="rounded-2xl border border-accent/25 bg-accent/8 p-4">
                   <p className="text-[12px] font-medium text-accent">
                     {t.L('Estimated harvest (Open Data)', 'ទិន្នផលប៉ាន់ស្មាន (ទិន្នន័យផ្ទាល់)')}
                   </p>
@@ -304,7 +304,7 @@ export function HarvestPreview({
                     </>
                   ) : (
                     <>
-                      <p className="mt-1 text-[26px] font-semibold leading-tight tracking-tight text-fg tabular-nums sm:text-[30px]">
+                      <p className="mt-1 text-[26px] font-semibold leading-tight text-fg tabular-nums sm:text-[30px]">
                         {t.num(pred.minTotal, 1)} – {t.num(pred.maxTotal, 1)}{' '}
                         <span className="text-[15px] font-medium text-fg2">{t.L('tonnes', 'តោន')}</span>
                       </p>
@@ -318,13 +318,13 @@ export function HarvestPreview({
                   )}
                 </div>
 
-                <div className="flex flex-col justify-between rounded-xl border border-hair bg-well p-4">
+                <div className="flex flex-col justify-between rounded-2xl border border-hair bg-well p-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[12px] font-medium text-fg2">
                       {t.L('Field suitability', 'ភាពសមស្របដី និងអាកាសធាតុ')}
                     </p>
                     <span
-                      className="rounded-[6px] px-2 py-0.5 text-xs font-medium tabular-nums"
+                      className="rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
                       style={{
                         background:
                           pred.suitability >= 75
@@ -375,7 +375,7 @@ export function HarvestPreview({
             {/* Open-Data Location & Crop Suitability Verdict + Best Crops for Zone */}
             {pred && (
               <div
-                className="mt-3 rounded-xl border border-hair p-4"
+                className="mt-3 rounded-2xl border border-hair p-4"
                 style={{
                   background:
                     pred.verdict === 'suitable'
@@ -415,7 +415,7 @@ export function HarvestPreview({
                         ? t.L('Possible with care / irrigation needed', 'អាចដាំបាន ប៉ុន្តែត្រូវប្រុងប្រយ័ត្ន និងត្រូវការទឹកស្រោចស្រព')
                         : t.L('Not recommended for this location', 'មិនសមស្របសម្រាប់ដាំដុះនៅទីតាំងនេះទេ')}
                   </p>
-                  <span className="rounded-[6px] bg-surface/85 px-2.5 py-0.5 text-[12px] font-medium text-fg">
+                  <span className="rounded-full bg-surface/85 px-3 py-0.5 text-[12px] font-medium text-fg">
                     {lang === 'kh' ? pred.zone.nameKh : pred.zone.nameEn}
                   </span>
                 </div>
@@ -436,7 +436,7 @@ export function HarvestPreview({
                   {(lang === 'kh' ? pred.zone.bestCropsKh : pred.zone.bestCropsEn).map((name) => (
                     <span
                       key={name}
-                      className="rounded-[6px] border border-hair bg-surface/85 px-2 py-0.5 text-[12px] font-medium text-fg"
+                      className="rounded-full border border-hair bg-surface/85 px-3 py-0.5 text-[12px] font-medium text-fg"
                     >
                       {name}
                     </span>
@@ -479,15 +479,15 @@ export function HarvestPreview({
             )}
 
             {adv?.irrigation && (
-              <div className="mt-3 rounded-xl bg-well p-3.5 text-sm leading-relaxed">
-                <p className="font-semibold text-accent">
+              <div className="mt-3 rounded-2xl bg-well p-3.5 text-sm leading-relaxed">
+                <p className="font-medium text-accent">
                   {t.L('Irrigation guidance', 'ការណែនាំស្រោចស្រព')} ({adv.irrigation.action})
                 </p>
                 <p className="mt-1">{lang === 'kh' ? adv.irrigation.adviceKh : adv.irrigation.adviceEn}</p>
               </div>
             )}
 
-            <div className="mt-3 rounded-xl border border-hair bg-well p-4 text-[15px] leading-relaxed">
+            <div className="mt-3 rounded-2xl border border-hair bg-well p-4 text-[15px] leading-relaxed">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-center gap-1.5 text-[12px] font-medium text-fg2">
                   <IconSparkles size={14} className="text-accent" />

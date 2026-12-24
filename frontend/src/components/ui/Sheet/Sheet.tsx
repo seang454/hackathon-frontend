@@ -115,7 +115,7 @@ export function Sheet({ open, onClose, title, children }: Props) {
         <motion.div
           ref={panel}
           style={{ y, scale, opacity }}
-          className="v2-glass v2-sheet pointer-events-auto relative flex max-h-[86dvh] w-full flex-col rounded-t-[26px] md:max-h-[80dvh] md:max-w-[520px] md:rounded-[24px]"
+          className="v2-glass v2-sheet pointer-events-auto relative flex max-h-[86dvh] w-full flex-col rounded-t-3xl md:max-h-[80dvh] md:max-w-[520px] md:rounded-3xl"
         >
           <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} className="shrink-0 cursor-grab touch-none px-5 pt-2.5 active:cursor-grabbing md:cursor-default md:pt-4">
             <span aria-hidden="true" className="mx-auto block h-[5px] w-10 rounded-full bg-fg2/45 md:hidden" />

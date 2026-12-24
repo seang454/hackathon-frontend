@@ -77,7 +77,7 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
   return (
     <section
       aria-label={t.L('Province readings', 'ទិន្នន័យខេត្ត')}
-      className="glass-card rounded-2xl p-5 text-fg"
+      className="glass-card rounded-3xl p-5 text-fg"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[17px] font-medium leading-snug">
@@ -156,7 +156,7 @@ function Tile({
           : 'text-fg2';
 
   return (
-    <div className="rounded-xl bg-well px-3.5 py-3">
+    <div className="rounded-2xl bg-well px-3.5 py-3">
       <dt className="break-words leading-relaxed text-[13px] text-fg2">{label}</dt>
       <dd className="mt-0.5 break-words leading-relaxed text-[15px] font-medium tabular-nums">{value}</dd>
       {hint && <dd className={`mt-0.5 break-words leading-relaxed text-[12px] font-medium ${hintColor}`}>{hint}</dd>}

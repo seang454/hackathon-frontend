@@ -465,24 +465,24 @@ export function LiveRadarPage() {
     : t.L('Live now', 'ផ្ទាល់ឥឡូវ');
 
   return (
-    <section className="glass-card flex h-[calc(100svh-24px)] w-full flex-col overflow-hidden rounded-[26px] shadow-[0_20px_54px_-22px_rgb(8_28_38/0.38)]">
+    <section className="glass-card flex h-[calc(100svh-24px)] w-full flex-col overflow-hidden rounded-3xl">
       {/* Top Mode & Model Bar */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-hair px-3.5 py-2.5 sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/"
-            className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-2xl bg-well px-3.5 text-[13.5px] font-semibold text-fg hover:bg-fg/10"
+            className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-well px-4 text-[13.5px] font-medium text-fg hover:bg-fg/10"
           >
             ← {t.L('Back', 'ត្រឡប់ក្រោយ')}
           </Link>
-          <div role="tablist" className="inline-flex rounded-2xl bg-well p-1">
+          <div role="tablist" className="inline-flex rounded-full bg-well p-1">
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'global'}
               onClick={() => setMode('global')}
-              className={`v2-press rounded-xl px-3.5 py-1.5 text-[13.5px] font-semibold transition ${
-                mode === 'global' ? 'bg-accent text-on-accent shadow-sm' : 'text-fg2 hover:text-fg'
+              className={`v2-press rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors ${
+                mode === 'global' ? 'bg-accent text-on-accent' : 'text-fg2 hover:text-fg'
               }`}
             >
               {t.L('Global Wind & Model', 'គំរូអាកាសធាតុសកល')}
@@ -492,8 +492,8 @@ export function LiveRadarPage() {
               role="tab"
               aria-selected={mode === 'cambodia'}
               onClick={() => setMode('cambodia')}
-              className={`v2-press rounded-xl px-3.5 py-1.5 text-[13.5px] font-semibold transition ${
-                mode === 'cambodia' ? 'bg-accent text-on-accent shadow-sm' : 'text-fg2 hover:text-fg'
+              className={`v2-press rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors ${
+                mode === 'cambodia' ? 'bg-accent text-on-accent' : 'text-fg2 hover:text-fg'
               }`}
             >
               {t.L('Cambodia Live Radar', 'រ៉ាដាកម្ពុជាផ្ទាល់')}
@@ -503,14 +503,14 @@ export function LiveRadarPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {mode === 'global' ? (
-            <div className="inline-flex items-center gap-1 rounded-2xl bg-well p-1 text-[12.5px] font-semibold">
-              <span className="px-2 text-fg2">{t.L('Model:', 'គំរូ៖')}</span>
+            <div className="inline-flex items-center gap-1 rounded-full bg-well p-1 text-[12.5px] font-medium">
+              <span className="px-2.5 text-fg2">{t.L('Model:', 'គំរូ៖')}</span>
               {(['ecmwf', 'gfs', 'icon'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setModel(m)}
-                  className={`rounded-xl px-2.5 py-1 uppercase transition ${
+                  className={`rounded-full px-3 py-1 uppercase transition-colors ${
                     model === m ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
                   }`}
                 >
@@ -519,8 +519,8 @@ export function LiveRadarPage() {
               ))}
             </div>
           ) : (
-            <div className="inline-flex items-center gap-1 rounded-2xl bg-well p-1 text-[12.5px] font-semibold">
-              <span className="px-2 text-fg2">{t.L('Wind Animation:', 'ចលនាខ្យល់៖')}</span>
+            <div className="inline-flex items-center gap-1 rounded-full bg-well p-1 text-[12.5px] font-medium">
+              <span className="px-2.5 text-fg2">{t.L('Wind Animation:', 'ចលនាខ្យល់៖')}</span>
               {(
                 [
                   { id: 'normal', label: t.L('Normal', 'ធម្មតា') },
@@ -532,7 +532,7 @@ export function LiveRadarPage() {
                   key={opt.id}
                   type="button"
                   onClick={() => setWindSpeed(opt.id)}
-                  className={`rounded-xl px-2.5 py-1 transition ${
+                  className={`rounded-full px-3 py-1 transition-colors ${
                     windSpeed === opt.id ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
                   }`}
                 >
@@ -544,7 +544,7 @@ export function LiveRadarPage() {
           <button
             type="button"
             onClick={() => setInspectorOpen((v) => !v)}
-            className={`v2-press min-h-9 rounded-2xl px-3 text-[13px] font-semibold transition ${
+            className={`v2-press min-h-9 rounded-full px-3.5 text-[13px] font-medium transition-colors ${
               inspectorOpen ? 'bg-accent text-on-accent' : 'bg-well text-fg hover:bg-fg/10'
             }`}
           >
@@ -553,7 +553,7 @@ export function LiveRadarPage() {
           <button
             type="button"
             onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
-            className="v2-press min-h-9 rounded-2xl bg-well px-3 text-[13px] font-semibold text-fg hover:bg-fg/10"
+            className="v2-press min-h-9 rounded-full bg-well px-3.5 text-[13px] font-medium text-fg hover:bg-fg/10"
           >
             {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
           </button>
@@ -598,10 +598,10 @@ export function LiveRadarPage() {
               type="button"
               onClick={() => setLayersOpen((v) => !v)}
               aria-expanded={layersOpen}
-              className="pointer-events-auto flex items-center justify-between gap-2 rounded-[10px] border border-white/15 bg-[#0c1821]/88 py-1.5 pl-2 pr-3 text-left text-[12.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-[#0c1821]"
+              className="pointer-events-auto flex items-center justify-between gap-2 rounded-full border border-white/15 bg-[#0c1821]/88 py-1.5 pl-1.5 pr-3.5 text-left text-[12.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-[#0c1821]"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <span className="grid size-6 shrink-0 place-items-center rounded-[8px] bg-accent text-on-accent">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
                   <LayerIcon id={activeLayerDef.id} />
                 </span>
                 <span className="truncate">
@@ -630,7 +630,7 @@ export function LiveRadarPage() {
                     onMouseEnter={() => setHoveredLayer(item.id)}
                     onFocus={() => setHoveredLayer(item.id)}
                     onBlur={() => setHoveredLayer((cur) => (cur === item.id ? null : cur))}
-                    className={`pointer-events-auto flex items-center justify-between gap-2 rounded-[10px] border py-1.5 pl-2 pr-3 text-left text-[12.5px] font-medium backdrop-blur-md transition-colors ${
+                    className={`pointer-events-auto flex items-center justify-between gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-left text-[12.5px] font-medium backdrop-blur-md transition-colors ${
                       active
                         ? 'border-white/25 bg-[#0c1821]/95 text-white'
                         : 'border-white/10 bg-[#0c1821]/72 text-white/88 hover:bg-[#0c1821]/90'
@@ -638,7 +638,7 @@ export function LiveRadarPage() {
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <span
-                        className={`grid size-6 shrink-0 place-items-center rounded-[7px] ${
+                        className={`grid size-6 shrink-0 place-items-center rounded-full ${
                           active ? 'bg-accent text-on-accent' : 'bg-white/10 text-white/80'
                         }`}
                       >
@@ -658,13 +658,13 @@ export function LiveRadarPage() {
 
           {/* Floating Layer Hover Info Card */}
           {hoveredLayerDef && (
-            <div className="pointer-events-none absolute left-[228px] top-3 z-[455] hidden w-[252px] rounded-2xl border border-white/14 bg-[#0c1821]/92 p-3 text-white backdrop-blur-md sm:block">
+            <div className="pointer-events-none absolute left-[228px] top-3 z-[455] hidden w-[252px] rounded-3xl border border-white/14 bg-[#0c1821]/92 p-3.5 text-white backdrop-blur-md sm:block">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-[13px] font-medium">
                   <LayerIcon id={hoveredLayerDef.id} />
                   <span>{lang === 'kh' ? hoveredLayerDef.kh : hoveredLayerDef.en}</span>
                 </span>
-                <span className="rounded-[6px] bg-white/12 px-2 py-0.5 text-[12px] font-medium text-sky-300 tabular-nums">
+                <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-[12px] font-medium text-sky-300 tabular-nums">
                   {formatLayerMetric(hoveredLayerDef.id, activeReading, lang).value}
                 </span>
               </div>
@@ -682,7 +682,7 @@ export function LiveRadarPage() {
           {inspectorOpen && (
             <aside
               aria-label={t.L('Area inspector', 'ពិនិត្យតំបន់តាមថ្នាក់')}
-              className={`pointer-events-auto absolute top-3 z-[460] flex max-h-[calc(100%-84px)] w-[280px] flex-col overflow-hidden rounded-2xl border border-white/14 bg-[#0c1821]/88 text-white backdrop-blur-md sm:w-[300px] ${
+              className={`pointer-events-auto absolute top-3 z-[460] flex max-h-[calc(100%-84px)] w-[280px] flex-col overflow-hidden rounded-3xl border border-white/14 bg-[#0c1821]/88 text-white backdrop-blur-md sm:w-[300px] ${
                 mode === 'cambodia' ? 'right-14' : 'right-3'
               }`}
             >
@@ -712,7 +712,7 @@ export function LiveRadarPage() {
                     <button
                       type="button"
                       onClick={stepBackInspect}
-                      className="rounded-lg bg-white/12 px-2 py-1 text-[12px] font-semibold hover:bg-white/22"
+                      className="rounded-full bg-white/12 px-2.5 py-1 text-[12px] font-medium hover:bg-white/22"
                     >
                       ←
                     </button>
@@ -721,7 +721,7 @@ export function LiveRadarPage() {
                     type="button"
                     onClick={() => setInspectorOpen(false)}
                     aria-label={t.L('Close inspector', 'បិទ')}
-                    className="rounded-lg bg-white/10 px-2 py-1 text-[12px] hover:bg-white/20"
+                    className="rounded-full bg-white/10 px-2.5 py-1 text-[12px] hover:bg-white/20"
                   >
                     ✕
                   </button>
@@ -731,17 +731,17 @@ export function LiveRadarPage() {
               {/* Live weather snapshot for selected province */}
               {selectedStation?.reading && (
                 <div className="grid grid-cols-3 gap-1.5 border-b border-white/15 bg-white/5 px-3 py-2 text-center text-[11.5px]">
-                  <div className="rounded-lg bg-white/8 py-1">
+                  <div className="rounded-2xl bg-white/8 py-1.5">
                     <span className="block text-[10px] text-white/65">{t.L('Temp', 'សីតុណ្ហភាព')}</span>
-                    <strong className="font-bold">{Math.round(selectedStation.reading.tempC)}°C</strong>
+                    <strong className="font-medium tabular-nums">{Math.round(selectedStation.reading.tempC)}°C</strong>
                   </div>
-                  <div className="rounded-lg bg-white/8 py-1">
+                  <div className="rounded-2xl bg-white/8 py-1.5">
                     <span className="block text-[10px] text-white/65">{t.L('Wind', 'ខ្យល់')}</span>
-                    <strong className="font-bold">{Math.round(selectedStation.reading.windKmh)} km/h</strong>
+                    <strong className="font-medium tabular-nums">{Math.round(selectedStation.reading.windKmh)} km/h</strong>
                   </div>
-                  <div className="rounded-lg bg-white/8 py-1">
+                  <div className="rounded-2xl bg-white/8 py-1.5">
                     <span className="block text-[10px] text-white/65">{t.L('Humidity', 'សំណើម')}</span>
-                    <strong className="font-bold">{Math.round(selectedStation.reading.humidity)}%</strong>
+                    <strong className="font-medium tabular-nums">{Math.round(selectedStation.reading.humidity)}%</strong>
                   </div>
                 </div>
               )}
@@ -817,7 +817,7 @@ export function LiveRadarPage() {
                               key={v.code}
                               type="button"
                               onClick={() => setInspectVillage(selected ? null : v)}
-                              className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[12px] font-medium transition ${
+                              className={`cursor-pointer rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${
                                 selected
                                   ? 'border-amber-400 bg-amber-400/25 text-amber-200 ring-1 ring-amber-400/60'
                                   : 'border-white/15 bg-white/10 text-white/95 hover:border-cyan-300/60 hover:bg-white/20'
@@ -833,13 +833,13 @@ export function LiveRadarPage() {
                     )}
 
                     {inspectVillage && (
-                      <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-2.5 text-[12px]">
+                      <div className="rounded-2xl border border-amber-400/35 bg-amber-400/10 p-3 text-[12px]">
                         <div className="flex items-center justify-between gap-2">
                           <strong className="flex min-w-0 items-center gap-1.5 truncate text-[13px] font-medium text-white">
                             <IconPin size={13} className="shrink-0 text-sky-300" />
                             <span className="truncate">{lang === 'kh' ? inspectVillage.nameKh : inspectVillage.nameEn}</span>
                           </strong>
-                          <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10.5px] text-white/75">
+                          <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10.5px] text-white/75">
                             {inspectVillage.code}
                           </span>
                         </div>
@@ -848,7 +848,7 @@ export function LiveRadarPage() {
                           {selectedDistrictObj ? ` · ${t.pick(selectedDistrictObj)}` : ''}
                         </p>
                         {activeReading && (
-                          <p className="mt-1 text-[11.5px] font-semibold text-amber-200">
+                          <p className="mt-1 text-[11.5px] font-medium text-amber-200">
                             {formatLayerMetric(layer, activeReading, lang).label}:{' '}
                             {formatLayerMetric(layer, activeReading, lang).value}
                           </p>
@@ -861,16 +861,16 @@ export function LiveRadarPage() {
                       </div>
                     )}
 
-                    <div className="flex gap-1.5 pt-2">
+                    <div className="flex gap-2 pt-2">
                       <Link
                         href="/"
-                        className="flex-1 rounded-xl bg-accent py-2 text-center text-[12.5px] font-semibold text-on-accent"
+                        className="flex-1 rounded-full bg-accent py-2 text-center text-[12.5px] font-medium text-on-accent"
                       >
                         {t.L('Open Forecast', 'មើលការព្យាករណ៍')}
                       </Link>
                       <Link
                         href="/chat"
-                        className="flex-1 rounded-xl bg-white/15 py-2 text-center text-[12.5px] font-semibold text-white hover:bg-white/25"
+                        className="flex-1 rounded-full bg-white/15 py-2 text-center text-[12.5px] font-medium text-white hover:bg-white/25"
                       >
                         {t.L('Ask AI', 'សួរ AI')}
                       </Link>

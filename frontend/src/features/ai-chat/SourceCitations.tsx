@@ -49,7 +49,7 @@ export function SourceCitations({ sources, compact = false }: { sources: string[
 
   return (
     <div className="mt-3.5 border-t border-hair pt-3">
-      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg2">
+      <p className="mb-2 text-[12px] font-medium text-fg2">
         {t.L('Referenced PDF reports (click to open)', 'ឯកសារ PDF ដែលបានយោង (ចុចដើម្បីបើកមើល)')}
       </p>
       <div className={compact ? 'grid gap-1.5' : 'grid gap-2 sm:grid-cols-2'}>
@@ -59,9 +59,9 @@ export function SourceCitations({ sources, compact = false }: { sources: string[
             href={item.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="v2-press group flex items-start gap-2.5 rounded-xl border border-hair bg-surface/85 px-3 py-2.5 text-left transition-colors hover:border-accent hover:bg-surface"
+            className="v2-press group flex items-start gap-2.5 rounded-2xl border border-hair bg-surface/85 px-3.5 py-2.5 text-left transition-colors hover:border-accent hover:bg-surface"
           >
-            <span className="mt-0.5 shrink-0 rounded-md bg-accent/12 px-1.5 py-0.5 text-[10.5px] font-bold tracking-wide text-accent">
+            <span className="mt-0.5 shrink-0 rounded-full bg-accent/12 px-2 py-0.5 text-[10.5px] font-medium text-accent">
               {item.provider}
             </span>
             <span className="min-w-0 flex-1">

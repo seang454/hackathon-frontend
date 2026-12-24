@@ -239,7 +239,7 @@ export default function FarmLocationMap({
   }, [communePins, focusCommune, focusVillage, lang]);
 
   return (
-    <div className="relative h-[360px] w-full overflow-hidden rounded-[20px] bg-[#0b1926] sm:h-[430px]">
+    <div className="relative h-[360px] w-full overflow-hidden rounded-2xl bg-[#0b1926] sm:h-[430px]">
       <div ref={mapElRef} className="h-full w-full" />
       <div className="absolute bottom-3 left-3 z-[450] inline-flex rounded-full border border-white/20 bg-[#0f172a]/80 p-1 text-[12px] font-semibold text-white shadow-lg backdrop-blur-md">
         <button

@@ -23,8 +23,8 @@ export function ProvincesPage({ embedded = false }: { embedded?: boolean }) {
     <>
       {embedded ? (
         <div className="mt-6 mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[20px] font-bold tracking-[-0.015em] text-fg">
-            {t.L('All 25 Provinces', 'ខេត្ត រាជធានីទាំង ២៥')}
+          <h2 className="text-[20px] font-semibold leading-[1.4] text-fg">
+            {t.L('All 25 provinces', 'ខេត្ត រាជធានីទាំង ២៥')}
           </h2>
           <p className="text-[14px] text-fg2">
             {t.L('Live warnings and latest readings across Cambodia.', 'ការព្រមាន និងលេខវាស់ផ្ទាល់ទូទាំងប្រទេសកម្ពុជា។')}

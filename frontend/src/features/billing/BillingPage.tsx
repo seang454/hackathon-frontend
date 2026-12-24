@@ -313,11 +313,11 @@ export function BillingPage() {
 
         {/* Centered Editorial Header */}
         <header className="relative z-10 mx-auto mt-6 max-w-2xl text-center sm:mt-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--lvb-green)] px-3.5 py-1 text-[12px] font-semibold text-[var(--lvc-green)]">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--lvb-green)] px-3.5 py-1 text-[12px] font-medium text-[var(--lvc-green)]">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
             {t.L('Instant activation with Bakong KHQR', 'ដំណើរការភ្លាមៗជាមួយ Bakong KHQR')}
           </span>
-          <h1 className="mt-3 text-[28px] font-bold leading-tight tracking-[-0.02em] text-fg sm:text-[38px]">
+          <h1 className="mt-3 text-[28px] font-semibold leading-[1.4] text-fg sm:text-[38px]">
             {t.L('Transparent pricing, built for Cambodia', 'តម្លៃច្បាស់លាស់ សម្រាប់កសិកម្មកម្ពុជា')}
           </h1>
           <p className="mt-2 text-[14.5px] leading-relaxed text-fg2 sm:text-[15.5px]">
@@ -361,7 +361,7 @@ export function BillingPage() {
 
                 const cardInner = (
                   <div
-                    className={`flex h-full flex-col rounded-[24px] bg-surface/92 p-6 text-fg backdrop-blur-xl sm:p-7 ${
+                    className={`flex h-full flex-col rounded-3xl bg-surface/92 p-6 text-fg backdrop-blur-xl sm:p-7 ${
                       isFeatured ? '' : 'border border-hair shadow-[0_12px_32px_-16px_rgb(8_28_38/0.2)]'
                     }`}
                   >
@@ -369,34 +369,34 @@ export function BillingPage() {
                     <div className="flex items-center justify-between gap-2 text-[12.5px] font-medium text-fg2">
                       <span>{meta.eyebrow}</span>
                       {isCurrent && (
-                        <span className="rounded-full bg-well px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                        <span className="rounded-full bg-well px-2.5 py-0.5 text-[11px] font-medium text-accent">
                           {t.L('Current', 'បច្ចុប្បន្ន')}
                         </span>
                       )}
                     </div>
 
                     {/* Title & Tagline */}
-                    <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-[-0.02em] text-fg">
+                    <h2 className="mt-2 text-[26px] font-semibold leading-[1.35] text-fg">
                       {lang === 'kh' ? plan.nameKh : plan.nameEn}
                     </h2>
                     <p className="mt-1 text-[13.5px] text-fg2">{meta.tagline}</p>
 
-                    {/* Side-by-side Pill CTA + Price (matching reference layout) */}
+                    {/* Side-by-side Pill CTA + Price */}
                     <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                       {isCurrent ? (
-                        <span className="inline-flex min-h-10 items-center justify-center rounded-full bg-well px-5 text-[13.5px] font-semibold text-fg2">
+                        <span className="inline-flex min-h-10 items-center justify-center rounded-full bg-well px-5 text-[13.5px] font-medium text-fg2">
                           {t.L('Active plan', 'កំពុងប្រើប្រាស់')}
                         </span>
                       ) : isFree ? (
-                        <span className="inline-flex min-h-10 items-center justify-center rounded-full border border-hair px-5 text-[13.5px] font-semibold text-fg2">
+                        <span className="inline-flex min-h-10 items-center justify-center rounded-full border border-hair px-5 text-[13.5px] font-medium text-fg2">
                           {t.L('Included', 'រួមបញ្ចូលស្រាប់')}
                         </span>
                       ) : !session ? (
                         <Link
                           href="/sign-in"
-                          className={`v2-press inline-flex min-h-10 items-center justify-center rounded-full px-5 text-[13.5px] font-semibold transition-all ${
+                          className={`v2-press inline-flex min-h-10 items-center justify-center rounded-full px-5 text-[13.5px] font-medium transition-colors ${
                             isFeatured
-                              ? 'bg-accent text-on-accent shadow-[0_8px_20px_-6px_rgb(15_95_115/0.55)]'
+                              ? 'bg-accent text-on-accent'
                               : 'border border-fg/25 bg-surface text-fg hover:border-accent hover:text-accent'
                           }`}
                         >
@@ -407,9 +407,9 @@ export function BillingPage() {
                           type="button"
                           disabled={checkingOutCode !== null}
                           onClick={() => void startCheckout(plan.code)}
-                          className={`v2-press inline-flex min-h-10 items-center justify-center rounded-full px-5 text-[13.5px] font-semibold transition-all disabled:opacity-50 ${
+                          className={`v2-press inline-flex min-h-10 items-center justify-center rounded-full px-5 text-[13.5px] font-medium transition-colors disabled:opacity-50 ${
                             isFeatured
-                              ? 'bg-accent text-on-accent shadow-[0_8px_20px_-6px_rgb(15_95_115/0.55)] hover:opacity-95'
+                              ? 'bg-accent text-on-accent hover:opacity-95'
                               : 'border border-fg/25 bg-surface text-fg hover:border-accent hover:text-accent'
                           }`}
                         >
@@ -420,7 +420,7 @@ export function BillingPage() {
                       )}
 
                       <div className="text-right">
-                        <p className="text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums text-fg">
+                        <p className="text-[24px] font-semibold leading-none tabular-nums text-fg">
                           {isFree ? t.L('$0', '$0') : `$${plan.priceUsd.toFixed(2)}`}
                           <span className="text-[13px] font-medium text-fg2">
                             /{t.digits(plan.durationDays)}
@@ -472,7 +472,7 @@ export function BillingPage() {
                   return (
                     <article
                       key={plan.code}
-                      className="overflow-hidden rounded-[20px] border-2 border-accent bg-accent lg:-my-2"
+                      className="overflow-hidden rounded-3xl border-2 border-accent bg-accent lg:-my-2"
                     >
                       <div className="py-1.5 text-center text-[12px] font-medium text-on-accent">
                         {t.L('Recommended', 'ណែនាំ')}
@@ -509,7 +509,7 @@ export function BillingPage() {
             onClick={() => setCheckout(null)}
             className="fixed inset-0 bg-[#061822]/60 backdrop-blur-md"
           />
-          <div className="relative z-10 w-full max-w-[460px] overflow-hidden rounded-[30px] border border-white/25 bg-surface/95 shadow-[0_30px_80px_-15px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
+          <div className="relative z-10 w-full max-w-[460px] overflow-hidden rounded-3xl border border-white/25 bg-surface/95 shadow-[0_30px_80px_-15px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
             {/* Official KHQR Red Header with subtle diagonal sheen */}
             <div className="relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-[#d91e2a] to-[#e82936] px-5 py-4 text-white">
               <div className="flex items-center gap-2.5">
@@ -551,14 +551,14 @@ export function BillingPage() {
                     <Link
                       href="/chat"
                       onClick={() => setCheckout(null)}
-                      className="v2-press flex min-h-11 flex-1 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-on-accent"
+                      className="v2-press flex min-h-11 flex-1 items-center justify-center rounded-full bg-accent text-[15px] font-medium text-on-accent"
                     >
                       {t.L('Open AI Chat', 'បើកជំនួយការ AI')}
                     </Link>
                     <button
                       type="button"
                       onClick={() => setCheckout(null)}
-                      className="v2-press min-h-11 rounded-xl bg-well px-4 text-[14px] font-semibold text-fg"
+                      className="v2-press min-h-11 rounded-full bg-well px-5 text-[14px] font-medium text-fg"
                     >
                       {t.L('Done', 'រួចរាល់')}
                     </button>

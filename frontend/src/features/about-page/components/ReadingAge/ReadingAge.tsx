@@ -20,7 +20,7 @@ export function ReadingAge() {
     <SolidCard title={t.L('Live reading freshness', 'ភាពថ្មីនៃលេខវាស់ផ្ទាល់')}>
       {last && now !== null ? (
         <>
-          <p className="text-[34px] font-semibold leading-[1.35] tracking-[-0.01em] lg:text-[40px]">{ageText(last, now, t)}</p>
+          <p className="text-[34px] font-semibold leading-[1.35] lg:text-[40px]">{ageText(last, now, t)}</p>
           <p className="mt-1 text-[16px] leading-relaxed">
             {first === last
               ? t.L(`Updated ${t.dateTime(last)}.`, `ធ្វើបច្ចុប្បន្នភាព ${t.dateTime(last)}។`)

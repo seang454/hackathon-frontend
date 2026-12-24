@@ -72,7 +72,7 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
   return (
     <section
       aria-label={t.L("Today's weather", 'អាកាសធាតុថ្ងៃនេះ')}
-      className="glass-card rounded-2xl p-5 text-fg"
+      className="glass-card rounded-3xl p-5 text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
@@ -88,7 +88,7 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
       {condition && today ? (
         <>
           <div className="mt-2 flex items-center justify-between gap-1">
-            <p className="text-[clamp(3rem,17vw,4.5rem)] font-light leading-none tracking-[-0.03em] tabular-nums sm:text-[84px]">
+            <p className="text-[clamp(3rem,17vw,4.5rem)] font-light leading-none tabular-nums sm:text-[84px]">
               {typeof displayTemp === 'number' ? `${t.num(displayTemp)}°` : '–'}
             </p>
             <V3WeatherArt icon={observedIcon ?? condition.icon} />

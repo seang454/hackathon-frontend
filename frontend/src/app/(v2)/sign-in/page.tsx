@@ -264,7 +264,7 @@ export default function AccountPage() {
       <div className="py-3">
         <div className="mx-auto max-w-[1180px] space-y-5">
           {/* Hero Profile Card */}
-          <section className="glass-card overflow-hidden rounded-[20px]">
+          <section className="glass-card overflow-hidden rounded-3xl">
             {/* Calm Monsoon-Teal Header Strip */}
             <div className="relative h-28 w-full bg-accent sm:h-32">
               <div className="relative z-10 flex items-center justify-between gap-2 p-4">
@@ -312,7 +312,7 @@ export default function AccountPage() {
                       {initials || <IconUser size={34} />}
                     </div>
                   </div>
-                  <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-fg sm:text-[30px]">
+                  <h1 className="text-[26px] font-semibold leading-[1.35] text-fg sm:text-[30px]">
                     {me?.fullName || session.fullName}
                   </h1>
                   <p className="mt-0.5 text-[14.5px] font-medium text-fg2">{contactLine}</p>
@@ -353,13 +353,13 @@ export default function AccountPage() {
                       {t.L('Current plan & role', 'គម្រោង និងតួនាទីបច្ចុប្បន្ន')}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5 lg:justify-end">
-                      <span className="rounded-[8px] bg-well px-3 py-1 text-[13px] font-medium text-fg">
+                      <span className="rounded-full bg-well px-3.5 py-1 text-[13px] font-medium text-fg">
                         {plan
                           ? `${lang === 'kh' ? plan.nameKh : plan.nameEn} · ${t.digits(plan.aiDailyLimit)}/${t.L('day', 'ថ្ងៃ')}`
                           : t.L('Free Plan', 'គម្រោងឥតគិតថ្លៃ')}
                       </span>
                       {me?.role && (
-                        <span className="rounded-[8px] bg-accent/12 px-2.5 py-1 text-[12px] font-medium text-accent">
+                        <span className="rounded-full bg-accent/12 px-3 py-1 text-[12px] font-medium text-accent">
                           {me.role.replace('ROLE_', '')}
                         </span>
                       )}
@@ -737,13 +737,13 @@ export default function AccountPage() {
                     {/* Other commune subscriptions, if any */}
                     {otherSubs.length > 0 && (
                       <div className="space-y-1.5 pt-1">
-                        <p className="text-[12px] font-semibold uppercase tracking-wide text-fg2">
+                        <p className="text-[12px] font-medium text-fg2">
                           {t.L('Other subscribed communes', 'ឃុំផ្សេងទៀតដែលបានភ្ជាប់')}
                         </p>
                         {otherSubs.map((s) => (
-                          <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-well px-3.5 py-2 text-[13.5px]">
+                          <div key={s.id} className="flex items-center justify-between gap-2 rounded-2xl bg-well px-3.5 py-2 text-[13.5px]">
                             <div className="min-w-0">
-                              <span className="inline-block rounded-md bg-accent/15 px-1.5 py-0.5 text-[11px] font-bold text-accent">
+                              <span className="inline-block rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-accent">
                                 {s.channel}
                               </span>
                               <span className="ml-2 truncate font-medium text-fg">{s.target}</span>
@@ -912,8 +912,8 @@ export default function AccountPage() {
                 exit={reduce ? undefined : { opacity: 0, y: -6 }}
                 transition={{ duration: 0.18 }}
               >
-                <h1 className="text-[26px] font-bold tracking-[-0.02em] text-fg">
-                  {register ? t.L('Create your account', 'បង្កើតគណនីថ្មី') : t.L('Welcome back', 'សូមស្វាគមន៍ការត្រឡប់មកវិញ')}
+                <h1 className="text-[26px] font-semibold leading-[1.35] text-fg">
+                  {register ? t.L('Create your account', 'បង្កើតគណនីថ្មី') : t.L('Sign in', 'ចូលគណនី')}
                 </h1>
                 <p className="mt-1 text-[14px] text-fg2">
                   {register

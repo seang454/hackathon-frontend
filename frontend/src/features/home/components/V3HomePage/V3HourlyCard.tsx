@@ -32,7 +32,7 @@ export function V3HourlyCard({ home }: { home: WeatherState }) {
   return (
     <section
       aria-label={t.L('Today by the hour', 'អាកាសធាតុតាមម៉ោងថ្ងៃនេះ')}
-      className="glass-card rounded-2xl p-5 text-fg"
+      className="glass-card rounded-3xl p-5 text-fg"
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[17px] font-medium leading-snug">{t.L('Upcoming hours', 'ម៉ោងបន្ទាប់')}</h2>
@@ -50,7 +50,7 @@ export function V3HourlyCard({ home }: { home: WeatherState }) {
               return (
                 <li key={key(h)} className="min-w-0">
                   <button type="button" aria-pressed={selected} onClick={() => setSelection(key(h))}
-                    className={`v2-press flex w-full flex-col items-center gap-2 rounded-xl py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-accent ${selected ? 'bg-accent/10 ring-1 ring-accent/25' : 'hover:bg-well'}`}>
+                    className={`v2-press flex w-full flex-col items-center gap-2 rounded-2xl py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-accent ${selected ? 'bg-accent/10 ring-1 ring-accent/25' : 'hover:bg-well'}`}>
                     <span className="text-[13px] font-medium tabular-nums">{t.digits(h.time)}{tomorrow && <sup>+</sup>}</span>
                     <span className={`grid size-9 place-items-center rounded-full ${selected ? 'bg-accent text-on-accent' : 'bg-well text-fg'}`}>
                       <WeatherIcon icon={hourlyIcon(h)} size={20} />

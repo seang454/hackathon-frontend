@@ -385,7 +385,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {!isHome && (
             <nav
               aria-label={t.L('Pages', 'ទំព័រ')}
-              className="v2-glass fixed bottom-4 left-4 top-[80px] z-40 hidden w-[236px] flex-col rounded-[20px] p-3 lg:flex"
+              className="v2-glass fixed bottom-4 left-4 top-[80px] z-40 hidden w-[236px] flex-col rounded-3xl p-3 lg:flex"
             >
         <div className="flex-1 overflow-y-auto pr-0.5">
           <p className="mb-2 px-3 text-[12px] font-medium text-fg2">
@@ -417,14 +417,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setSheet('menu')}
-              className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-well px-2.5 text-[12px] font-semibold text-fg transition-colors hover:bg-fg/10"
+              className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-well px-2.5 text-[12px] font-medium text-fg transition-colors hover:bg-fg/10"
             >
               <IconSliders size={15} />
               <span className="truncate">{t.L('Display', 'ការបង្ហាញ')}</span>
             </button>
             <Link
               href="/sign-in"
-              className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-well px-2.5 text-[12px] font-semibold text-fg transition-colors hover:bg-fg/10"
+              className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-well px-2.5 text-[12px] font-medium text-fg transition-colors hover:bg-fg/10"
             >
               <IconUser size={15} />
               <span className="truncate">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូល')}</span>
@@ -433,13 +433,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
             </nav>
           )}
-      <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-[24px] p-1 lg:hidden">
+      <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-3xl p-1.5 lg:hidden">
         {isHome ? (
           <ul className="flex">
             {HOME_PILL_NAV.map((item) => {
               const isDashboard = item.icon === 'dashboard';
               const on = isDashboard ? mobileDrawerOpen : pathname === item.href;
-              const cls = `v2-press relative flex min-h-[54px] w-full flex-col items-center justify-center rounded-[16px] text-[12px] font-medium leading-normal transition-colors ${
+              const cls = `v2-press relative flex min-h-[52px] w-full flex-col items-center justify-center rounded-full text-[12px] font-medium leading-normal transition-colors ${
                 on
                   ? 'bg-surface/90 text-accent shadow-[0_4px_14px_-4px_rgb(8_28_38/0.22)] ring-1 ring-hair'
                   : 'text-fg hover:bg-fg/8'
@@ -488,7 +488,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               animate={{ x: 0 }}
               exit={reduce ? undefined : { x: -280 }}
               transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-              className="v2-glass absolute inset-y-3 left-3 flex w-[264px] max-w-[82vw] flex-col rounded-[26px] p-3.5 shadow-2xl"
+              className="v2-glass absolute inset-y-3 left-3 flex w-[264px] max-w-[82vw] flex-col rounded-3xl p-3.5 shadow-2xl"
             >
               <div className="flex items-center justify-between gap-2 border-b border-hair pb-3 pl-1 pr-1">
                 <Brand showTag />
@@ -496,7 +496,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setMobileDrawerOpen(false)}
                   aria-label={t.L('Close menu', 'បិទម៉ឺនុយ')}
-                  className="grid size-9 shrink-0 place-items-center rounded-xl bg-well text-fg hover:bg-fg/10"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-well text-fg hover:bg-fg/10"
                 >
                   ✕
                 </button>
@@ -516,7 +516,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     setMobileDrawerOpen(false);
                     setSheet('menu');
                   }}
-                  className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-well px-2.5 text-[12px] font-semibold text-fg hover:bg-fg/10"
+                  className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-well px-2.5 text-[12px] font-medium text-fg hover:bg-fg/10"
                 >
                   <IconSliders size={15} />
                   <span className="truncate">{t.L('Display', 'ការបង្ហាញ')}</span>
@@ -524,7 +524,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   href="/sign-in"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-well px-2.5 text-[12px] font-semibold text-fg hover:bg-fg/10"
+                  className="v2-press flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-well px-2.5 text-[12px] font-medium text-fg hover:bg-fg/10"
                 >
                   <IconUser size={15} />
                   <span className="truncate">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូល')}</span>
@@ -571,7 +571,7 @@ function NavItems({ side = false, warm, onNavigate }: { side?: boolean; warm: bo
               prefetch={warm ? undefined : false}
               aria-current={on ? 'page' : undefined}
               aria-label={!side && mobileLabel ? t.pick(label) : undefined}
-              className={`v2-press relative flex items-center rounded-[16px] font-medium transition-colors ${side ? 'min-h-11 gap-3 px-3 text-[14.5px]' : 'min-h-[54px] flex-col justify-center text-[13px] leading-normal'} ${
+              className={`v2-press relative flex items-center rounded-full font-medium transition-colors ${side ? 'min-h-10 gap-3 px-3.5 text-[14px]' : 'min-h-[52px] flex-col justify-center text-[12.5px] leading-normal'} ${
                 on
                   ? 'bg-surface/90 text-accent shadow-[0_4px_14px_-4px_rgb(8_28_38/0.22)] ring-1 ring-hair'
                   : 'text-fg hover:bg-fg/8'

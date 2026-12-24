@@ -24,7 +24,7 @@ export function PlaceHeader({ home, onChangePlace }: { home: WeatherState; onCha
             exit={{ opacity: 0, y: reduce ? 0 : -8 }}
             transition={reduce ? { duration: 0.15 } : { type: 'spring', bounce: 0, duration: 0.4 }}
           >
-            <h1 className="text-[28px] font-semibold leading-[1.45] tracking-[-0.01em] lg:text-[38px]">
+            <h1 className="text-[28px] font-semibold leading-[1.45] lg:text-[38px]">
               {c ? t.pick(c) : home.communeError ? t.L('Place not loaded', 'មិនអាចបើកទីតាំងបាន') : t.L('Loading your place…', 'កំពុងបើកទីតាំង…')}
             </h1>
             <p className="text-[15px] font-medium leading-relaxed lg:text-[17px]">{c ? (t.pick(c.district) === t.pick(c.province) ? t.L(`${c.province.en} province`, `ខេត្ត${c.province.kh}`) : `${t.pick(c.district)}, ${t.pick(c.province)}`) : ' '}</p>

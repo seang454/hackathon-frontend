@@ -28,7 +28,10 @@
   --color-tint-red: #fae1e4;
   --color-yellow-ink: #4a3800;
 
-  --radius-card: 18px;
+  --radius-panel: 24px;
+  --radius-card: 16px;
+  --radius-input: 12px;
+  --radius-pill: 9999px;
   --shadow-card: 0 1px 2px rgb(11 37 69 / 0.05), 0 10px 30px -12px rgb(11 37 69 / 0.12);
   --shadow-pop: 0 18px 50px -12px rgb(11 37 69 / 0.35);
 }
@@ -264,7 +267,7 @@ body::-webkit-scrollbar,
 :focus-visible {
   outline: 3px solid var(--color-sky-400);
   outline-offset: 2px;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 /* Map */

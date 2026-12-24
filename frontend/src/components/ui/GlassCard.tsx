@@ -11,7 +11,7 @@ export interface GlassCardProps {
 export default function GlassCard({ title, description, className = '', children }: GlassCardProps) {
   return (
     <div
-      className={`glass-card overflow-hidden rounded-2xl p-5 text-fg transition-colors ${className}`}
+      className={`glass-card overflow-hidden rounded-3xl p-5 text-fg transition-colors ${className}`}
     >
       {title && <h3 className="text-[17px] font-medium leading-snug">{title}</h3>}
       {description && <p className="mt-1 text-sm text-fg2">{description}</p>}

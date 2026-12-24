@@ -23,7 +23,7 @@ export function V3ForecastCard({ home }: { home: WeatherState }) {
   return (
     <section
       aria-label={t.L('Daily forecast', 'ការព្យាករណ៍ប្រចាំថ្ងៃ')}
-      className="glass-card rounded-2xl p-5 text-fg"
+      className="glass-card rounded-3xl p-5 text-fg"
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[17px] font-medium leading-snug">{t.L('Daily forecast', 'ការព្យាករណ៍ប្រចាំថ្ងៃ')}</h2>
@@ -75,7 +75,7 @@ function DayRow({
 
   if (!isCompleteDay(day)) {
     return (
-      <li className="flex min-h-[76px] items-center justify-between gap-3 rounded-[22px] bg-well/60 px-3.5 py-2.5">
+      <li className="flex min-h-[76px] items-center justify-between gap-3 rounded-2xl bg-well/60 px-3.5 py-2.5">
         <span className="text-[15px] font-semibold">{heading}</span>
         <span className="text-[14px] text-fg2">{t.L('Forecast missing', 'គ្មានទិន្នន័យព្យាករណ៍')}</span>
       </li>
@@ -87,13 +87,13 @@ function DayRow({
   const level: Level = levelOf(alerts);
 
   return (
-    <li className="overflow-hidden rounded-xl">
+    <li className="overflow-hidden rounded-2xl">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={onToggle}
-        className={`v2-press flex w-full items-center gap-2 rounded-xl px-2 py-3 sm:gap-3 sm:px-3 text-left transition-colors ${
+        className={`v2-press flex w-full items-center gap-2 rounded-2xl px-2 py-3 sm:gap-3 sm:px-3 text-left transition-colors ${
           open ? 'bg-accent text-on-accent' : 'hover:bg-well/70'
         }`}
       >
@@ -145,7 +145,7 @@ function DayRow({
         className="overflow-hidden"
         inert={!open}
       >
-        <dl className="mt-2 grid grid-cols-3 gap-2 rounded-[18px] bg-well p-3.5 text-fg">
+        <dl className="mt-2 grid grid-cols-3 gap-2 rounded-2xl bg-well p-3.5 text-fg">
           <div>
             <dt className="text-[13px] text-fg2">{t.L('Rain', 'ភ្លៀង')}</dt>
             <dd className="text-[15px] font-semibold tabular-nums">{`${t.num(day.rainMm, 1)} ${t.unit.mm}`}</dd>

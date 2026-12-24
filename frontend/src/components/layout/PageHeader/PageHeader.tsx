@@ -9,7 +9,7 @@ export function PageHeader({ title, children }: { title: string; children: React
   const { scene } = useWeather();
   return (
     <SkyText scene={scene} className={s.header}>
-      <h1 className="text-[28px] font-semibold leading-[1.45] tracking-[-0.01em] lg:text-[38px]">{title}</h1>
+      <h1 className="text-[28px] font-semibold leading-[1.45] lg:text-[38px]">{title}</h1>
       <p className="max-w-[46ch] text-[15px] font-medium leading-relaxed lg:text-[17px]">{children}</p>
     </SkyText>
   );
