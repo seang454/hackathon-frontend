@@ -675,6 +675,7 @@ export default function AccountPage() {
                                   run(async () => {
                                     await request('/notifications/subscriptions/' + tgSub.id, undefined, true);
                                     subs.retry();
+                                    profileMe.retry();
                                   })
                                 }
                                 className="v2-press cursor-pointer rounded-full border border-hair bg-surface px-3.5 py-1.5 text-[12.5px] font-medium leading-relaxed text-fg2 transition-colors hover:border-[var(--lvc-red)]/35 hover:text-[var(--lvc-red)] disabled:opacity-50"
@@ -764,6 +765,7 @@ export default function AccountPage() {
                                   run(async () => {
                                     await request('/notifications/subscriptions/' + emailSub.id, undefined, true);
                                     subs.retry();
+                                    profileMe.retry();
                                   })
                                 }
                                 className="v2-press cursor-pointer rounded-full border border-hair bg-surface px-3.5 py-1.5 text-[12.5px] font-medium leading-relaxed text-fg2 transition-colors hover:border-[var(--lvc-red)]/35 hover:text-[var(--lvc-red)] disabled:opacity-50"
