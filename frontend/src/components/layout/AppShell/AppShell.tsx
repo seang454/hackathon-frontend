@@ -114,10 +114,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => clearTimeout(id);
   }, []);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
+    const onScroll = () => {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const threshold = Math.max(40, Math.min(window.innerHeight * 0.2, maxScroll * 0.2));
+      setScrolled(window.scrollY > threshold);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
   const drill = scenario !== 'normal';
   const close = () => setSheet(null);
@@ -131,14 +139,24 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!standalone && (
         <motion.header
           initial={reduce ? false : { opacity: 0, y: -14 }}
-          animate={{ opacity: 1, y: scrolled && isHome ? 4 : 0 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-          className={`fixed inset-x-4 top-[max(14px,env(safe-area-inset-top))] z-40 lg:top-4 ${isHome ? 'lg:inset-x-10' : 'lg:inset-x-4'}`}
+          className={`fixed z-40 transition-all duration-300 ease-out ${
+            isHome
+              ? scrolled
+                ? 'inset-x-4 top-[max(14px,env(safe-area-inset-top))] lg:inset-x-10 lg:top-4'
+                : 'inset-x-0 top-0'
+              : 'inset-x-4 top-[max(14px,env(safe-area-inset-top))] lg:inset-x-4 lg:top-4'
+          }`}
         >
         {isHome ? (
           <div
             data-scrolled={scrolled}
-            className="liquid-glass-bar mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-2 rounded-full px-2.5 transition-all duration-300"
+            className={`liquid-glass-bar mx-auto flex items-center justify-between gap-2 transition-all duration-300 ease-out ${
+              scrolled
+                ? 'h-14 max-w-[1180px] rounded-full px-2.5'
+                : 'h-16 w-full max-w-none rounded-none border-x-0 border-t-0 px-4 sm:px-6 lg:px-10'
+            }`}
           >
             {/* Left: Brand + Search */}
             <div className="flex min-w-0 items-center gap-1.5">
