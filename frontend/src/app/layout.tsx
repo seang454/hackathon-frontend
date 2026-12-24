@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { AppStateProvider } from '@/providers/AppStateProvider';
 import { DisplayProvider } from '@/providers/DisplayProvider';
 import { LanguageProvider } from '@/providers/LanguageProvider';
+import { MotionProvider } from '@/components/motion';
 import { displayBootScript } from '@/providers/displayBoot';
 import './globals.css';
 
@@ -40,11 +41,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: displayBootScript }} />
       </head>
       <body className="font-sans antialiased">
-        <DisplayProvider>
-          <LanguageProvider>
-            <AppStateProvider>{children}</AppStateProvider>
-          </LanguageProvider>
-        </DisplayProvider>
+        <MotionProvider>
+          <DisplayProvider>
+            <LanguageProvider>
+              <AppStateProvider>{children}</AppStateProvider>
+            </LanguageProvider>
+          </DisplayProvider>
+        </MotionProvider>
       </body>
     </html>
   );

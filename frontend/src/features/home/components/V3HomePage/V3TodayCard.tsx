@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { ageText } from '@/lib/domain/age';
 import { IconDrop, IconUmbrella, IconWind } from '@/components/ui/Icons';
+import { AnimatedNumber } from '@/components/motion';
 import { LoadingLines, MissingNote } from '@/components/ui/SolidCard';
 import type { WeatherState } from '@/providers/WeatherProvider';
 import { V3WeatherArt } from './V3WeatherArt';
@@ -89,7 +90,7 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
         <>
           <div className="mt-2 flex items-center justify-between gap-1">
             <p className="text-[clamp(3rem,17vw,4.5rem)] font-light leading-none tabular-nums sm:text-[84px]">
-              {typeof displayTemp === 'number' ? `${t.num(displayTemp)}°` : '–'}
+              <AnimatedNumber value={typeof displayTemp === 'number' ? `${t.num(displayTemp)}°` : '–'} />
             </p>
             <V3WeatherArt icon={observedIcon ?? condition.icon} />
           </div>

@@ -181,7 +181,7 @@
 @media (max-width: 767px) { :root .v2-sheet { box-shadow: inset 0 1px 0 var(--c-glass-edge), 0 120px 0 var(--c-page); } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { :root .v2-sheet { background: var(--c-page); } }
 
-.v2-press { transition: transform 140ms var(--ease-out); touch-action: manipulation; }
+.v2-press { transition: transform 150ms var(--ease-out); touch-action: manipulation; }
 .v2-press:active { transform: scale(0.98); }
 
 /* Version 1 is a light-only design: it keeps its own colours whatever the theme is. */

@@ -4,6 +4,7 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform, type A
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { IconClose } from '@/components/ui/Icons';
+import { DURATION_REVEAL, MOTION_EASE } from '@/components/motion';
 
 /** Where a flick would come to rest, in px, for a release velocity in px/s. */
 const project = (v: number, rate = 0.99) => ((v / 1000) * rate) / (1 - rate);
@@ -31,15 +32,16 @@ export function Sheet({ open, onClose, title, children }: Props) {
   const p = useMotionValue(0);
 
   const scrim = useTransform(p, (v) => Math.min(1, Math.max(0, v)));
-  const y = useTransform(p, (v) => (reduce ? 0 : wide ? (1 - v) * 22 : (1 - v) * (panel.current?.offsetHeight ?? 600)));
-  const scale = useTransform(p, (v) => (reduce || !wide ? 1 : 0.965 + 0.035 * v));
+  const y = useTransform(p, (v) => (reduce ? 0 : wide ? (1 - v) * 8 : (1 - v) * (panel.current?.offsetHeight ?? 600)));
+  const scale = useTransform(p, (v) => (reduce || !wide ? 1 : 0.97 + 0.03 * v));
   const opacity = useTransform(p, (v) => (reduce || wide ? Math.min(1, Math.max(0, v)) : 1));
 
   const settle = useCallback(
-    (to: 0 | 1, velocity = 0) => {
+    (to: 0 | 1) => {
       run.current?.stop();
       run.current = animate(p, to, {
-        ...(reduce ? { duration: 0.15, ease: 'linear' as const } : { type: 'spring' as const, bounce: velocity && to ? 0.18 : 0, duration: 0.38, velocity }),
+        duration: reduce ? 0.12 : DURATION_REVEAL,
+        ease: MOTION_EASE,
         onComplete: () => {
           if (to === 0) {
             dialog.current?.close();
@@ -95,7 +97,7 @@ export function Sheet({ open, onClose, title, children }: Props) {
     const still = e.timeStamp - last.t > 80;
     const v = still || last.t === first.t ? 0 : ((last.y - first.y) / (last.t - first.t)) * 1000;
     const closing = !open || (1 - p.get()) * d.h + project(v) > d.h * 0.45;
-    settle(closing ? 0 : 1, -v / d.h);
+    settle(closing ? 0 : 1);
     if (closing && open) onClose();
   };
 

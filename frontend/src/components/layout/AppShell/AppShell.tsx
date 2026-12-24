@@ -8,6 +8,7 @@ import { useLanguage } from '@/providers/LanguageProvider';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useWeather } from '@/providers/WeatherProvider';
 import { IconMap, IconPin, IconSearch, IconSliders, IconUser } from '@/components/ui/Icons';
+import { DURATION_BASE, DURATION_REVEAL, MOTION_EASE } from '@/components/motion';
 import { APP_NAV } from '../appNav';
 
 const HOME_PILL_NAV = [
@@ -206,7 +207,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {showBubble && (
                       <motion.span
                         layoutId="liquid-nav-pill"
-                        transition={reduce ? { duration: 0.1 } : { type: 'spring', stiffness: 380, damping: 30 }}
+                        transition={reduce ? { duration: 0.1 } : { duration: DURATION_BASE, ease: MOTION_EASE }}
                         className="liquid-glass-pill pointer-events-none absolute inset-0 rounded-full"
                       />
                     )}
@@ -487,7 +488,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               initial={reduce ? false : { x: -280 }}
               animate={{ x: 0 }}
               exit={reduce ? undefined : { x: -280 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+              transition={{ duration: DURATION_REVEAL, ease: MOTION_EASE }}
               className="v2-glass absolute inset-y-3 left-3 flex w-[264px] max-w-[82vw] flex-col rounded-3xl p-3.5 shadow-2xl"
             >
               <div className="flex items-center justify-between gap-2 border-b border-hair pb-3 pl-1 pr-1">

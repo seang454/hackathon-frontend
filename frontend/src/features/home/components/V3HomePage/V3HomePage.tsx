@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useShell } from '@/components/layout/AppShell';
+import { FadeInView } from '@/components/motion';
 import { IconChart, IconChevronRight, IconPin, IconSparkles, IconSprout, IconWind } from '@/components/ui/Icons';
 import { Sheet } from '@/components/ui/Sheet';
 import { SkyText } from '@/features/sky';
@@ -151,7 +152,8 @@ export function V3HomePage() {
       </div>
 
       {/* Quick Explore Platform / Dashboard Strip */}
-      <section aria-label={t.L('Explore platform', 'ស្វែងយល់ពីប្រព័ន្ធ')} className="mt-6">
+      <FadeInView className="mt-6">
+      <section aria-label={t.L('Explore platform', 'ស្វែងយល់ពីប្រព័ន្ធ')}>
         <div className="mb-3 flex items-center justify-between gap-3 px-1">
           <h2 className="text-[16px] font-medium text-fg">
             {t.L('Explore', 'ស្វែងយល់បន្ថែម')}
@@ -219,6 +221,7 @@ export function V3HomePage() {
           })}
         </div>
       </section>
+      </FadeInView>
 
       <footer className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-1 text-[13px] leading-relaxed text-fg2">
         <p>

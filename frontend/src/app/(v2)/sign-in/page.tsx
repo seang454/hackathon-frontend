@@ -877,15 +877,15 @@ export default function AccountPage() {
 
           <div className="my-6">
             {/* Mode Switcher Tabs */}
-            <div className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-well p-1">
+            <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-well p-1">
               <button
                 type="button"
                 onClick={() => {
                   setRegister(false);
                   setErrorMsg(null);
                 }}
-                className={`min-h-10 rounded-xl text-[14px] font-semibold transition-all ${
-                  !register ? 'bg-surface text-accent shadow-sm' : 'text-fg2 hover:text-fg'
+                className={`v2-press min-h-10 rounded-full text-[14px] font-medium transition-colors ${
+                  !register ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
                 }`}
               >
                 {t.L('Sign in', 'ចូលគណនី')}
@@ -896,8 +896,8 @@ export default function AccountPage() {
                   setRegister(true);
                   setErrorMsg(null);
                 }}
-                className={`min-h-10 rounded-xl text-[14px] font-semibold transition-all ${
-                  register ? 'bg-surface text-accent shadow-sm' : 'text-fg2 hover:text-fg'
+                className={`v2-press min-h-10 rounded-full text-[14px] font-medium transition-colors ${
+                  register ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
                 }`}
               >
                 {t.L('Create account', 'បង្កើតគណនី')}

@@ -1,6 +1,6 @@
 'use client';
-import { useId, type KeyboardEvent, type ReactNode } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import type { ReactNode } from 'react';
+import { SlidingPillTabs } from '@/components/motion';
 
 interface Option<V extends string> {
   value: V;
@@ -13,39 +13,7 @@ interface Props<V extends string> {
   onChange: (v: V) => void;
 }
 
-/** One choice from a few. The highlight glides and can be redirected half way. Arrow keys move the choice. */
+/** One choice from a few, powered by the shared SlidingPillTabs motion primitive. */
 export function Segmented<V extends string>({ label, options, value, onChange }: Props<V>) {
-  const id = useId();
-  const reduce = useReducedMotion();
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (!dir) return;
-    e.preventDefault();
-    const i = (options.findIndex((o) => o.value === value) + dir + options.length) % options.length;
-    onChange(options[i].value);
-    (e.currentTarget.children[i] as HTMLElement).focus();
-  };
-  return (
-    <div role="radiogroup" aria-label={label} onKeyDown={onKey} className="flex shrink-0 rounded-full bg-well p-1">
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            tabIndex={on ? 0 : -1}
-            onClick={() => onChange(o.value)}
-            className={`relative min-h-10 flex-1 whitespace-nowrap rounded-full px-4 text-[14px] font-medium leading-relaxed ${on ? 'text-on-accent' : 'text-fg'}`}
-          >
-            {on && (
-              <motion.span layoutId={id} className="absolute inset-0 rounded-full bg-accent" transition={reduce ? { duration: 0 } : { type: 'spring', bounce: 0, duration: 0.35 }} />
-            )}
-            <span className="relative">{o.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
+  return <SlidingPillTabs label={label} options={options} value={value} onChange={onChange} />;
 }
