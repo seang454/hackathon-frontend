@@ -56,7 +56,7 @@ export async function streamAiAsk({
     method: 'POST',
     body,
     headers,
-    signal,
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(130000)]) : AbortSignal.timeout(130000),
   });
 
   if (!res.ok || !res.body) {
@@ -74,11 +74,11 @@ export async function streamAiAsk({
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
-  let eventName = 'message';
+  let complete = false;
 
   const processBlock = (block: string) => {
     const lines = block.split(/\r?\n/);
-    let ev = eventName;
+    let ev = 'message';
     const dataLines: string[] = [];
     for (const line of lines) {
       if (line.startsWith('event:')) {
@@ -91,6 +91,7 @@ export async function streamAiAsk({
     const raw = dataLines.join('\n');
     try {
       const payload = JSON.parse(raw) as Record<string, unknown>;
+      if (ev === 'done' || ev === 'partial') complete = true;
       if (ev === 'meta') {
         onMeta?.(payload as AiStreamMeta);
       } else if (ev === 'chunk') {
@@ -104,22 +105,29 @@ export async function streamAiAsk({
         throw new Error(typeof payload.message === 'string' ? payload.message : 'AI stream error');
       }
     } catch (e) {
-      if (ev === 'error') throw e;
+      if (e instanceof SyntaxError) throw new AiStreamError('Invalid AI response', 502);
+      throw e;
     }
   };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let match = /\r?\n\r?\n/.exec(buffer);
-    while (match) {
-      const block = buffer.slice(0, match.index).trim();
-      buffer = buffer.slice(match.index + match[0].length);
-      if (block) processBlock(block);
-      eventName = 'message';
-      match = /\r?\n\r?\n/.exec(buffer);
+  try {
+    while (!complete) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      let match = /\r?\n\r?\n/.exec(buffer);
+      while (match && !complete) {
+        const block = buffer.slice(0, match.index);
+        buffer = buffer.slice(match.index + match[0].length);
+        processBlock(block);
+        match = /\r?\n\r?\n/.exec(buffer);
+      }
+      if (done) {
+        if (!complete && buffer.trim()) processBlock(buffer);
+        if (!complete) throw new AiStreamError('AI response interrupted. Please retry.', 502);
+      }
     }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
   }
-  if (buffer.trim()) processBlock(buffer.trim());
 }

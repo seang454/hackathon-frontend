@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { IconCheck, IconClose, IconSparkles } from '@/components/ui/Icons';
 import { LoadingLines, MissingNote } from '@/components/ui/SolidCard';
@@ -129,38 +129,73 @@ export function BillingPage() {
     return () => clearInterval(id);
   }, [checkout?.expiresAt, paymentResult?.subscriptionActivated]);
 
+  const activeCheck = useRef<AbortController | null>(null);
+  const retryAt = useRef(0);
+  const settled = !!paymentResult && (paymentResult.subscriptionActivated ||
+    ['PAID','EXPIRED','CANCELLED','FAILED'].includes(paymentResult.status));
+
+  useEffect(() => {
+    retryAt.current = 0;
+    setCheckingStatus(false);
+    return () => {
+      activeCheck.current?.abort();
+      activeCheck.current = null;
+    };
+  }, [checkout?.md5, session?.token]);
+
   const verifyNow = useCallback(
     async (md5: string, manual = false) => {
-      if (!session?.token) return;
-      if (manual) setCheckingStatus(true);
+      if (!session?.token || activeCheck.current || settled || Date.now() < retryAt.current) return;
+      const controller = new AbortController();
+      activeCheck.current = controller;
+      setCheckingStatus(true);
       try {
         const res = await fetch(`${env.apiUrl}/billing/verify/${encodeURIComponent(md5)}`, {
           headers: { Authorization: `Bearer ${session.token}`, Accept: 'application/json' },
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(env.requestTimeoutMs)]),
           cache: 'no-store',
         });
-        if (!res.ok) return;
-        const data = (await res.json()) as PaymentStatus;
-        setPaymentResult(data);
-        if (data.subscriptionActivated) {
-          void loadSubscription();
+        if (controller.signal.aborted) return;
+        if (res.status === 429) {
+          const delay = res.headers.get('retry-after');
+          const until = delay && Date.parse(delay);
+          retryAt.current = delay && /^\d+$/.test(delay) ? Date.now() + Number(delay)*1000
+            : until && Number.isFinite(until) ? until : Date.now()+30000;
         }
+        if (!res.ok) throw new Error();
+        const data = (await res.json()) as PaymentStatus;
+        if (controller.signal.aborted || data.md5 !== md5) return;
+        setErrorMsg(null);
+        setPaymentResult(data);
+        if (data.subscriptionActivated) void loadSubscription();
       } catch {
-        /* ignore transient poll error */
+        if (manual && !controller.signal.aborted) {
+          setErrorMsg(t.L('Could not check payment. Try again shortly.', 'មិនអាចផ្ទៀងផ្ទាត់ការទូទាត់បានទេ។ សូមសាកម្ដងទៀត។'));
+        }
       } finally {
-        if (manual) setCheckingStatus(false);
+        if (activeCheck.current === controller) {
+          activeCheck.current = null;
+          setCheckingStatus(false);
+        }
       }
     },
-    [session?.token, loadSubscription],
+    [session?.token, loadSubscription, settled, t],
   );
 
   useEffect(() => {
-    if (!checkout?.md5 || paymentResult?.subscriptionActivated) return;
+    if (!checkout?.md5 || settled || !session?.token) return;
+    const expiry = Date.parse(checkout.expiresAt);
+    if (!Number.isFinite(expiry) || expiry <= Date.now()) return;
     const interval = Math.max(3000, checkout.pollIntervalMs || 5000);
     const id = setInterval(() => {
-      void verifyNow(checkout.md5, false);
+      if (Date.now() >= expiry) {
+        clearInterval(id);
+        return;
+      }
+      if (document.visibilityState === 'visible') void verifyNow(checkout.md5);
     }, interval);
     return () => clearInterval(id);
-  }, [checkout?.md5, checkout?.pollIntervalMs, paymentResult?.subscriptionActivated, verifyNow]);
+  }, [checkout, settled, session?.token, verifyNow]);
 
   async function startCheckout(planCode: string) {
     if (!session?.token) return;
@@ -604,7 +639,7 @@ export function BillingPage() {
                   <div className="mt-4 flex gap-2">
                     <button
                       type="button"
-                      disabled={checkingStatus}
+                      disabled={checkingStatus || settled}
                       onClick={() => void verifyNow(checkout.md5, true)}
                       className="v2-press min-h-11 flex-1 rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent shadow-sm disabled:opacity-50"
                     >

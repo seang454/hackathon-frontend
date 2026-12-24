@@ -76,16 +76,15 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
 
   return (
     <section
-      aria-label={t.L('Live readings', 'លេខវាស់ផ្ទាល់')}
-      className="glass-card rounded-[28px] p-5 text-fg"
+      aria-label={t.L('Province readings', 'ទិន្នន័យខេត្ត')}
+      className="glass-card rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 text-fg"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[18px] font-semibold leading-normal">
-          {t.L('Live readings', 'លេខវាស់ផ្ទាល់')}
+          {t.L('Province readings', 'ទិន្នន័យខេត្ត')}
         </h2>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-fg2">
-          <span aria-hidden="true" className={`size-2 rounded-full ${home.liveConnected ? 'bg-emerald-500 motion-safe:animate-pulse' : 'bg-sky-500'}`} />
-          {t.L('Live', 'ផ្ទាល់')}
+          DataEF
         </span>
       </div>
 
@@ -157,9 +156,9 @@ function Tile({
 
   return (
     <div className="rounded-[18px] bg-well px-3.5 py-3">
-      <dt className="truncate text-[13px] text-fg2">{label}</dt>
-      <dd className="mt-0.5 truncate text-[15px] font-semibold tabular-nums">{value}</dd>
-      {hint && <dd className={`mt-0.5 truncate text-[12px] font-medium ${hintColor}`}>{hint}</dd>}
+      <dt className="break-words leading-relaxed text-[13px] text-fg2">{label}</dt>
+      <dd className="mt-0.5 break-words leading-relaxed text-[15px] font-semibold tabular-nums">{value}</dd>
+      {hint && <dd className={`mt-0.5 break-words leading-relaxed text-[12px] font-medium ${hintColor}`}>{hint}</dd>}
     </div>
   );
 }

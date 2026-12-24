@@ -22,12 +22,8 @@ function hourlyPoints(hourly: Hourly | undefined, date: string, scenario: Scenar
   // Start from the current Cambodia hour (UTC+7) and pick 5 upcoming 3-hour slots
   const cambodiaNow = new Date(Date.now() + 25200000);
   const currentIsoHour = `${cambodiaNow.toISOString().slice(0, 13)}:00`;
-  let startIdx = hourly.time.findIndex((t) => t >= currentIsoHour);
-  if (startIdx < 0) {
-    startIdx = hourly.time.findIndex((t) => t.startsWith(`${date}T`));
-  }
-  if (startIdx < 0) startIdx = 0;
-
+  const startIdx = hourly.time.findIndex((t) => t >= currentIsoHour);
+  if (startIdx < 0 || !currentIsoHour.startsWith(date)) return [];
   const points: HourlyPoint[] = [];
   for (let step = 0; step < 5; step++) {
     const idx = startIdx + step * 3;
@@ -39,8 +35,10 @@ function hourlyPoints(hourly: Hourly | undefined, date: string, scenario: Scenar
     const rawChance = hourly.precipitation_probability?.[idx];
     const rawRain = hourly.precipitation?.[idx];
     const rawCode = hourly.weather_code?.[idx];
-    const rainChance = typeof rawChance === 'number' && Number.isFinite(rawChance) ? rawChance : 0;
-    const rainMm = typeof rawRain === 'number' && Number.isFinite(rawRain) ? rawRain : 0;
+    if (typeof rawChance !== 'number' || !Number.isFinite(rawChance) || rawChance < 0 || rawChance > 100 ||
+        typeof rawRain !== 'number' || !Number.isFinite(rawRain) || rawRain < 0) continue;
+    const rainChance = rawChance;
+    const rainMm = rawRain;
     const weatherCode = typeof rawCode === 'number' && Number.isFinite(rawCode) ? rawCode : null;
     if (scenario === 'storm') {
       points.push({ time: slot, tempC: Math.min(temp, 29), rainChance: 100, rainMm: Math.max(rainMm, 12), weatherCode: 95 });
@@ -72,7 +70,7 @@ function fresh(ms:number,limit=5400000){
 }
 export function forecastDays(row:Point, scenario:Scenario):ForecastDay[]{
   const d=row.daily;
-  if(!fresh(Date.parse(row.fetchedAt),9000000) || !Array.isArray(d?.time)) return [];
+  if(!fresh(Date.parse(row.fetchedAt),7200000) || !Array.isArray(d?.time)) return [];
   const result:ForecastDay[]=[];
   for(let n=0;n<7;n++){
     const date=new Date(Date.now()+25200000+n*86400000).toISOString().slice(0,10);
@@ -93,7 +91,7 @@ export function forecastDays(row:Point, scenario:Scenario):ForecastDay[]{
 type Observation={
   code:string; temp_c:number; feelslike_c:number; humidity:number; precip_mm:number;
   wind_kph:number; gust_kph:number; wind_dir:string; cloud:number; condition_text:string;
-  last_updated:string; pm2_5:number|null; pm10:number|null; us_epa_index:number|null; uv:number|null;
+  last_updated:string; pm2_5:number|null; pm10:number|null; us_epa_index:number|null; uv:number|null; uv_updated?:string|null;
 };
 function heatIndex(c:number,h:number){
   const f=c*1.8+32;
@@ -144,24 +142,14 @@ export function springRepository(get= getJson):WeatherRepository {
     },
     communeMap:async code=>pack((await places()).filter(c=>c.provinceCode===code&&Number.isFinite(c.lat)&&Number.isFinite(c.lon)).map(c=>({...c,path:null}))),
     readings:async()=>{
-      const [obs, dailyRows] = await Promise.all([
-        get<Observation[]>('/weather/dashboard/readings'),
-        daily().catch(() => [] as Point[]),
-      ]);
-      const todayIso = new Date(Date.now() + 25200000).toISOString().slice(0, 10);
-      const uvByProvince = new Map<string, number>();
-      for (const row of dailyRows) {
-        if (row.code.length !== 2 || !Array.isArray(row.daily?.time)) continue;
-        const idx = row.daily.time.indexOf(todayIso);
-        const uvVal = idx >= 0 ? row.daily.uv_index_max?.[idx] : row.daily.uv_index_max?.[0];
-        if (typeof uvVal === 'number' && Number.isFinite(uvVal)) {
-          uvByProvince.set(row.code, uvVal);
-        }
-      }
+      const obs = await get<Observation[]>('/weather/dashboard/readings');
       const result:Record<string,Reading>={};
       for(const r of obs){
         if(!fresh(parseReadingTime(r.last_updated)??0)||![r.temp_c,r.humidity,r.feelslike_c,r.precip_mm,r.wind_kph,r.gust_kph,r.cloud].every(Number.isFinite)) continue;
-        const resolvedUv = typeof r.uv === 'number' && Number.isFinite(r.uv) ? r.uv : (uvByProvince.get(r.code) ?? null);
+        // The daily maximum is not an observation. Preserve zero and reject stale samples.
+        const uvTime = parseReadingTime(r.uv_updated ?? r.last_updated);
+        const resolvedUv = typeof r.uv === 'number' && Number.isFinite(r.uv) && r.uv >= 0 &&
+          uvTime !== null && fresh(uvTime) ? r.uv : null;
         result[r.code]={tempC:r.temp_c,feelsLikeC:r.feelslike_c,heatIndexC:heatIndex(r.temp_c,r.humidity),
           humidity:r.humidity,rainMm:r.precip_mm,windKmh:r.wind_kph,gustKmh:r.gust_kph,windDir:r.wind_dir??'',
           cloud:r.cloud,condition:r.condition_text??'',updated:r.last_updated,pm25:r.pm2_5??null,
@@ -188,7 +176,6 @@ export function springRepository(get= getJson):WeatherRepository {
     sources:async()=>pack([
       {label:'DataEF (Ministry of Economy and Finance)',url:'https://data.mef.gov.kh/'},
       {label:'Open-Meteo (Weather, Soil & Flood Forecast)',url:'https://open-meteo.com/'},
-      {label:'Cambodia Agricultural Knowledge Base (pgvector RAG)',url:'https://backend-weather.seang.shop/swagger-ui/index.html'},
     ]),
     dataCheck:async()=>{
       const [rows, obs] = await Promise.all([daily(), get<Observation[]>('/weather/dashboard/readings')]);

@@ -54,14 +54,8 @@ function useWeatherState() {
     } catch {
       setLiveConnected(false);
     }
-    const poll = setInterval(() => {
-      refreshRef.current.readings();
-      refreshRef.current.forecast();
-    }, 300_000);
-    return () => {
-      clearInterval(poll);
-      source?.close();
-    };
+    // useResource owns the refresh timer, including when EventSource is unavailable.
+    return () => source?.close();
   }, []);
 
   const today = days?.[0];

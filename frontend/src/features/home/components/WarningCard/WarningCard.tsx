@@ -30,13 +30,18 @@ export function WarningCard({ home }: { home: WeatherState }) {
   }
 
   if (status.kind === 'missing') {
-    const what = status.forecast && status.readings
-      ? t.L('The forecast and the last readings are missing.', 'គ្មានទិន្នន័យព្យាករណ៍ និងលេខវាស់ចុងក្រោយ។')
-      : status.forecast
-        ? t.L('The forecast is missing.', 'គ្មានទិន្នន័យព្យាករណ៍។')
-        : t.L('The last readings for this province are missing.', 'គ្មានលេខវាស់ចុងក្រោយសម្រាប់ខេត្តនេះ។');
+    const missing = [
+      status.forecast && t.L('3-day forecast', 'ការព្យាករណ៍ ៣ ថ្ងៃ'),
+      status.readings && !reading && t.L('province readings', 'ទិន្នន័យខេត្ត'),
+      reading && !Number.isFinite(reading.uv) && 'UV',
+      reading && !Number.isFinite(reading.pm25) && 'PM2.5',
+      reading && !Number.isFinite(reading.gustKmh) && t.L('gusts', 'ខ្យល់កន្ត្រាក់'),
+      reading && !Number.isFinite(reading.heatIndexC) && t.L('heat index', 'សន្ទស្សន៍កម្ដៅ'),
+      reading && !Number.isFinite(reading.rainMm) && t.L('rainfall', 'ទឹកភ្លៀង'),
+    ].filter(Boolean).join(t.L(', ', ' និង '));
+    const what = t.L(`Missing data for ${missing}.`, `ខ្វះទិន្នន័យសម្រាប់ ${missing}។`);
     return (
-      <Shell id={`missing-${home.communeCode}`} level={null} icon={<IconAlert size={36} />} title={t.L('We can’t check for warnings', 'មិនអាចពិនិត្យការព្រមានបានទេ')}>
+      <Shell id={`missing-${home.communeCode}`} level={null} icon={<IconAlert size={36} />} title={t.L('Warning check incomplete', 'ការពិនិត្យការព្រមានមិនទាន់ពេញលេញ')}>
         <p className="text-[16px] leading-relaxed">{what} {t.L('This does not mean the weather is safe.', 'នេះមិនមានន័យថាអាកាសធាតុមានសុវត្ថិភាពទេ។')}</p>
         <button
           type="button"

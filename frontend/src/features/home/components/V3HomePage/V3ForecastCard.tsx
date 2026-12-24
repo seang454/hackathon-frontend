@@ -17,18 +17,18 @@ import type { WeatherState } from '@/providers/WeatherProvider';
 export function V3ForecastCard({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
   const { days, drill, forecastLoading, forecast } = home;
-  const [selected, setSelected] = useState<number | null>(1);
+  const [selected, setSelected] = useState<number | null>(null);
   const visibleDays = days?.slice(0, 7) ?? [];
 
   return (
     <section
-      aria-label={t.L('Next 7 days', '៧ ថ្ងៃខាងមុខ')}
-      className="glass-card rounded-[28px] p-5 text-fg"
+      aria-label={t.L('Daily forecast', 'ការព្យាករណ៍ប្រចាំថ្ងៃ')}
+      className="glass-card rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 text-fg"
     >
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-[18px] font-semibold leading-normal">{t.L('Next 7 days', '៧ ថ្ងៃខាងមុខ')}</h2>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[18px] font-semibold leading-normal">{t.L('Daily forecast', 'ការព្យាករណ៍ប្រចាំថ្ងៃ')}</h2>
         <p className="text-[13px] font-medium text-fg2">
-          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Live', 'ផ្ទាល់')}
+          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('High / low', 'ខ្ពស់ / ទាប')}
         </p>
       </div>
 
@@ -93,12 +93,12 @@ function DayRow({
         aria-expanded={open}
         aria-controls={id}
         onClick={onToggle}
-        className={`v2-press flex w-full items-center gap-3 rounded-[22px] p-3 text-left transition-colors ${
+        className={`v2-press flex w-full items-center gap-2 rounded-[22px] px-2 py-3 sm:gap-3 sm:px-3 text-left transition-colors ${
           open ? 'bg-accent text-on-accent' : 'hover:bg-well/70'
         }`}
       >
         <span
-          className={`grid size-11 shrink-0 place-items-center rounded-full ${
+          className={`grid size-9 sm:size-11 shrink-0 place-items-center rounded-full ${
             open ? 'bg-surface text-accent' : 'bg-well text-fg'
           }`}
         >
@@ -123,8 +123,8 @@ function DayRow({
         <span className="shrink-0 text-right tabular-nums">
           <span className="text-[22px] font-light leading-none">{t.num(day.maxTempC)}°</span>
           {day.minTempC !== undefined && (
-            <span className={`ml-1 text-[13px] font-medium ${open ? 'opacity-80' : 'text-fg2'}`}>
-              / {t.num(day.minTempC)}°
+            <span className={`mt-1 block text-[13px] font-medium ${open ? 'opacity-80' : 'text-fg2'}`}>
+              {t.num(day.minTempC)}°
             </span>
           )}
         </span>

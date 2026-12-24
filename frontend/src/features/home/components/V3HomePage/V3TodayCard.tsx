@@ -23,19 +23,23 @@ function translateLiveCondition(raw: string, L: (en: string, kh: string) => stri
 /** Hero Today card from V3 Home, using the webpage's surface/well/accent tokens for light & dark mode. */
 export function V3TodayCard({ home }: { home: WeatherState }) {
   const { t } = useLanguage();
-  const { today, condition, reading, drill, forecastLoading, forecast, now } = home;
+  const { today, condition, reading: observation, drill, forecastLoading, forecast, now } = home;
 
+  const reading = drill ? undefined : observation;
   const hasLiveTemp = !drill && typeof reading?.tempC === 'number' && Number.isFinite(reading.tempC);
   const displayTemp = hasLiveTemp ? reading.tempC : today?.maxTempC;
-  const liveConditionText =
-    !drill && reading?.condition?.trim()
-      ? translateLiveCondition(reading.condition, t.L)
-      : condition
-        ? t.pick(condition.label)
-        : '';
+  const observed = hasLiveTemp ? reading?.condition?.trim() : undefined;
+  const liveConditionText = observed ? translateLiveCondition(observed, t.L) : condition ? t.pick(condition.label) : '';
+  const observedIcon = !observed ? undefined
+    : /thunder|storm/i.test(observed) ? 'storm'
+    : /heavy rain/i.test(observed) ? 'rain'
+    : /rain|drizzle|shower/i.test(observed) ? 'showers'
+    : /cloud|overcast|fog|mist/i.test(observed) ? 'cloud'
+    : /sunny|clear/i.test(observed) ? 'sun' : undefined;
 
-  const badgeText = drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Live', 'ផ្ទាល់');
-
+  const badgeText = drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ')
+    : hasLiveTemp ? t.L('Province reading', 'ទិន្នន័យខេត្ត')
+    : today ? t.L('Forecast high', 'សីតុណ្ហភាពខ្ពស់ព្យាករណ៍') : t.L('Forecast', 'ការព្យាករណ៍');
   const windVal =
     typeof reading?.windKmh === 'number' && Number.isFinite(reading.windKmh)
       ? `${t.num(reading.windKmh)} ${t.unit.kmh}`
@@ -60,43 +64,46 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
   if (typeof today?.maxTempC === 'number' && Number.isFinite(today.maxTempC)) {
     subParts.push(t.L(`High ${t.num(today.maxTempC)}°`, `ក្ដៅបំផុត ${t.num(today.maxTempC)}°`));
   }
+  if (typeof today?.minTempC === 'number' && Number.isFinite(today.minTempC)) {
+    subParts.push(t.L(`Low ${t.num(today.minTempC)}°`, `ទាបបំផុត ${t.num(today.minTempC)}°`));
+  }
   const feelsLike = subParts.length ? subParts.join(' · ') : t.L("Today's weather", 'អាកាសធាតុថ្ងៃនេះ');
 
   return (
     <section
       aria-label={t.L("Today's weather", 'អាកាសធាតុថ្ងៃនេះ')}
-      className="glass-card rounded-[28px] p-5 text-fg"
+      className="glass-card rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 text-fg"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <h2 className="text-[18px] font-semibold leading-normal">{t.L('Today', 'ថ្ងៃនេះ')}</h2>
           {today?.date && <span className="text-[15px] text-fg2">{t.dayMonth(today.date)}</span>}
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-well px-2.5 py-1 text-[13px] font-medium text-fg2">
-          {!drill && <span aria-hidden="true" className="size-2 rounded-full bg-emerald-500 motion-safe:animate-pulse" />}
+          {hasLiveTemp && <span aria-hidden="true" className="size-2 rounded-full bg-accent" />}
           {badgeText}
         </span>
       </div>
 
       {condition && today ? (
         <>
-          <div className="mt-2 flex items-center justify-between gap-4">
-            <p className="text-[72px] font-light leading-none tracking-[-0.03em] tabular-nums sm:text-[84px]">
+          <div className="mt-2 flex items-center justify-between gap-1">
+            <p className="text-[clamp(3rem,17vw,4.5rem)] font-light leading-none tracking-[-0.03em] tabular-nums sm:text-[84px]">
               {typeof displayTemp === 'number' ? `${t.num(displayTemp)}°` : '–'}
             </p>
-            <V3WeatherArt icon={condition.icon} />
+            <V3WeatherArt icon={observedIcon ?? condition.icon} />
           </div>
 
           <div className="mt-1">
             <p className="text-[18px] font-semibold leading-snug">{liveConditionText}</p>
             <p className="mt-0.5 text-[15px] text-fg2">
               {feelsLike}
-              {!drill && reading?.updated && now !== null ? ` · ${ageText(reading.updated, now, t)}` : ''}
+              {hasLiveTemp && reading?.updated && now !== null ? ` · ${ageText(reading.updated, now, t)}` : ''}
             </p>
           </div>
 
           <dl className="mt-4 grid grid-cols-3 gap-2">
-            <StatTile icon={<IconWind size={20} />} label={t.L('Wind', 'ខ្យល់')} value={windVal} />
+            <StatTile icon={<IconWind size={20} />} label={reading?.windKmh == null ? t.L('Peak gust', 'ខ្យល់កន្ត្រាក់') : t.L('Wind', 'ខ្យល់')} value={windVal} />
             <StatTile icon={<IconDrop size={20} />} label={t.L('Humidity', 'សំណើម')} value={humidityVal} />
             <StatTile icon={<IconUmbrella size={20} />} label={t.L('Rain chance', 'ឱកាសភ្លៀង')} value={rainChanceVal} />
           </dl>
@@ -120,10 +127,9 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
 
 function StatTile({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-[20px] bg-well px-3 py-3.5">
-      <span className="text-accent">{icon}</span>
-      <dt className="truncate text-[13px] text-fg2">{label}</dt>
-      <dd className="truncate text-[15px] font-semibold tabular-nums">{value}</dd>
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-[20px] bg-well px-2.5 py-3 sm:px-4">
+      <dt className="flex flex-col gap-1.5 text-[13px] leading-relaxed text-fg2"><span className="text-accent">{icon}</span>{label}</dt>
+      <dd className="break-words leading-relaxed text-[15px] font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }

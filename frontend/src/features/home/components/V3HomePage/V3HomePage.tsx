@@ -1,5 +1,4 @@
 'use client';
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useShell } from '@/components/layout/AppShell';
@@ -25,21 +24,12 @@ export function V3HomePage() {
   const desktop = useMediaQuery('(min-width: 1024px)');
   const reduce = useReducedMotion();
   const c = home.commune;
-  const [clockNow, setClockNow] = useState<Date | null>(null);
-
-  useEffect(() => {
-    const tick = () => setClockNow(new Date());
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
+  const clockNow = home.now;
   const liveTimeText = clockNow
     ? new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-US', {
         timeZone: 'Asia/Phnom_Penh',
         hour: '2-digit',
         minute: '2-digit',
-        second: '2-digit',
         hour12: lang !== 'kh',
       }).format(clockNow)
     : null;
@@ -106,14 +96,14 @@ export function V3HomePage() {
               exit={{ opacity: 0, y: reduce ? 0 : -6 }}
               transition={reduce ? { duration: 0.15 } : { type: 'spring', bounce: 0, duration: 0.35 }}
             >
-              <h1 className="truncate text-[24px] font-semibold leading-snug tracking-[-0.01em] lg:text-[32px]">
+              <h1 className="[overflow-wrap:anywhere] text-[24px] font-semibold leading-snug tracking-[-0.01em] lg:text-[32px]">
                 {c
                   ? t.pick(c)
                   : home.communeError
                     ? t.L('Place not loaded', 'មិនអាចបើកទីតាំងបាន')
                     : t.L('Loading your place…', 'កំពុងបើកទីតាំង…')}
               </h1>
-              <p className="truncate text-[15px] font-medium leading-relaxed lg:text-[16px]">{subtitle}</p>
+              <p className="[overflow-wrap:anywhere] text-[15px] font-medium leading-relaxed lg:text-[16px]">{subtitle}</p>
             </motion.div>
           </AnimatePresence>
 
@@ -121,9 +111,8 @@ export function V3HomePage() {
             {liveTimeText && (
               <div
                 aria-live="off"
-                className="inline-flex min-h-10 items-center gap-2 rounded-full bg-surface/90 px-3.5 text-fg shadow-[var(--c-shadow)] backdrop-blur-md [text-shadow:none]"
+                className="hidden min-h-11 items-center gap-2 rounded-full bg-surface/90 sm:inline-flex px-3.5 text-fg shadow-[var(--c-shadow)] backdrop-blur-md [text-shadow:none]"
               >
-                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
                 <span className="text-[14px] font-semibold tabular-nums">{liveTimeText}</span>
                 {liveDateText && (
                   <span className="hidden text-[12.5px] font-medium text-fg2 sm:inline">
@@ -136,7 +125,7 @@ export function V3HomePage() {
             <button
               type="button"
               onClick={home.communeError ? home.retryCommune : () => openSheet('place')}
-              className="v2-press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-fg shadow-[var(--c-shadow)] [text-shadow:none]"
+              className="v2-press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-fg shadow-[var(--c-shadow)] [text-shadow:none]"
             >
               {!home.communeError && <IconPin size={17} />}
               {home.communeError ? t.L('Try again', 'សាកម្ដងទៀត') : t.L('Change', 'ប្ដូរទីតាំង')}
@@ -145,15 +134,15 @@ export function V3HomePage() {
         </div>
       </SkyText>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-5">
-        <div className="grid min-w-0 content-start gap-4 lg:gap-5">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-5">
+        <div className="grid min-w-0 content-start gap-3 lg:gap-5">
           <V3TodayCard home={home} />
           <WarningCard home={home} />
           <V3HourlyCard home={home} />
           <WhatToDo home={home} />
         </div>
 
-        <div className="grid min-w-0 content-start gap-4 lg:gap-5">
+        <div className="grid min-w-0 content-start gap-3 lg:gap-5">
           <V3ForecastCard home={home} />
           {desktop && <MapPreview commune={home.commune} />}
           <V3SavedReadingsCard home={home} />
@@ -164,13 +153,13 @@ export function V3HomePage() {
       <section aria-label={t.L('Explore platform', 'ស្វែងយល់ពីប្រព័ន្ធ')} className="mt-5">
         <div className="mb-3 flex items-center justify-between gap-3 px-1">
           <h2 className="text-[16px] font-semibold text-fg">
-            {t.L('Open full dashboard & tools', 'បើកផ្ទាំងគ្រប់គ្រង និងឧបករណ៍ពេញលេញ')}
+            {t.L('Explore', 'ស្វែងយល់បន្ថែម')}
           </h2>
           <Link
-            href="/analytics"
-            className="v2-press inline-flex items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-on-accent shadow-sm"
+            href="/overview"
+            className="v2-press inline-flex min-h-11 items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-on-accent shadow-sm"
           >
-            {t.L('Open Dashboard', 'បើកផ្ទាំងគ្រប់គ្រង')}
+            {t.L('Weather overview', 'ទិដ្ឋភាពអាកាសធាតុ')}
             <IconChevronRight size={15} />
           </Link>
         </div>
@@ -188,7 +177,7 @@ export function V3HomePage() {
                 href: '/crop-prediction',
                 icon: IconSprout,
                 title: t.L('Crop Prediction', 'ការព្យាករណ៍ដំណាំ'),
-                desc: t.L('Instant yield forecast, soil telemetry & AI plan', 'ការព្យាករណ៍ទិន្នផល សំណើមដី និងផែនការ AI'),
+                desc: t.L('Check crop suitability for your field', 'ពិនិត្យដំណាំសមស្របសម្រាប់ដីរបស់អ្នក'),
               },
               {
                 href: '/radar',
@@ -242,9 +231,9 @@ export function V3HomePage() {
           <button
             type="button"
             onClick={() => openSheet('drills')}
-            className="v2-press -mx-1 min-h-10 rounded-xl px-1 font-medium text-accent underline underline-offset-4"
+            className="v2-press -mx-1 min-h-11 rounded-xl px-1 font-medium text-accent underline underline-offset-4"
           >
-            {t.L('Storm and heat drills, for judges', 'សមយុទ្ធព្យុះ និងកម្ដៅ សម្រាប់គណៈកម្មការ')}
+            {t.L('Try a storm or heat drill', 'សាកល្បងសមយុទ្ធព្យុះ ឬកម្ដៅ')}
           </button>
         </div>
       </footer>

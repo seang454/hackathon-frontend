@@ -83,7 +83,10 @@ function Brand({ showTag = false }: { showTag?: boolean }) {
         <path d="M9.700 20.500l.5-10h1l.6 10zM10.700 3l1.200 3.200 3.300-.9-1.900 2.900 2.900 1.800-3.400.4.5 3.400-2.600-2.200-2.600 2.200.5-3.400-3.400-.4 2.900-1.800L6.200 5.300l3.300.9z" fill="#06222b" />
       </svg>
       <span className="min-w-0">
-        <span className="block truncate text-[15px] font-semibold leading-tight">{t.L('Cambodia weather', 'អាកាសធាតុកម្ពុជា')}</span>
+        <span className="block truncate text-[15px] font-semibold leading-normal">
+          <span className="max-[420px]:sr-only min-[460px]:hidden">{t.L('Weather', 'អាកាសធាតុ')}</span>
+          <span className="hidden min-[460px]:inline">{t.L('Cambodia weather', 'អាកាសធាតុកម្ពុជា')}</span>
+        </span>
         {showTag && (
           <span className="block truncate text-[11px] font-medium text-fg2">
             {t.L('Live weather · AI Advisor', 'អាកាសធាតុផ្ទាល់ · AI')}

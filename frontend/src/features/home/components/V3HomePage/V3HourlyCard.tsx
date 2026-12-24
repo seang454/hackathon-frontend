@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { WeatherIcon } from '@/components/ui/WeatherIcon';
 import { LoadingLines } from '@/components/ui/SolidCard';
@@ -22,39 +23,50 @@ export function V3HourlyCard({ home }: { home: WeatherState }) {
   const { today, drill, forecastLoading } = home;
   const hours = today?.hourly ?? [];
 
+  const [selection, setSelection] = useState('');
+  const key = (hour: HourlyPoint) => [home.communeCode, home.scenario, today?.date, hour.time].join(':');
+  const active = hours.find(h => key(h) === selection) ?? hours[0];
+
   if (!forecastLoading && !hours.length) return null;
 
   return (
     <section
       aria-label={t.L('Today by the hour', 'អាកាសធាតុតាមម៉ោងថ្ងៃនេះ')}
-      className="glass-card rounded-[28px] p-5 text-fg"
+      className="glass-card rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 text-fg"
     >
-      <div className="mb-4 flex items-baseline justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[18px] font-semibold leading-normal">{t.L('Upcoming hours', 'ម៉ោងបន្ទាប់')}</h2>
         <p className="text-[13px] font-medium text-fg2">
-          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Live', 'ផ្ទាល់')}
+          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Every 3 hours', 'រៀងរាល់ ៣ ម៉ោង')}
         </p>
       </div>
 
       {hours.length ? (
-        <ol className="grid grid-cols-5 gap-1.5">
-          {hours.map((h, idx) => (
-            <li
-              key={`${h.time}-${idx}`}
-              className={`flex flex-col items-center gap-2 rounded-2xl py-2 text-center ${
-                idx === 0 ? 'bg-accent/10 ring-1 ring-accent/25' : ''
-              }`}
-            >
-              <span className={`text-[13px] tabular-nums ${idx === 0 ? 'font-semibold text-accent' : 'text-fg2'}`}>
-                {idx === 0 ? t.L('Now', 'ឥឡូវ') : t.digits(h.time)}
-              </span>
-              <span className={`grid size-10 place-items-center rounded-full ${idx === 0 ? 'bg-accent text-on-accent' : 'bg-well text-fg'}`}>
-                <WeatherIcon icon={hourlyIcon(h)} size={22} />
-              </span>
-              <span className="text-[15px] font-semibold tabular-nums">{t.num(h.tempC)}°</span>
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol className="grid grid-cols-5 gap-1">
+            {hours.map((h) => {
+              const selected = h === active;
+              const tomorrow = h.time < hours[0].time;
+              return (
+                <li key={key(h)} className="min-w-0">
+                  <button type="button" aria-pressed={selected} onClick={() => setSelection(key(h))}
+                    className={`v2-press flex w-full flex-col items-center gap-2 rounded-2xl py-3 text-center focus-visible:outline-2 focus-visible:outline-accent ${selected ? 'bg-accent/10 ring-1 ring-accent/25' : 'hover:bg-well'}`}>
+                    <span className="text-[13px] font-medium tabular-nums">{t.digits(h.time)}{tomorrow && <sup>+</sup>}</span>
+                    <span className={`grid size-9 place-items-center rounded-full ${selected ? 'bg-accent text-on-accent' : 'bg-well text-fg'}`}>
+                      <WeatherIcon icon={hourlyIcon(h)} size={22} />
+                    </span>
+                    <span className="text-base font-semibold tabular-nums">{t.num(h.tempC)}°</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <div aria-live="polite" aria-atomic="true" className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-hair pt-3 text-sm leading-relaxed">
+            <strong>{active.time < hours[0].time ? t.L('Tomorrow', 'ថ្ងៃស្អែក') : t.L('Today', 'ថ្ងៃនេះ')} {t.digits(active.time)}</strong>
+            <span className="text-fg2">{t.L('Rain chance', 'ឱកាសភ្លៀង')} <b className="text-fg">{t.num(active.rainChance)}%</b></span>
+            <span className="text-fg2">{t.L('Rain', 'ភ្លៀង')} <b className="text-fg">{t.num(active.rainMm, 1)} {t.unit.mm}</b></span>
+          </div>
+        </>
       ) : (
         <LoadingLines lines={1} height={74} label={t.L('Loading hourly forecast…', 'កំពុងបើកការព្យាករណ៍តាមម៉ោង…')} />
       )}
