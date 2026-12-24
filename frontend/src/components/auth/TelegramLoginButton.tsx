@@ -117,12 +117,12 @@ export function TelegramLoginButton({
 
   if (pending) {
     return (
-      <div className="w-full space-y-2.5 rounded-xl border border-[#2AABEE]/35 bg-[#2AABEE]/10 p-3.5 text-center">
-        <div className="flex items-center justify-center gap-2 text-[13.5px] font-semibold text-fg">
+      <div className="w-full space-y-2.5 rounded-2xl border border-[#2AABEE]/30 bg-[#2AABEE]/8 p-4 text-center">
+        <div className="flex items-center justify-center gap-2 text-[13.5px] font-semibold leading-relaxed text-fg">
           <span className="inline-block size-3.5 animate-spin rounded-full border-2 border-[#2AABEE] border-t-transparent" />
           <span>{t.L('Waiting for Telegram…', 'កំពុងរង់ចាំការបញ្ជាក់ក្នុង Telegram…')}</span>
         </div>
-        <p className="text-[12.5px] leading-snug text-fg2">
+        <p className="text-[12.5px] leading-relaxed text-fg2">
           {t.L(
             `Tap "Start" inside @${pending.botUsername} to sign in automatically.`,
             `សូមចុច "Start" ក្នុង @${pending.botUsername} ដើម្បីចូលគណនីដោយស្វ័យប្រវត្តិ។`,
@@ -133,14 +133,14 @@ export function TelegramLoginButton({
             href={pending.deepLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="v2-press inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#2AABEE] px-3.5 text-[13px] font-semibold text-white hover:brightness-105"
+            className="v2-press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#2AABEE] px-4 py-1.5 text-[13px] font-medium leading-relaxed text-white transition-opacity hover:opacity-95"
           >
             {t.L('Open Telegram', 'បើក Telegram')} ↗
           </a>
           <button
             type="button"
             onClick={() => setPending(null)}
-            className="v2-press min-h-9 rounded-lg bg-well px-3 text-[13px] font-semibold text-fg2 hover:text-fg"
+            className="v2-press min-h-9 rounded-full bg-well px-4 py-1.5 text-[13px] font-medium leading-relaxed text-fg2 transition-colors hover:text-fg"
           >
             {t.L('Cancel', 'បោះបង់')}
           </button>
@@ -154,15 +154,15 @@ export function TelegramLoginButton({
       type="button"
       disabled={disabled || starting}
       onClick={() => void startTelegramLogin()}
-      className="v2-press flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-[#2AABEE] px-4 text-[15px] font-semibold text-white shadow-[0_8px_20px_-6px_rgba(42,171,238,0.65)] transition hover:brightness-105 disabled:opacity-60"
+      className="v2-press flex min-h-11 w-full items-center justify-center gap-2.5 rounded-full border border-hair bg-surface px-4 py-2 text-[14px] font-medium leading-relaxed text-fg transition-colors hover:border-accent/40 hover:bg-well disabled:opacity-60"
     >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0 text-[#2AABEE]">
         <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
       </svg>
       <span>
         {starting
           ? t.L('Opening Telegram…', 'កំពុងបើក Telegram…')
-          : t.L('Continue with Telegram', 'ចូលគណនីតាម Telegram')}
+          : t.L('Continue with Telegram', 'បន្តជាមួយ Telegram')}
       </span>
     </button>
   );

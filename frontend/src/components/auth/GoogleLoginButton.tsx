@@ -49,6 +49,7 @@ const GOOGLE_CLIENT_ID = (
  * Official Google Identity Services button (renders automatically once NEXT_PUBLIC_GOOGLE_CLIENT_ID is set).
  */
 export function GoogleLoginButton({ onCredential, disabled = false, text = 'continue_with' }: Props) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onCredential);
   callbackRef.current = onCredential;
@@ -56,9 +57,15 @@ export function GoogleLoginButton({ onCredential, disabled = false, text = 'cont
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID || !containerRef.current) return;
     let cancelled = false;
+    let lastWidth = 0;
 
     const render = () => {
       if (cancelled || !containerRef.current || !window.google?.accounts?.id) return;
+      const measured = wrapperRef.current?.clientWidth || 360;
+      const clamped = Math.max(240, Math.min(400, Math.floor(measured)));
+      if (clamped === lastWidth && containerRef.current.childElementCount > 0) return;
+      lastWidth = clamped;
+
       window.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: (res) => {
@@ -71,14 +78,23 @@ export function GoogleLoginButton({ onCredential, disabled = false, text = 'cont
         size: 'large',
         shape: 'pill',
         text,
-        width: 320,
+        width: clamped,
       });
     };
+
+    const observer =
+      typeof ResizeObserver !== 'undefined' && wrapperRef.current
+        ? new ResizeObserver(() => {
+            if (window.google?.accounts?.id) render();
+          })
+        : null;
+    if (observer && wrapperRef.current) observer.observe(wrapperRef.current);
 
     if (window.google?.accounts?.id) {
       render();
       return () => {
         cancelled = true;
+        observer?.disconnect();
       };
     }
 
@@ -87,6 +103,7 @@ export function GoogleLoginButton({ onCredential, disabled = false, text = 'cont
       existing.addEventListener('load', render);
       return () => {
         cancelled = true;
+        observer?.disconnect();
         existing.removeEventListener('load', render);
       };
     }
@@ -100,14 +117,15 @@ export function GoogleLoginButton({ onCredential, disabled = false, text = 'cont
 
     return () => {
       cancelled = true;
+      observer?.disconnect();
     };
   }, [text]);
 
   if (!GOOGLE_CLIENT_ID) return null;
 
   return (
-    <div className={`flex w-full justify-center ${disabled ? 'pointer-events-none opacity-60' : ''}`}>
-      <div ref={containerRef} className="flex justify-center" />
+    <div ref={wrapperRef} className={`flex w-full justify-center ${disabled ? 'pointer-events-none opacity-60' : ''}`}>
+      <div ref={containerRef} className="flex w-full justify-center" />
     </div>
   );
 }

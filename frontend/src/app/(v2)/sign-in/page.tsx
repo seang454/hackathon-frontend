@@ -11,6 +11,7 @@ import { useResource } from '@/hooks/useResource';
 import { useCommune } from '@/hooks/useWeatherData';
 import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
 import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
+import { SlidingPillTabs, DURATION_REVEAL, MOTION_EASE } from '@/components/motion';
 import { IconBell, IconChevronRight, IconPin, IconSparkles, IconUser } from '@/components/ui/Icons';
 
 type Favorite = { id: number; locationCode: string; label: string };
@@ -35,6 +36,7 @@ export default function AccountPage() {
 
   const [register, setRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgotHint, setShowForgotHint] = useState(false);
   const [autoSubscribe, setAutoSubscribe] = useState(true);
   const [showEmailConnect, setShowEmailConnect] = useState(false);
   const [connectEmailInput, setConnectEmailInput] = useState('');
@@ -777,132 +779,117 @@ export default function AccountPage() {
   }
 
   const highlights = [
-    { icon: IconPin, label: t.L('Save favorite communes across 25 provinces', 'រក្សាទុកឃុំសង្កាត់ទាំង ២៥ ខេត្ត') },
-    { icon: IconBell, label: t.L('Instant Telegram & Email weather warnings', 'ទទួលការព្រមានភ្លាមៗតាម Telegram និង Email') },
-    { icon: IconSparkles, label: t.L('Khmer Agri-AI grounded in 1,700+ reports', 'ជំនួយការ AI កសិកម្មផ្អែកលើឯកសារជាង ១,៧០០') },
+    {
+      icon: IconPin,
+      label: t.L('Save your favorite communes across 25 provinces', 'រក្សាទុកឃុំសង្កាត់ដែលអ្នកចង់តាមដានទាំង ២៥ ខេត្ត'),
+    },
+    {
+      icon: IconBell,
+      label: t.L('Get instant rain & flood alerts via Telegram and Email', 'ទទួលការជូនដំណឹងភ្លៀង និងទឹកជំនន់ភ្លាមៗតាម Telegram និង Email'),
+    },
+    {
+      icon: IconSparkles,
+      label: t.L('Ask the Khmer Agri-AI backed by 1,700+ local reports', 'សួរជំនួយការ AI កសិកម្មខ្មែរ ដែលផ្អែកលើឯកសារជាង ១,៧០០'),
+    },
   ];
 
   // Unauthenticated Split-Card Login / Register View
   return (
     <div className="flex min-h-[calc(100svh-40px)] items-center justify-center px-2 py-4 sm:px-4">
-      <div className="glass-card relative grid w-full max-w-[1360px] overflow-hidden rounded-[30px] shadow-[0_24px_64px_-20px_rgb(8_28_38/0.38)] lg:grid-cols-[0.95fr_1.25fr]">
-        {/* Left Branded Welcome Panel */}
+      <div className="glass-card relative grid w-full max-w-[1220px] overflow-hidden rounded-3xl shadow-[0_20px_54px_-22px_rgb(8_28_38/0.32)] lg:grid-cols-[0.95fr_1.15fr]">
+        {/* Left Branded Value Panel */}
         <div
-          className="relative flex flex-col justify-between overflow-hidden p-8 text-white sm:p-10"
+          className="relative flex flex-col justify-between gap-8 overflow-hidden p-7 text-white sm:p-10"
           style={{
-            background: 'linear-gradient(150deg, #16849d 0%, #0f5f73 50%, #072d3b 100%)',
+            background: 'linear-gradient(155deg, #13748a 0%, #0f5f73 52%, #083443 100%)',
           }}
         >
-          {/* Decorative glossy 3D spheres */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full opacity-30"
-            style={{ background: 'radial-gradient(circle at 35% 35%, #8deaff, #0a4454)' }}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 -left-16 size-60 rounded-full opacity-40"
-            style={{ background: 'radial-gradient(circle at 35% 30%, #56cfe6, #072d3a)' }}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-10 right-6 size-32 rounded-full opacity-85 shadow-[0_14px_30px_rgba(0,0,0,0.3)]"
-            style={{ background: 'radial-gradient(circle at 30% 25%, #7de2f4, #0c4d5e 70%, #062833 100%)' }}
-          />
-
           {/* Top Brand Lockup */}
-          <div className="relative z-10 flex items-center gap-2.5">
-            <svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true" className="shrink-0 rounded-full ring-2 ring-white/25">
+          <div className="flex items-center gap-3">
+            <svg width="36" height="36" viewBox="0 0 30 30" aria-hidden="true" className="shrink-0 rounded-full ring-2 ring-white/25">
               <path d="M0 0h30v30H0z" fill="#0f5f73" />
               <circle cx="20.5" cy="9.5" r="3.8" fill="#ffd98a" />
               <path d="M0 19.5Q8 17.500 15 19T30 18.500V30H0z" fill="#a9dbe2" />
               <path d="M9.700 20.500l.5-10h1l.6 10zM10.700 3l1.200 3.200 3.300-.9-1.900 2.900 2.900 1.800-3.400.4.5 3.400-2.600-2.200-2.600 2.200.5-3.400-3.400-.4 2.900-1.800L6.200 5.300l3.300.9z" fill="#06222b" />
             </svg>
             <div>
-              <p className="text-[15px] font-semibold leading-tight">{t.L('Cambodia weather', 'អាកាសធាតុកម្ពុជា')}</p>
-              <p className="text-[11px] font-medium text-cyan-100/80">{t.L('Open Data × AI Platform', 'វេទិកាទិន្នន័យបើកចំហ × AI')}</p>
+              <p className="text-[15.5px] font-semibold leading-snug">{t.L('Cambodia weather', 'អាកាសធាតុកម្ពុជា')}</p>
+              <p className="text-[12px] font-medium leading-relaxed text-cyan-100/80">
+                {t.L('Open Data × AI Platform', 'វេទិកាទិន្នន័យបើកចំហ × AI')}
+              </p>
             </div>
           </div>
 
-          {/* Center Headline & Feature Pills */}
-          <div className="relative z-10 my-8 space-y-4">
-            <div>
-              <p className="text-[30px] font-bold leading-tight tracking-wide sm:text-[34px]">
-                {t.L('WELCOME', 'សូមស្វាគមន៍')}
-              </p>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-white/85">
+          {/* Center Value Proposition & Feature Cards */}
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <h2 className="text-[24px] font-semibold leading-[1.35] sm:text-[28px]">
+                {t.L('Track province weather and crop alerts', 'តាមដានអាកាសធាតុ និងដំណាំគ្រប់ខេត្ត')}
+              </h2>
+              <p className="text-[14px] leading-relaxed text-white/85">
                 {t.L(
-                  'Your live weather monitor and Khmer agricultural advisor in one place.',
-                  'ប្រព័ន្ធតាមដានអាកាសធាតុផ្ទាល់ និងជំនួយការកសិកម្មខ្មែរនៅកន្លែងតែមួយ។',
+                  'Live commune forecasts, soil moisture, and Khmer farming guidance in one place.',
+                  'ព្យាករណ៍អាកាសធាតុតាមឃុំសង្កាត់ សំណើមដី និងការណែនាំកសិកម្មខ្មែរនៅកន្លែងតែមួយ។',
                 )}
               </p>
             </div>
 
-            <ul className="space-y-2.5 pt-1">
+            <ul className="space-y-2.5">
               {highlights.map(({ icon: Icon, label }) => (
                 <li
                   key={label}
-                  className="flex items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-[13px] font-medium text-white/95 backdrop-blur-md"
+                  className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-[13.5px] font-medium leading-relaxed text-white/95 backdrop-blur-md"
                 >
-                  <Icon size={16} className="shrink-0 text-cyan-200" />
+                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-cyan-100">
+                    <Icon size={15} />
+                  </span>
                   <span>{label}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <p className="relative z-10 text-[12px] text-cyan-100/70">
+          <p className="text-[12px] leading-relaxed text-cyan-100/75">
             {t.L('Live weather · Soil & crop guide · AI advisor', 'អាកាសធាតុផ្ទាល់ · ណែនាំដំណាំ · ជំនួយការ AI')}
           </p>
         </div>
 
         {/* Right Frosted Form Panel */}
-        <div className="relative flex flex-col justify-between bg-surface/85 p-6 backdrop-blur-2xl sm:p-10 lg:px-14 lg:py-11">
+        <div className="relative flex flex-col justify-between gap-6 bg-surface/90 p-6 backdrop-blur-2xl sm:p-10 lg:px-14 lg:py-10">
           {/* Top utility bar: Back + Language toggle */}
           <div className="flex items-center justify-between gap-2">
             <Link
               href="/"
-              className="v2-press inline-flex min-h-9 items-center gap-1 rounded-full bg-well px-3.5 text-[13px] font-semibold text-fg hover:bg-fg/10"
+              className="v2-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-well px-4 py-2 text-[13.5px] font-medium leading-relaxed text-fg transition-colors hover:bg-fg/10"
             >
-              ← {t.L('Home', 'ទំព័រដើម')}
+              <span aria-hidden="true">←</span>
+              <span>{t.L('Home', 'ទំព័រដើម')}</span>
             </Link>
             <button
               type="button"
               onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
-              className="v2-press min-h-9 rounded-full bg-well px-3.5 text-[13px] font-semibold text-fg hover:bg-fg/10"
+              className="v2-press inline-flex min-h-10 items-center justify-center rounded-full bg-well px-4 py-2 text-[13.5px] font-medium leading-relaxed text-fg transition-colors hover:bg-fg/10"
             >
               {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
             </button>
           </div>
 
-          <div className="my-6">
+          <div className="mx-auto w-full max-w-[420px]">
             {/* Mode Switcher Tabs */}
-            <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-well p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setRegister(false);
-                  setErrorMsg(null);
-                }}
-                className={`v2-press min-h-10 rounded-full text-[14px] font-medium transition-colors ${
-                  !register ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
-                }`}
-              >
-                {t.L('Sign in', 'ចូលគណនី')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setRegister(true);
-                  setErrorMsg(null);
-                }}
-                className={`v2-press min-h-10 rounded-full text-[14px] font-medium transition-colors ${
-                  register ? 'bg-surface text-accent shadow-xs' : 'text-fg2 hover:text-fg'
-                }`}
-              >
-                {t.L('Create account', 'បង្កើតគណនី')}
-              </button>
-            </div>
+            <SlidingPillTabs
+              label={t.L('Account mode', 'ជ្រើសរើសប្រភេទគណនី')}
+              value={register ? 'register' : 'login'}
+              onChange={(mode) => {
+                setRegister(mode === 'register');
+                setErrorMsg(null);
+                setShowForgotHint(false);
+              }}
+              options={[
+                { value: 'login', label: t.L('Sign in', 'ចូលគណនី') },
+                { value: 'register', label: t.L('Create account', 'បង្កើតគណនី') },
+              ]}
+              className="mb-6 w-full"
+            />
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -910,12 +897,12 @@ export default function AccountPage() {
                 initial={reduce ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduce ? undefined : { opacity: 0, y: -6 }}
-                transition={{ duration: 0.18 }}
+                transition={{ duration: DURATION_REVEAL, ease: MOTION_EASE }}
               >
-                <h1 className="text-[26px] font-semibold leading-[1.35] text-fg">
+                <h1 className="text-[24px] font-semibold leading-[1.35] text-fg sm:text-[26px]">
                   {register ? t.L('Create your account', 'បង្កើតគណនីថ្មី') : t.L('Sign in', 'ចូលគណនី')}
                 </h1>
-                <p className="mt-1 text-[14px] text-fg2">
+                <p className="mt-1 text-[14px] leading-relaxed text-fg2">
                   {register
                     ? t.L('Enter your details below to get started', 'បំពេញព័ត៌មានខាងក្រោមដើម្បីចាប់ផ្ដើម')
                     : t.L('Sign in with your email or phone to continue', 'ចូលគណនីដោយប្រើអ៊ីមែល ឬលេខទូរស័ព្ទ')}
@@ -924,19 +911,19 @@ export default function AccountPage() {
                 {errorMsg && (
                   <p
                     role="alert"
-                    className="mt-4 rounded-xl bg-[var(--lvb-red)] px-3.5 py-2.5 text-[13.5px] font-medium text-[var(--lvc-red)]"
+                    className="mt-4 rounded-2xl bg-[var(--lvb-red)] px-4 py-3 text-[13.5px] font-medium leading-relaxed text-[var(--lvc-red)]"
                   >
                     {errorMsg}
                   </p>
                 )}
 
-                <form onSubmit={handleAuth} className="mt-5 space-y-3.5">
+                <form onSubmit={handleAuth} className="mt-5 space-y-4">
                   {register && (
                     <div className="space-y-1.5">
-                      <label htmlFor="auth-name" className="block text-[13px] font-semibold text-fg">
+                      <label htmlFor="auth-name" className="block text-[13px] font-medium leading-relaxed text-fg">
                         {t.L('Full name', 'ឈ្មោះពេញ')}
                       </label>
-                      <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 shadow-xs transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
+                      <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
                         <IconUser size={18} className="shrink-0 text-fg2" />
                         <input
                           id="auth-name"
@@ -944,17 +931,17 @@ export default function AccountPage() {
                           autoComplete="name"
                           placeholder={t.L('e.g. Sok Dara', 'ឧ. សុខ តារា')}
                           required
-                          className="w-full bg-transparent text-[15px] text-fg placeholder:text-fg2/70 focus:outline-none"
+                          className="w-full bg-transparent text-[15px] leading-relaxed text-fg placeholder:text-fg2/70 focus:outline-none"
                         />
                       </div>
                     </div>
                   )}
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-id" className="block text-[13px] font-semibold text-fg">
+                    <label htmlFor="auth-id" className="block text-[13px] font-medium leading-relaxed text-fg">
                       {t.L('Email or phone', 'អ៊ីមែល ឬលេខទូរស័ព្ទ')}
                     </label>
-                    <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 shadow-xs transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
+                    <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
                       <IconUser size={18} className="shrink-0 text-fg2" />
                       <input
                         id="auth-id"
@@ -962,16 +949,27 @@ export default function AccountPage() {
                         autoComplete="username"
                         placeholder={t.L('name@example.com or 012 345 678', 'name@example.com ឬ 012 345 678')}
                         required
-                        className="w-full bg-transparent text-[15px] text-fg placeholder:text-fg2/70 focus:outline-none"
+                        className="w-full bg-transparent text-[15px] leading-relaxed text-fg placeholder:text-fg2/70 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="auth-pass" className="block text-[13px] font-semibold text-fg">
-                      {t.L('Password', 'ពាក្យសម្ងាត់')}
-                    </label>
-                    <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 shadow-xs transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="auth-pass" className="block text-[13px] font-medium leading-relaxed text-fg">
+                        {t.L('Password', 'ពាក្យសម្ងាត់')}
+                      </label>
+                      {!register && (
+                        <button
+                          type="button"
+                          onClick={() => setShowForgotHint((v) => !v)}
+                          className="text-[12.5px] font-medium leading-relaxed text-accent transition-opacity hover:opacity-80"
+                        >
+                          {t.L('Forgot password?', 'ភ្លេចពាក្យសម្ងាត់?')}
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
                       <svg
                         width="18"
                         height="18"
@@ -995,43 +993,57 @@ export default function AccountPage() {
                         autoComplete={register ? 'new-password' : 'current-password'}
                         placeholder={register ? t.L('At least 6 characters', 'យ៉ាងតិច ៦ តួអក្សរ') : '••••••••'}
                         required
-                        className="w-full bg-transparent text-[15px] text-fg placeholder:text-fg2/70 focus:outline-none"
+                        className="w-full bg-transparent text-[15px] leading-relaxed text-fg placeholder:text-fg2/70 focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
-                        className="shrink-0 rounded-lg px-2 py-1 text-[12px] font-bold tracking-wide text-accent hover:bg-well"
+                        aria-label={showPassword ? t.L('Hide password', 'លាក់ពាក្យសម្ងាត់') : t.L('Show password', 'បង្ហាញពាក្យសម្ងាត់')}
+                        className="shrink-0 rounded-full px-2.5 py-1 text-[12.5px] font-medium leading-relaxed text-accent transition-colors hover:bg-well"
                       >
-                        {showPassword ? t.L('HIDE', 'លាក់') : t.L('SHOW', 'បង្ហាញ')}
+                        {showPassword ? t.L('Hide', 'លាក់') : t.L('Show', 'បង្ហាញ')}
                       </button>
                     </div>
+                    {register && (
+                      <p className="text-[12px] leading-relaxed text-fg2">
+                        {t.L('Use at least 6 characters to keep your account safe.', 'ប្រើពាក្យសម្ងាត់យ៉ាងតិច ៦ តួអក្សរ ដើម្បីការពារគណនីរបស់អ្នក។')}
+                      </p>
+                    )}
+                    {!register && showForgotHint && (
+                      <p className="rounded-2xl border border-hair bg-well/70 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-fg2">
+                        {t.L(
+                          'Need help getting back in? Sign in instantly with Telegram or Google below if linked, or message @CambodiaWeatherAlertBot for support.',
+                          'ភ្លេចពាក្យសម្ងាត់មែនទេ? អ្នកអាចចូលគណនីភ្លាមៗតាម Telegram ឬ Google ខាងក្រោម ឬទាក់ទង @CambodiaWeatherAlertBot ដើម្បីសុំជំនួយ។',
+                        )}
+                      </p>
+                    )}
                   </div>
 
                   {register && (
                     <>
                       <div className="space-y-1.5">
-                        <label htmlFor="auth-tg" className="block text-[13px] font-semibold text-fg">
+                        <label htmlFor="auth-tg" className="block text-[13px] font-medium leading-relaxed text-fg">
                           {t.L('Telegram Chat ID', 'Telegram Chat ID')}{' '}
                           <span className="font-normal text-fg2">({t.L('optional', 'មិនបាច់ក៏បាន')})</span>
                         </label>
-                        <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 shadow-xs transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
+                        <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
                           <IconBell size={18} className="shrink-0 text-fg2" />
                           <input
                             id="auth-tg"
                             name="telegramChatId"
                             placeholder={t.L('e.g. 123456789 (get from @userinfobot)', 'ឧ. 123456789 (យកពី @userinfobot)')}
-                            className="w-full bg-transparent text-[15px] text-fg placeholder:text-fg2/70 focus:outline-none"
+                            className="w-full bg-transparent text-[15px] leading-relaxed text-fg placeholder:text-fg2/70 focus:outline-none"
                           />
                         </div>
                       </div>
-                      <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-hair bg-well/60 px-3.5 py-2.5 text-[13px] text-fg">
+                      <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-hair bg-well/60 px-4 py-3 text-[13px] text-fg">
                         <input
                           type="checkbox"
                           checked={autoSubscribe}
                           onChange={(e) => setAutoSubscribe(e.target.checked)}
                           className="mt-0.5 size-4 accent-[var(--c-accent)]"
                         />
-                        <span className="leading-snug">
+                        <span className="leading-relaxed">
                           {t.L(
                             'Automatically enable Email & Telegram weather alerts for my selected commune',
                             'បើកការព្រមានអាកាសធាតុតាម Email និង Telegram ដោយស្វ័យប្រវត្តិសម្រាប់ឃុំរបស់ខ្ញុំ',
@@ -1044,7 +1056,7 @@ export default function AccountPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="v2-press mt-2 min-h-12 w-full rounded-xl bg-accent text-[15px] font-semibold text-on-accent shadow-[0_8px_20px_-6px_rgb(15_95_115/0.55)] transition-opacity hover:opacity-95 disabled:opacity-50"
+                    className="v2-press mt-2 min-h-12 w-full rounded-full bg-accent px-5 py-2.5 text-[15px] font-medium leading-relaxed text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
                   >
                     {busy
                       ? t.L('Please wait…', 'សូមរង់ចាំ…')
@@ -1058,12 +1070,12 @@ export default function AccountPage() {
                 <div className="mt-5">
                   <div className="relative flex items-center py-2">
                     <div className="flex-grow border-t border-hair" />
-                    <span className="mx-3 shrink-0 text-[12px] font-medium text-fg2">
-                      {t.L('or continue with', 'ឬចូលគណនីតាម')}
+                    <span className="mx-3 shrink-0 text-[12px] font-medium leading-relaxed text-fg2">
+                      {t.L('or continue with', 'ឬបន្តជាមួយ')}
                     </span>
                     <div className="flex-grow border-t border-hair" />
                   </div>
-                  <div className="mt-2 flex flex-col items-center gap-2.5">
+                  <div className="mx-auto mt-2.5 flex w-full max-w-[380px] flex-col gap-2.5">
                     <TelegramLoginButton
                       locationCode={communeCode}
                       preferredLang={language}
@@ -1072,10 +1084,10 @@ export default function AccountPage() {
                       onError={(msg) => setErrorMsg(msg)}
                     />
                     <GoogleLoginButton onCredential={handleGoogleLogin} disabled={busy} text="continue_with" />
-                    <p className="text-center text-[11.5px] text-fg2">
+                    <p className="mt-1 rounded-2xl border border-hair/70 bg-well/60 px-3.5 py-2.5 text-center text-[12px] leading-relaxed text-fg2">
                       {t.L(
-                        'Opens @CambodiaWeatherAlertBot — tap Start once for instant login & weather alerts.',
-                        'បើក @CambodiaWeatherAlertBot — ចុច Start ម្ដងដើម្បីចូលគណនី និងទទួលការព្រមានអាកាសធាតុភ្លាមៗ។',
+                        'Telegram opens @CambodiaWeatherAlertBot — tap Start once for instant sign-in and weather alerts.',
+                        'បើក @CambodiaWeatherAlertBot រួចចុច Start ម្ដង ដើម្បីចូលគណនី និងទទួលការព្រមានអាកាសធាតុភ្លាមៗ។',
                       )}
                     </p>
                   </div>
@@ -1084,17 +1096,18 @@ export default function AccountPage() {
             </AnimatePresence>
           </div>
 
-          <p className="text-center text-[12px] text-fg2">
+          <p className="text-center text-[13px] leading-relaxed text-fg2">
             {register ? t.L('Already have an account?', 'មានគណនីរួចហើយ?') : t.L("Don't have an account?", 'មិនទាន់មានគណនី?')}{' '}
             <button
               type="button"
               onClick={() => {
                 setRegister((v) => !v);
                 setErrorMsg(null);
+                setShowForgotHint(false);
               }}
-              className="font-semibold text-accent underline underline-offset-4 hover:opacity-80"
+              className="font-medium text-accent underline underline-offset-4 transition-opacity hover:opacity-80"
             >
-              {register ? t.L('Sign in', 'ចូលគណនី') : t.L('Sign up', 'បង្កើតគណនី')}
+              {register ? t.L('Sign in', 'ចូលគណនី') : t.L('Create account', 'បង្កើតគណនី')}
             </button>
           </p>
         </div>
