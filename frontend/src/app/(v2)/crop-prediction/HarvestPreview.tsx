@@ -109,14 +109,90 @@ const CROP_BASELINES: Record<string, CropBaseline> = {
   VEGETABLE: { minTPerHa: 11.0, maxTPerHa: 15.0, flowerDays: 30, harvestDays: 55 },
 };
 
+interface AgroZoneInfo {
+  id: 'tonle_sap' | 'mekong' | 'coastal' | 'plateau';
+  nameEn: string;
+  nameKh: string;
+  bestCropsEn: string[];
+  bestCropsKh: string[];
+  goodKeys: string[];
+  avoidKeys: string[];
+  noteEn: string;
+  noteKh: string;
+}
+
+/** Official Cambodia MAFF / NIS 4 Agro-Ecological Zones mapped by 2-digit province code. */
+function getAgroZone(provinceCode: string): AgroZoneInfo {
+  const code = provinceCode.padStart(2, '0');
+  if (['07', '09', '18', '23'].includes(code)) {
+    return {
+      id: 'coastal',
+      nameEn: 'Coastal Agro-Ecological Zone',
+      nameKh: 'តំបន់កសិ-អេកូឡូស៊ីឆ្នេរសមុទ្រ',
+      bestCropsEn: ['Pepper', 'Durian', 'Coconut', 'Pineapple', 'Cashew', 'Wet Rice'],
+      bestCropsKh: ['ម្រេច', 'ទុរេន', 'ដូង', 'ម្នាស់', 'ស្វាយចន្ទី', 'ស្រូវវស្សា'],
+      goodKeys: ['PEPPER', 'DURIAN', 'COCONUT', 'PINEAPPLE', 'CASHEW', 'RICE_WET', 'MANGO', 'LONGAN', 'ម្រេច', 'ទុរេន', 'ដូង', 'ម្នាស់', 'ស្វាយចន្ទី', 'ស្រូវ'],
+      avoidKeys: ['COFFEE', 'AVOCADO', 'WHEAT', 'STRAWBERRY', 'កាហ្វេ', 'ប័រ', 'ស្ត្របឺរី'],
+      noteEn: 'High coastal rainfall & humidity favor perennial fruit trees, pepper, and wet-season rice; highland cool-climate crops perform poorly.',
+      noteKh: 'តំបន់ឆ្នេរមានភ្លៀង និងសំណើមខ្ពស់ សមស្របសម្រាប់ម្រេច ទុរេន ដូង ម្នាស់ និងស្រូវវស្សា ប៉ុន្តែមិនសមស្របសម្រាប់ដំណាំអាកាសធាតុត្រជាក់ដូចជាកាហ្វេ ឬប័រទេ។',
+    };
+  }
+  if (['10', '11', '13', '16', '19'].includes(code)) {
+    return {
+      id: 'plateau',
+      nameEn: 'Plateau & Mountain Zone',
+      nameKh: 'តំបន់ខ្ពង់រាប និងភ្នំ',
+      bestCropsEn: ['Cashew', 'Cassava', 'Rubber', 'Coffee', 'Avocado', 'Durian', 'Corn'],
+      bestCropsKh: ['ស្វាយចន្ទី', 'ដំឡូងមី', 'កៅស៊ូ', 'កាហ្វេ', 'ប័រ', 'ទុរេន', 'ពោត'],
+      goodKeys: ['CASHEW', 'CASSAVA', 'RUBBER', 'COFFEE', 'AVOCADO', 'DURIAN', 'CORN', 'MAIZE', 'PEPPER', 'ស្វាយចន្ទី', 'ដំឡូងមី', 'កៅស៊ូ', 'កាហ្វេ', 'ប័រ', 'ទុរេន', 'ពោត'],
+      avoidKeys: ['RICE_DRY', 'LOTUS', 'WATER_SPINACH', 'ស្រូវប្រាំង', 'ឈូក'],
+      noteEn: 'Volcanic red basalt & upland soils excel for cashew, cassava, rubber, coffee, avocado, and durian; flooded dry-season paddy rice is limited to irrigated valleys.',
+      noteKh: 'ដីក្រហមបាសាល់ និងដីខ្ពង់រាបសមស្របខ្លាំងសម្រាប់ស្វាយចន្ទី ដំឡូងមី កៅស៊ូ កាហ្វេ ប័រ និងទុរេន ប៉ុន្តែស្រូវប្រាំងមិនសមស្របលើដីចំណោតដែលគ្មានទឹកស្រោចស្រពទេ។',
+    };
+  }
+  if (['01', '02', '04', '06', '15', '17', '22', '24'].includes(code)) {
+    return {
+      id: 'tonle_sap',
+      nameEn: 'Tonle Sap Plain Zone',
+      nameKh: 'តំបន់វាលទំនាបបឹងទន្លេសាប',
+      bestCropsEn: ['Wet Rice', 'Dry Rice', 'Cassava', 'Corn', 'Longan', 'Mango'],
+      bestCropsKh: ['ស្រូវវស្សា', 'ស្រូវប្រាំង', 'ដំឡូងមី', 'ពោត', 'មៀន/មាន', 'ស្វាយ'],
+      goodKeys: ['RICE_WET', 'RICE_DRY', 'CASSAVA', 'CORN', 'MAIZE', 'LONGAN', 'MANGO', 'VEGETABLE', 'CASHEW', 'ស្រូវ', 'ដំឡូងមី', 'ពោត', 'មៀន', 'មាន', 'ស្វាយ', 'បន្លែ'],
+      avoidKeys: ['COFFEE', 'AVOCADO', 'TEA', 'STRAWBERRY', 'កាហ្វេ', 'ប័រ', 'តែ', 'ស្ត្របឺរី'],
+      noteEn: 'Fertile alluvial plains ideal for Cambodia’s rice bowl, cassava, corn, mango, and Pailin longan; cool highland crops (coffee, avocado) are unsuitable.',
+      noteKh: 'វាលទំនាបមានជីជាតិល្អសម្រាប់ស្រូវ ដំឡូងមី ពោត ស្វាយ និងផ្លែមៀន ប៉ុន្តែដំណាំតំបន់ត្រជាក់ដូចជាកាហ្វេ និងប័រមិនសមស្របទេ។',
+    };
+  }
+  return {
+    id: 'mekong',
+    nameEn: 'Mekong Plain Zone',
+    nameKh: 'តំបន់វាលទំនាបទន្លេមេគង្គ',
+    bestCropsEn: ['Wet Rice', 'Dry Rice', 'Vegetables', 'Corn', 'Mango', 'Cashew'],
+    bestCropsKh: ['ស្រូវវស្សា', 'ស្រូវប្រាំង', 'បន្លែ', 'ពោត', 'ស្វាយ', 'ស្វាយចន្ទី'],
+    goodKeys: ['RICE_WET', 'RICE_DRY', 'VEGETABLE', 'CORN', 'MAIZE', 'MANGO', 'CASHEW', 'CASSAVA', 'BANANA', 'LONGAN', 'ស្រូវ', 'បន្លែ', 'ពោត', 'ស្វាយ', 'ចេក', 'មៀន', 'មាន'],
+    avoidKeys: ['COFFEE', 'AVOCADO', 'STRAWBERRY', 'TEA', 'កាហ្វេ', 'ប័រ', 'ស្ត្របឺរី', 'តែ'],
+    noteEn: 'River-fed lowlands ideal for rice, vegetables, corn, and fruit orchards; highland cool-climate crops cannot thrive in lowland heat.',
+    noteKh: 'វាលទំនាបតាមដងទន្លេសមស្របសម្រាប់ស្រូវ បន្លែ ពោត និងដំណាំហូបផ្លែ ប៉ុន្តែដំណាំតំបន់ភ្នំត្រជាក់ (កាហ្វេ ប័រ) មិនសមស្របនឹងកម្ដៅវាលទំនាបទេ។',
+  };
+}
+
 function computeOpenDataPrediction(report: LiveHarvestReport) {
   const key = report.crop.code.toUpperCase();
+  const cropTokens = `${key} ${report.crop.nameEn.toUpperCase()} ${report.crop.nameKh}`;
+  const zone = getAgroZone(report.province.code);
+  const isZoneAvoid = zone.avoidKeys.some((k) => cropTokens.includes(k));
+  const isZoneGood = zone.goodKeys.some((k) => cropTokens.includes(k));
+
   const base =
     CROP_BASELINES[key] ??
     Object.entries(CROP_BASELINES).find(([k]) => key.includes(k))?.[1] ??
     { minTPerHa: 3.5, maxTPerHa: 4.8, flowerDays: 75, harvestDays: 110 };
 
   let score = report.water === 'irrigation' ? 86 : 78;
+  if (isZoneAvoid) score -= 42;
+  else if (isZoneGood) score += 6;
+  else score -= 6;
+
   const adv = report.advisory;
   if (adv) {
     const stress = (adv.cropStressLevel ?? '').toUpperCase();
@@ -128,19 +204,25 @@ function computeOpenDataPrediction(report: LiveHarvestReport) {
     const minSoil = adv.crop?.minSoilMoisture;
     if (typeof soil === 'number' && typeof minSoil === 'number') {
       if (soil >= minSoil) score += 5;
-      else score -= report.water === 'rain' ? 12 : 4;
+      else score -= report.water === 'rain' ? 14 : 4;
     }
 
     const riskCount = adv.fieldRisksEn?.length ?? 0;
     score -= Math.min(12, riskCount * 4);
   }
 
-  const suitability = Math.max(35, Math.min(98, Math.round(score)));
+  const suitability = Math.max(18, Math.min(98, Math.round(score)));
+  const verdict: 'suitable' | 'caution' | 'not_recommended' =
+    isZoneAvoid || suitability < 50 ? 'not_recommended' : suitability >= 72 ? 'suitable' : 'caution';
+
   const factor = 0.65 + (suitability / 100) * 0.42;
   const minPerHa = base.minTPerHa * factor;
   const maxPerHa = base.maxTPerHa * factor;
 
   return {
+    zone,
+    verdict,
+    isZoneAvoid,
     suitability,
     minPerHa,
     maxPerHa,
@@ -286,6 +368,73 @@ export function HarvestPreview({
                           `សីតុណ្ហភាពសមស្រប ${t.num(report.crop.minTempC)}–${t.num(report.crop.maxTempC)}°C · ត្រូវការទឹក ${t.num(report.crop.dailyWaterNeedMm, 1)} ម.ម/ថ្ងៃ`,
                         )}
                   </p>
+                </div>
+              </div>
+            )}
+
+            {/* Open-Data Location & Crop Suitability Verdict + Best Crops for Zone */}
+            {pred && (
+              <div
+                className="mt-3 rounded-2xl border p-4"
+                style={{
+                  borderColor:
+                    pred.verdict === 'suitable'
+                      ? 'var(--lvc-green)'
+                      : pred.verdict === 'caution'
+                        ? 'var(--lvc-yellow)'
+                        : 'var(--lvc-red)',
+                  background:
+                    pred.verdict === 'suitable'
+                      ? 'var(--lvb-green)'
+                      : pred.verdict === 'caution'
+                        ? 'var(--lvb-yellow)'
+                        : 'var(--lvb-red)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p
+                    className="text-sm font-bold"
+                    style={{
+                      color:
+                        pred.verdict === 'suitable'
+                          ? 'var(--lvc-green)'
+                          : pred.verdict === 'caution'
+                            ? 'var(--lvc-yellow)'
+                            : 'var(--lvc-red)',
+                    }}
+                  >
+                    {pred.verdict === 'suitable'
+                      ? t.L('✅ Suitable to plant at this location', '✅ សមស្របសម្រាប់ដាំដុះនៅទីតាំងនេះ')
+                      : pred.verdict === 'caution'
+                        ? t.L('⚠️ Possible with care / irrigation needed', '⚠️ អាចដាំបាន ប៉ុន្តែត្រូវប្រុងប្រយ័ត្ន និងត្រូវការទឹកស្រោចស្រព')
+                        : t.L('❌ Not recommended for this location', '❌ មិនសមស្របសម្រាប់ដាំដុះនៅទីតាំងនេះទេ')}
+                  </p>
+                  <span className="rounded-full bg-surface/80 px-2.5 py-0.5 text-[11.5px] font-semibold text-fg">
+                    {lang === 'kh' ? pred.zone.nameKh : pred.zone.nameEn}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-fg">
+                  {pred.verdict === 'not_recommended' && pred.isZoneAvoid
+                    ? t.L(
+                        `${report.crop.nameEn} is poorly suited to the ${pred.zone.nameEn}. ${pred.zone.noteEn}`,
+                        `ដំណាំ ${report.crop.nameKh} មិនសមស្របនឹង${pred.zone.nameKh}ទេ។ ${pred.zone.noteKh}`,
+                      )
+                    : lang === 'kh'
+                      ? pred.zone.noteKh
+                      : pred.zone.noteEn}
+                </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[12px] font-semibold text-fg2">
+                    {t.L('Best crops for this area:', 'ដំណាំសមស្របបំផុតសម្រាប់តំបន់នេះ៖')}
+                  </span>
+                  {(lang === 'kh' ? pred.zone.bestCropsKh : pred.zone.bestCropsEn).map((name) => (
+                    <span
+                      key={name}
+                      className="rounded-full border border-hair bg-surface/85 px-2.5 py-0.5 text-[12px] font-semibold text-fg"
+                    >
+                      {name}
+                    </span>
+                  ))}
                 </div>
               </div>
             )}
