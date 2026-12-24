@@ -58,7 +58,7 @@ export default function AccountPage() {
     });
     if (res.status === 401 && session) setSession(null);
     if (!res.ok) {
-      let msg = t.L('Request failed. Check your details and try again.', 'សូមពិនិត្យព័ត៌មាន រួចសាកម្ដងទៀត។');
+      let msg = t.L("Couldn't complete that request. Check your details and try again.", 'មិនអាចដំណើរការបានទេ សូមពិនិត្យព័ត៌មាន រួចសាកម្ដងទៀត។');
       try {
         const errBody = (await res.json()) as { detail?: string; message?: string };
         if (errBody.detail) msg = errBody.detail;
@@ -93,7 +93,7 @@ export default function AccountPage() {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : t.L('Request failed. Check your details and try again.', 'សូមពិនិត្យព័ត៌មាន រួចសាកម្ដងទៀត។'),
+          : t.L("Couldn't complete that request. Check your details and try again.", 'មិនអាចដំណើរការបានទេ សូមពិនិត្យព័ត៌មាន រួចសាកម្ដងទៀត។'),
       );
     } finally {
       setBusy(false);
@@ -852,7 +852,7 @@ export default function AccountPage() {
           </div>
 
           <p className="relative z-10 text-[12px] text-cyan-100/70">
-            {t.L('Live DataEF · Open-Meteo · pgvector RAG', 'ទិន្នន័យផ្ទាល់ DataEF · Open-Meteo · AI RAG')}
+            {t.L('Live weather · Soil & crop guide · AI advisor', 'អាកាសធាតុផ្ទាល់ · ណែនាំដំណាំ · ជំនួយការ AI')}
           </p>
         </div>
 

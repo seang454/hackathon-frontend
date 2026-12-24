@@ -125,7 +125,7 @@ export function AdminPage() {
       if (lRes.ok) setLogs((await lRes.json()) as NotifLog[]);
       if (rRes.ok) setRules((await rRes.json()) as AlertRule[]);
     } catch {
-      setBanner({ kind: 'err', text: t.L('Could not load admin telemetry.', 'មិនអាចផ្ទុកទិន្នន័យគ្រប់គ្រងបានទេ។') });
+      setBanner({ kind: 'err', text: t.L("Couldn't load system stats — try again", 'មិនអាចផ្ទុកស្ថិតិប្រព័ន្ធបានទេ — សូមសាកម្ដងទៀត') });
     } finally {
       setLoading(false);
     }

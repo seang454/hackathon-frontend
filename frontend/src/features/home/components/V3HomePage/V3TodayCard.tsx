@@ -116,7 +116,7 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
       ) : (
         <div className="mt-4">
           <MissingNote
-            text={t.L("Today's forecast is missing. The data service did not answer.", 'គ្មានទិន្នន័យព្យាករណ៍សម្រាប់ថ្ងៃនេះទេ។ សេវាទិន្នន័យមិនឆ្លើយតប។')}
+            text={t.L("Couldn't load today's forecast — try again", 'មិនអាចទាញការព្យាករណ៍ថ្ងៃនេះបានទេ — សូមសាកម្ដងទៀត')}
             action={t.L('Try again', 'សាកម្ដងទៀត')}
             onRetry={forecast.retry}
           />

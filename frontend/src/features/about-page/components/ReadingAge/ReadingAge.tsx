@@ -25,7 +25,7 @@ export function ReadingAge() {
             {first === last
               ? t.L(`Updated ${t.dateTime(last)}.`, `ធ្វើបច្ចុប្បន្នភាព ${t.dateTime(last)}។`)
               : t.L(`Measured from ${t.dateTime(first)} to ${last.slice(11, 16)}.`, `វាស់ពី ${t.dateTime(first)} ដល់ ${t.digits(last.slice(11, 16))}។`)}{' '}
-            {t.L('Auto-refreshed live from DataEF via our backend SSE stream.', 'ធ្វើបច្ចុប្បន្នភាពផ្ទាល់ដោយស្វ័យប្រវត្តិពី DataEF តាមរយៈប្រព័ន្ធ SSE។')}
+            {t.L('Updates automatically every 15 minutes from live provincial stations.', 'ធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិរៀងរាល់ ១៥ នាទី ពីស្ថានីយអាកាសធាតុខេត្ត។')}
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-x-5 border-t border-hair pt-3">
             <div>

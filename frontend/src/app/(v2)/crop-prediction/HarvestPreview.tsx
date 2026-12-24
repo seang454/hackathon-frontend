@@ -274,7 +274,7 @@ export function HarvestPreview({
           {t.L('Live field & harvest analysis', 'ការវិភាគដីដាំដុះ និងទិន្នផលផ្ទាល់')}
         </h2>
         <p className="text-xs text-fg2">
-          {t.L('Live telemetry', 'ទិន្នន័យផ្ទាល់')}
+          {t.L('Live field data', 'ទិន្នន័យដីផ្ទាល់')}
         </p>
       </header>
 
@@ -452,7 +452,7 @@ export function HarvestPreview({
                   value={adv.cropStressLevel ?? '–'}
                 />
                 <Metric
-                  label={t.L('Today ET₀', 'ការហួតទឹក ET₀')}
+                  label={t.L('Water loss (ET₀)', 'ទឹកហួតថ្ងៃនេះ (ET₀)')}
                   value={
                     typeof adv.irrigation?.todayEt0Mm === 'number'
                       ? `${t.num(adv.irrigation.todayEt0Mm, 1)} ${t.unit.mm}`
@@ -531,8 +531,8 @@ export function HarvestPreview({
                 <div className="mt-3 flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-fg2">
                     {t.L(
-                      'Open-data telemetry is loaded above. Click to generate a tailored AI yield & risk estimate (counts as 1 AI question).',
-                      'ទិន្នន័យផ្ទាល់ត្រូវបានបង្ហាញខាងលើ។ ចុចដើម្បីឱ្យ AI វិភាគទិន្នផល និងហានិភ័យដំណាំ (រាប់ជា ១ សំណួរ AI)។',
+                      'Live soil and weather data is ready above. Tap to get a tailored AI harvest plan (uses 1 daily AI question).',
+                      'ទិន្នន័យដី និងអាកាសធាតុផ្ទាល់រួចរាល់ខាងលើ។ ចុចដើម្បីទទួលផែនការទិន្នផលពី AI (គិតជា ១ សំណួរ AI ប្រចាំថ្ងៃ)។',
                     )}
                   </p>
                   <button
@@ -558,8 +558,8 @@ export function HarvestPreview({
         ) : (
           <p className="rounded-xl bg-well px-4 py-3 text-sm leading-relaxed text-fg2">
             {t.L(
-              'Fill in your field details and select Estimate yield to get live soil/weather telemetry and an AI-grounded harvest estimate.',
-              'បំពេញព័ត៌មានដីដាំដុះ រួចជ្រើស ប៉ាន់ស្មានទិន្នផល ដើម្បីមើលទិន្នន័យអាកាសធាតុផ្ទាល់ និងការប៉ាន់ស្មានទិន្នផលដោយ AI។',
+              'Pin your farm on the map above and tap Make crop prediction to view live soil, weather, and yield guidance.',
+              'ជ្រើសទីតាំងដីលើផែនទីខាងលើ រួចចុច «បង្កើតការព្យាករណ៍ដំណាំ» ដើម្បីមើលទិន្នន័យដី អាកាសធាតុ និងការប៉ាន់ស្មានទិន្នផល។',
             )}
           </p>
         )}

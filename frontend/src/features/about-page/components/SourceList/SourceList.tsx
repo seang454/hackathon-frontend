@@ -26,7 +26,7 @@ export function SourceList() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[13px] leading-relaxed text-fg2">{t.L('Open-Meteo is planned for the real forecast. It is not connected yet.', 'Open-Meteo គ្រោងប្រើសម្រាប់ការព្យាករណ៍ពិត។ មិនទាន់ភ្ជាប់នៅឡើយទេ។')}</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-fg2">{t.L('Live 7-day weather, soil, and flood forecasts are connected via Open-Meteo.', 'ការព្យាករណ៍អាកាសធាតុ ៧ ថ្ងៃ ដី និងទឹកជំនន់ ត្រូវបានភ្ជាប់ផ្ទាល់ពី Open-Meteo។')}</p>
         </>
       ) : sources.error ? (
         <MissingNote text={t.L('The source list did not load.', 'មិនអាចបើកបញ្ជីប្រភពបានទេ។')} action={t.L('Try again', 'សាកម្ដងទៀត')} onRetry={sources.retry} />

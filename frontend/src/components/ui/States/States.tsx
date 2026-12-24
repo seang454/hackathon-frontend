@@ -29,10 +29,10 @@ export function ErrorState({ error, onRetry, compact = false }: { error: Error; 
       <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-lv-red font-semibold text-white">!</span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-[#8c1323]">
-          {offline ? t.L('Cannot reach the data service', 'មិនអាចភ្ជាប់ទៅសេវាទិន្នន័យបានទេ') : t.L('Something went wrong', 'មានបញ្ហាមួយបានកើតឡើង')}
+          {offline ? t.L("Couldn't load weather data", 'មិនអាចទាញទិន្នន័យអាកាសធាតុបានទេ') : t.L("Couldn't load data", 'មានបញ្ហាក្នុងការទាញទិន្នន័យ')}
         </p>
         <p className="text-[#8c1323]/80">
-          {offline ? t.L('Could not reach the live weather backend. Please try again.', 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេអាកាសធាតុផ្ទាល់បានទេ។ សូមព្យាយាមម្ដងទៀត។') : error.message}
+          {offline ? t.L('Please check your connection and try again.', 'សូមពិនិត្យអ៊ីនធឺណិត រួចសាកម្ដងទៀត។') : error.message}
         </p>
       </div>
       {onRetry && (

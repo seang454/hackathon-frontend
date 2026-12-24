@@ -48,7 +48,7 @@ export function V3ForecastCard({ home }: { home: WeatherState }) {
         <LoadingLines height={78} label={t.L('Loading the forecast…', 'កំពុងបើកការព្យាករណ៍…')} />
       ) : (
         <MissingNote
-          text={t.L('The forecast is missing. The data service did not answer.', 'គ្មានទិន្នន័យព្យាករណ៍ទេ។ សេវាទិន្នន័យមិនឆ្លើយតប។')}
+          text={t.L("Couldn't load the forecast — try again", 'មិនអាចទាញការព្យាករណ៍បានទេ — សូមសាកម្ដងទៀត')}
           action={t.L('Try again', 'សាកម្ដងទៀត')}
           onRetry={forecast.retry}
         />
