@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cleanKhmerAi } from '@/lib/i18n/cleanKhmerAi';
 
 function renderInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -42,7 +43,7 @@ function renderInline(text: string): ReactNode[] {
 
 /** Clean, lightweight Markdown renderer for AI Advisor responses (headings, lists, bold, italic, code). */
 export function MarkdownText({ content, className = '' }: { content: string; className?: string }) {
-  const lines = content.split(/\r?\n/);
+  const lines = cleanKhmerAi(content).split(/\r?\n/);
   const blocks: ReactNode[] = [];
   let i = 0;
   let blockKey = 0;

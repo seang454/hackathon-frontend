@@ -52,12 +52,31 @@ export async function streamAiAsk({
   const headers: Record<string, string> = { Accept: 'text/event-stream' };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`${env.apiUrl}/ai/ask-stream`, {
-    method: 'POST',
-    body,
-    headers,
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(130000)]) : AbortSignal.timeout(130000),
-  });
+  const attemptFetch = () =>
+    fetch(`${env.apiUrl}/ai/ask-stream`, {
+      method: 'POST',
+      body,
+      headers,
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(130000)]) : AbortSignal.timeout(130000),
+    });
+
+  let res = await attemptFetch();
+
+  // Retry once automatically on transient 503 (upstream AI busy / pod restart)
+  if (res.status === 503 && !signal?.aborted) {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, 1800);
+      signal?.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer);
+          reject(new DOMException('Aborted', 'AbortError'));
+        },
+        { once: true },
+      );
+    });
+    res = await attemptFetch();
+  }
 
   if (!res.ok || !res.body) {
     let message = `AI request failed (${res.status})`;

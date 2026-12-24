@@ -205,7 +205,23 @@ export default function CropPredictionPage() {
       );
       setReport((prev) => (prev ? { ...prev, advisory } : prev));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Request failed');
+      const msg = err instanceof Error ? err.message : '';
+      if (/503|unavailable/i.test(msg)) {
+        setError(
+          t.L(
+            'Live weather data is updating — please try again in a moment.',
+            'ទិន្នន័យអាកាសធាតុផ្ទាល់កំពុងធ្វើបច្ចុប្បន្នភាព — សូមសាកម្ដងទៀតក្នុងពេលបន្តិច។',
+          ),
+        );
+      } else {
+        setError(
+          msg ||
+            t.L(
+              "Couldn't load live field data right now — please try again.",
+              'មិនអាចទាញយកទិន្នន័យដីដាំដុះបានទេ — សូមសាកម្ដងទៀត។',
+            ),
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -260,11 +276,24 @@ export default function CropPredictionPage() {
       });
     } catch (err) {
       if (!controller.signal.aborted) {
-        const msg = err instanceof Error ? err.message : 'Request failed';
+        const msg = err instanceof Error ? err.message : '';
         if (/429|limit|quota|upgrade/i.test(msg)) {
           setQuotaReached(true);
+        } else if (/503|unavailable/i.test(msg)) {
+          setError(
+            t.L(
+              'AI is busy right now — please wait a moment and click again.',
+              'ប្រព័ន្ធ AI កំពុងមមាញឹកបន្តិច — សូមរង់ចាំមួយភ្លែត រួចចុចសាកម្ដងទៀត។',
+            ),
+          );
         } else {
-          setError(msg);
+          setError(
+            msg ||
+              t.L(
+                "Couldn't generate AI prediction right now — please try again.",
+                'មិនអាចបង្កើតការប៉ាន់ស្មានដោយ AI បានទេ — សូមសាកម្ដងទៀត។',
+              ),
+          );
         }
         setReport((prev) => (prev ? { ...prev, streaming: false } : prev));
       }
