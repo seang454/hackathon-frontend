@@ -26,7 +26,7 @@ export function Segmented<V extends string>({ label, options, value, onChange }:
     (e.currentTarget.children[i] as HTMLElement).focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={onKey} className="flex rounded-[14px] bg-well p-[3px]">
+    <div role="radiogroup" aria-label={label} onKeyDown={onKey} className="flex shrink-0 rounded-[14px] bg-well p-[3px]">
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -37,7 +37,7 @@ export function Segmented<V extends string>({ label, options, value, onChange }:
             aria-checked={on}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
-            className={`relative min-h-11 flex-1 rounded-[11px] px-2 text-[14px] font-medium leading-snug ${on ? 'text-on-accent' : 'text-fg'}`}
+            className={`relative min-h-11 flex-1 whitespace-nowrap rounded-[11px] px-3.5 text-[14px] font-medium leading-snug ${on ? 'text-on-accent' : 'text-fg'}`}
           >
             {on && (
               <motion.span layoutId={id} className="absolute inset-0 rounded-[11px] bg-accent" transition={reduce ? { duration: 0 } : { type: 'spring', bounce: 0, duration: 0.35 }} />
