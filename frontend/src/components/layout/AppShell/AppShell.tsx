@@ -142,11 +142,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 320, damping: 28 }}
           className={`fixed z-40 transition-all duration-300 ease-out ${
-            isHome
-              ? scrolled
+            scrolled
+              ? isHome
                 ? 'inset-x-4 top-[max(14px,env(safe-area-inset-top))] lg:inset-x-10 lg:top-4'
-                : 'inset-x-0 top-0'
-              : 'inset-x-4 top-[max(14px,env(safe-area-inset-top))] lg:inset-x-4 lg:top-4'
+                : 'inset-x-4 top-[max(14px,env(safe-area-inset-top))] lg:inset-x-4 lg:top-4'
+              : 'inset-x-0 top-0'
           }`}
         >
         {isHome ? (
@@ -283,12 +283,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         ) : (
-        <div className="v2-glass flex h-14 items-center gap-1.5 rounded-[22px] pl-2 pr-2 shadow-[0_10px_32px_-12px_rgb(8_28_38/0.35)] lg:pl-3">
+        <div
+          data-scrolled={scrolled}
+          className={`liquid-glass-bar flex items-center gap-1.5 transition-all duration-300 ease-out ${
+            scrolled
+              ? 'h-14 rounded-full px-2.5 lg:px-3.5'
+              : 'h-16 w-full rounded-none border-x-0 border-t-0 px-3 sm:px-5 lg:px-6'
+          }`}
+        >
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
             aria-label={t.L('Open navigation menu', 'បើកម៉ឺនុយ')}
-            className="grid size-10 shrink-0 place-items-center rounded-2xl text-fg transition-colors hover:bg-fg/10 lg:hidden"
+            className="grid size-10 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-fg/10 lg:hidden"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               <path d="M4 7h16M4 12h16M4 17h16" />
@@ -301,10 +308,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             whileTap={reduce ? undefined : { scale: 0.985 }}
             onClick={() => setSheet('place')}
             aria-label={t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}
-            className="flex h-10 min-w-10 items-center justify-center gap-2.5 rounded-2xl bg-fg/[0.05] text-fg transition-colors hover:bg-fg/10 lg:w-[290px] lg:justify-start lg:px-3.5"
+            className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full bg-fg/[0.06] text-fg transition-colors hover:bg-fg/12 lg:w-[290px] lg:justify-start lg:px-3.5"
           >
-            <IconSearch size={18} className="shrink-0 text-fg2" />
-            <span className="hidden truncate text-[14px] text-fg2 lg:inline">{t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}</span>
+            <IconSearch size={17} className="shrink-0 text-fg2" />
+            <span className="hidden truncate text-[13.5px] text-fg2 lg:inline">{t.L('Search for a commune', 'ស្វែងរកឃុំ សង្កាត់')}</span>
           </motion.button>
           <div className="hidden flex-1 lg:block" />
           <motion.button
@@ -315,9 +322,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             disabled={locating}
             aria-label={t.L('Detect my current location', 'រកទីតាំងបច្ចុប្បន្នរបស់ខ្ញុំ')}
             title={t.L('Detect my current GPS location', 'រកទីតាំង GPS បច្ចុប្បន្នរបស់ខ្ញុំ')}
-            className="flex h-10 items-center gap-1.5 rounded-2xl bg-accent/12 px-2.5 text-[13.5px] font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-60 sm:px-3.5"
+            className="flex h-9 items-center gap-1.5 rounded-full bg-accent/12 px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-60 sm:px-3.5"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'animate-spin' : ''}>
               <circle cx="12" cy="12" r="3" />
               <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
               <circle cx="12" cy="12" r="7" />
@@ -331,7 +338,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setLang(lang === 'kh' ? 'en' : 'kh')}
             lang={lang === 'kh' ? 'en' : 'km'}
             aria-label={lang === 'kh' ? 'Switch to English' : 'ប្ដូរទៅភាសាខ្មែរ'}
-            className="h-10 min-w-10 rounded-2xl px-2.5 text-[13.5px] font-semibold transition-colors hover:bg-fg/10"
+            className="h-9 min-w-9 rounded-full px-2.5 text-[13px] font-semibold transition-colors hover:bg-fg/10"
           >
             {lang === 'kh' ? 'EN' : 'ខ្មែរ'}
           </motion.button>
@@ -341,17 +348,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             whileTap={reduce ? undefined : { scale: 0.94 }}
             onClick={() => setSheet('menu')}
             aria-label={t.L('Display and more', 'ការបង្ហាញ និងផ្សេងៗ')}
-            className="grid size-10 place-items-center rounded-2xl transition-colors hover:bg-fg/10"
+            className="grid size-9 place-items-center rounded-full transition-colors hover:bg-fg/10"
           >
-            <IconSliders size={19} />
+            <IconSliders size={18} />
           </motion.button>
           <motion.div whileHover={reduce ? undefined : { scale: 1.03 }} whileTap={reduce ? undefined : { scale: 0.96 }}>
             <Link
               href="/sign-in"
               aria-label={session?.fullName ? t.L('Profile', 'គណនី') : t.L('Sign in / Register', 'ចូលគណនី / បង្កើតគណនី')}
-              className="flex h-10 items-center gap-2 rounded-2xl px-2.5 text-[13.5px] font-semibold transition-colors hover:bg-fg/10 lg:px-3"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-fg/[0.06] px-3 text-[13px] font-semibold transition-colors hover:bg-fg/12"
             >
-              <IconUser size={17} />
+              <IconUser size={16} />
               <span className="hidden sm:inline">{session?.fullName ? session.fullName.split(' ')[0] : t.L('Sign in', 'ចូលគណនី')}</span>
             </Link>
           </motion.div>
