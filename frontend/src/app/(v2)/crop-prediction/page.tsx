@@ -229,8 +229,8 @@ export default function CropPredictionPage() {
     const locCode = activeLocationCode || report.province.code;
     const prompt =
       lang === 'kh'
-        ? `សូមប៉ាន់ស្មានទិន្នផលដំណាំ ${report.crop.nameKh} នៅទីតាំង ${locName} លើផ្ទៃដី ${report.area} ហិកតា ដាំនៅថ្ងៃ ${report.plantingDate} ប្រើប្រភពទឹក ${waterLabelKh}។ សូមប្រាប់ជួរទិន្នផលសរុប (តោន) និងក្នុងមួយហិកតា ព្រមទាំងហានិភ័យអាកាសធាតុសំខាន់ៗ។`
-        : `Estimate the harvest yield for ${report.crop.nameEn} at ${locName} on ${report.area} hectares planted on ${report.plantingDate} using ${waterLabelEn}. Provide expected yield range (tonnes/ha and total tonnes), key weather risks, and practical field actions.`;
+        ? `សូមប៉ាន់ស្មានទិន្នផលសម្រាប់ប្រភេទដំណាំឈ្មោះ «${report.crop.nameKh}» (នេះគឺជាឈ្មោះដំណាំពិតប្រាកដដែលកសិករបានបញ្ចូល សូមយល់តាមបរិបទកសិកម្មកម្ពុជា ឧ. «មាន» ឬ «មៀន» គឺដំណាំផ្លែមៀន/Longan ហើយសូមវិភាគផ្ទាល់ដោយមិនបាច់សួរបញ្ជាក់ឈ្មោះដំណាំវិញទេ) នៅទីតាំង ${locName} លើផ្ទៃដី ${report.area} ហិកតា ដាំនៅថ្ងៃ ${report.plantingDate} ប្រើប្រភពទឹក ${waterLabelKh}។ សូមប្រាប់ជួរទិន្នផលសរុប (តោន) និងក្នុងមួយហិកតា ព្រមទាំងហានិភ័យអាកាសធាតុសំខាន់ៗ។`
+        : `Estimate the harvest yield for the crop named "${report.crop.nameEn}" (this is the exact crop name specified by the farmer in Cambodia — do not ask for crop confirmation) at ${locName} on ${report.area} hectares planted on ${report.plantingDate} using ${waterLabelEn}. Provide expected yield range (tonnes/ha and total tonnes), key weather risks, and practical field actions.`;
 
     try {
       await streamAiAsk({
