@@ -35,8 +35,8 @@ function Frame({ children }: { children: ReactNode }) {
       data-nosidebar={noSidebar || undefined}
       data-drill={drill || undefined}
     >
-      <Sky scene={scene} />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      <div className="print:hidden"><Sky scene={scene} /></div>
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden">
         <div className="absolute -left-24 top-40 h-96 w-96 rounded-full bg-cyan-400/18 blur-3xl" />
         <div className="absolute -right-24 bottom-12 h-96 w-96 rounded-full bg-sky-500/15 blur-3xl" />
       </div>

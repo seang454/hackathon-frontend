@@ -143,7 +143,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           initial={reduce ? false : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className={`fixed z-40 transition-[top,left,right] duration-300 ease-out ${
+          className={`fixed z-40 print:hidden transition-[top,left,right] duration-300 ease-out ${
             scrolled
               ? isHome
                 ? 'inset-x-4 top-[max(12px,env(safe-area-inset-top))] lg:inset-x-10 lg:top-4'
@@ -378,7 +378,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {!isHome && (
             <nav
               aria-label={t.L('Pages', 'ទំព័រ')}
-              className="v2-glass fixed bottom-4 left-4 top-[80px] z-40 hidden w-[236px] flex-col rounded-3xl p-3 lg:flex"
+              className="v2-glass fixed bottom-4 left-4 top-[80px] z-40 hidden w-[236px] flex-col rounded-3xl p-3 lg:flex print:hidden"
             >
         <div className="flex-1 overflow-y-auto pr-0.5">
           <p className="mb-2 px-3 text-[12px] font-medium text-fg2">
@@ -426,7 +426,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
             </nav>
           )}
-      <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-3xl p-1.5 lg:hidden">
+      <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-3xl p-1.5 lg:hidden print:hidden">
         {isHome ? (
           <ul className="flex">
             {HOME_PILL_NAV.map((item) => {

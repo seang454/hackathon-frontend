@@ -73,6 +73,14 @@ export default function FarmLocationMap({
       minZoom: 6,
       maxZoom: 16,
       zoomControl: false,
+      // The wheel scrolls the page. The + and - buttons zoom.
+      scrollWheelZoom: false,
+      // Keeps Cambodia in reach: the map cannot be dragged off to another country or the sea.
+      maxBounds: [
+        [8, 99.5],
+        [17, 110.5],
+      ],
+      maxBoundsViscosity: 1,
       attributionControl: false,
     });
     L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(map);

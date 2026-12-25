@@ -12,3 +12,4 @@
   .page[data-nosidebar] .main { padding: 0 24px 32px; max-width: 1440px; margin: 0 auto; }
 }
 .page[data-standalone] .main { padding: 12px 16px; max-width: 1600px; margin: 0 auto; }
+@media print { .page .main { padding: 0; max-width: none; } }
