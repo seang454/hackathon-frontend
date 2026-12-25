@@ -24,6 +24,7 @@ export interface SprayWindow {
   startTime: string;
   endTime: string;
   avgWindKph: number;
+  maxGustKph?: number;
   maxRainProbPct: number;
   avgTempC: number;
   rating: string;
@@ -62,6 +63,8 @@ export interface CropAdvisory {
   currentVpdKpa: number | null;
   fieldRisksEn: string[];
   fieldRisksKh: string[];
+  noticeEn?: string;
+  noticeKh?: string;
 }
 
 export interface LiveHarvestReport {
@@ -202,9 +205,10 @@ export function HarvestPreview({
             {adv?.irrigation && (
               <div className="mt-3 rounded-2xl bg-well p-3.5 text-sm leading-relaxed">
                 <p className="font-medium text-accent">
-                  {t.L('Irrigation guidance', 'ការណែនាំស្រោចស្រព')} ({adv.irrigation.action})
+                  {t.L('Watering estimate (experimental)', 'ការប៉ាន់ស្មានទឹក (ពិសោធន៍)')}
                 </p>
                 <p className="mt-1">{lang === 'kh' ? adv.irrigation.adviceKh : adv.irrigation.adviceEn}</p>
+                {adv.noticeEn && <p className="mt-2 text-[13px] text-fg2">{lang === 'kh' ? adv.noticeKh : adv.noticeEn}</p>}
               </div>
             )}
 
@@ -316,37 +320,37 @@ export function HarvestPreview({
         </div>
       )}
 
-      {adv?.bestSprayWindows && adv.bestSprayWindows.length > 0 && (
+      {adv?.bestSprayWindows && (
         <div className="mt-5">
           <h3 className="font-semibold">
-            {t.L('Best 3-hour spraying windows (48h)', 'ម៉ោងល្អបំផុតសម្រាប់បាញ់ថ្នាំ/ជី (៤៨ ម៉ោង)')}
+            {t.L('Daylight hours within the spraying limits (48h)', 'ម៉ោងថ្ងៃក្នុងកម្រិតអាចបាញ់ថ្នាំ (៤៨ ម៉ោង)')}
           </h3>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {adv.bestSprayWindows.slice(0, 4).map((w) => (
-              <div key={`${w.startTime}-${w.endTime}`} className="rounded-xl border border-hair bg-well p-3 text-xs">
-                <div className="flex items-center justify-between gap-2">
+          <p className="mt-1 text-[13px] leading-relaxed text-fg2">
+            {t.L(
+              'We check only wind, gusts, rain, heat and daylight. Follow the product label, and check the wind in your field.',
+              'យើងពិនិត្យតែខ្យល់ ខ្យល់កន្ត្រាក់ ភ្លៀង កម្ដៅ និងពន្លឺថ្ងៃ។ សូមធ្វើតាមស្លាកផលិតផល ហើយពិនិត្យខ្យល់នៅចម្ការ។',
+            )}
+          </p>
+          {adv.bestSprayWindows.length === 0 ? (
+            <p className="mt-2 rounded-xl border border-hair bg-well p-3 text-sm">
+              {t.L('No suitable time was found in the next 48 hours.', 'រកមិនឃើញម៉ោងសមស្របក្នុង ៤៨ ម៉ោងខាងមុខទេ។')}
+            </p>
+          ) : (
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {adv.bestSprayWindows.slice(0, 4).map((w) => (
+                <div key={`${w.startTime}-${w.endTime}`} className="rounded-xl border border-hair bg-well p-3 text-xs">
                   <span className="font-semibold text-fg">
                     {w.startTime.slice(5, 16).replace('T', ' ')} → {w.endTime.slice(11, 16)}
                   </span>
-                  <span
-                    className="rounded-full px-2 py-0.5 text-[11px] font-bold"
-                    style={{
-                      background: w.rating === 'IDEAL' || w.rating === 'GOOD' ? 'var(--lvb-green)' : 'var(--lvb-yellow)',
-                      color: w.rating === 'IDEAL' || w.rating === 'GOOD' ? 'var(--lvc-green)' : 'var(--lvc-yellow)',
-                    }}
-                  >
-                    {w.rating}
-                  </span>
+                  <p className="mt-1.5 text-fg2">
+                    {t.L('Wind', 'ខ្យល់')} {t.num(w.avgWindKph, 1)}
+                    {w.maxGustKph !== undefined && ` · ${t.L('gusts', 'ខ្យល់កន្ត្រាក់')} ${t.num(w.maxGustKph, 1)}`} {t.L('km/h', 'គ.ម/ម៉')} · {t.L('Rain', 'ភ្លៀង')}{' '}
+                    {t.num(w.maxRainProbPct, 0)}% · {t.num(w.avgTempC, 1)}°C
+                  </p>
                 </div>
-                <p className="mt-1.5 text-fg2">
-                  {t.L(
-                    `Wind ${t.num(w.avgWindKph, 1)} km/h · Rain ${t.num(w.maxRainProbPct, 0)}% · ${t.num(w.avgTempC, 1)}°C`,
-                    `ខ្យល់ ${t.num(w.avgWindKph, 1)} គ.ម/ម៉ · ភ្លៀង ${t.num(w.maxRainProbPct, 0)}% · ${t.num(w.avgTempC, 1)}°C`,
-                  )}
-                </p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
