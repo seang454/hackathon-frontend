@@ -405,6 +405,7 @@ export function NotificationBell({ overDark = false }: NotificationBellProps) {
                       const happening = item.happening[lang];
                       const impact = item.impact?.[lang];
                       const solution = item.solution?.[lang];
+                      const explanation = item.explanation?.[lang];
                       const hasDetails = Boolean(impact || solution || item.facts);
                       const isExpanded = expandedId === item.id;
                       const relTime = formatRelativeTime(item.timestamp, lang, (n) => t.digits(n));
@@ -518,6 +519,14 @@ export function NotificationBell({ overDark = false }: NotificationBellProps) {
                                         {t.L('What to do', 'វិធីការពារ និងដោះស្រាយ')}
                                       </p>
                                       <p className="mt-0.5 text-fg">{solution}</p>
+                                    </div>
+                                  )}
+                                  {explanation && (
+                                    <div className="rounded-xl border border-hair/70 px-3 py-2 text-[12.5px] leading-relaxed">
+                                      <p className="text-[11px] font-semibold text-fg2">
+                                        💡 {t.L('AI explanation (it can be wrong)', 'ការពន្យល់ដោយ AI (អាចមានកំហុស)')}
+                                      </p>
+                                      <p className="mt-0.5 text-fg">{explanation}</p>
                                     </div>
                                   )}
                                   {item.facts && (
