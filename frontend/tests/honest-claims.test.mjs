@@ -173,6 +173,16 @@ test('an unfinished payment can be cancelled, and one that was paid is shown as 
 test('only a press on the button asks the bank, and its own error text is never shown', () => {
   const billing = source('features/billing/BillingPage.tsx');
   assert.match(billing, /manual \? '\?ask=true' : ''/);
-  assert.match(billing, /notice === 'BANK_LIMIT'/);
+  assert.match(billing, /paymentResult\.notice : checkout\?\.notice\) === 'BANK_LIMIT'/);
   assert.doesNotMatch(billing, /paymentResult\??\.message/);
+});
+
+test('no QR code is shown while Bakong cannot confirm payments, and an administrator is asked before confirming', () => {
+  const billing = source('features/billing/BillingPage.tsx');
+  assert.ok(billing.indexOf(') : bankLimit && !settled ? (') < billing.indexOf('src={qrDataUrl}'));
+  assert.match(billing, /startsWith\('BANK_LIMIT'\)/);
+  assert.match(billing, /startedAt\.format\(new Date\(p\.createdAt\)\)/);
+  const admin = source('features/admin/AdminAccounts.tsx');
+  assert.match(admin, /Did you see this/);
+  assert.match(admin, /payments\/\$\{id\}\/confirm/);
 });

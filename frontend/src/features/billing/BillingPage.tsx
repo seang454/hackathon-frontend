@@ -49,6 +49,8 @@ interface CheckoutResponse {
   expiresAt: string;
   /** Until when a banking app accepts the QR code. */
   qrExpiresAt?: string;
+  createdAt?: string;
+  notice?: string | null;
 }
 
 const qrSecondsLeft = (c: CheckoutResponse) =>
@@ -206,6 +208,8 @@ export function BillingPage() {
 
   const activeCheck = useRef<AbortController | null>(null);
   const retryAt = useRef(0);
+  // Nobody should pay while Bakong cannot confirm a payment, so the QR code is hidden then.
+  const bankLimit = (paymentResult ? paymentResult.notice : checkout?.notice) === 'BANK_LIMIT';
   const settled = !!paymentResult && (paymentResult.subscriptionActivated ||
     ['PAID','EXPIRED','CANCELLED','FAILED'].includes(paymentResult.status));
 
@@ -291,7 +295,12 @@ export function BillingPage() {
         let msg = t.L('Could not generate Bakong KHQR.', 'មិនអាចបង្កើត Bakong KHQR បានទេ។');
         try {
           const body = (await res.json()) as { detail?: string; message?: string };
-          if (body.detail) msg = body.detail;
+          if (body.detail?.startsWith('BANK_LIMIT')) {
+            msg = t.L(
+              'Payments are paused because Bakong cannot confirm any more payments right now. Please try again tomorrow. If you have already paid, do not pay again: your plan starts by itself.',
+              'ការទូទាត់ត្រូវបានផ្អាក ព្រោះឥឡូវនេះ Bakong មិនអាចបញ្ជាក់ការទូទាត់បន្ថែមបានទេ។ សូមសាកម្ដងទៀតនៅថ្ងៃស្អែក។ បើអ្នកបានបង់រួចហើយ សូមកុំបង់ម្ដងទៀត៖ គម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមដោយស្វ័យប្រវត្តិ។',
+            );
+          } else if (body.detail) msg = body.detail;
           else if (body.message) msg = body.message;
         } catch {
           /* ignore */
@@ -313,6 +322,12 @@ export function BillingPage() {
   const plans = (plansRes.data ?? []).filter((p) => p.active);
   const currentCode = subStatus?.effectivePlan?.code ?? 'FREE';
   const currentPrice = subStatus?.effectivePlan?.priceUsd ?? 0;
+
+  const startedAt = new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Phnom_Penh',
+  });
 
   const formatTimer = (secs: number) => {
     const h = Math.floor(secs / 3600);
@@ -432,6 +447,11 @@ export function BillingPage() {
                   <li key={p.md5} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="tabular-nums">
                       {plan ? (lang === 'kh' ? plan.nameKh : plan.nameEn) : p.planCode} · {p.amount} {p.currency}
+                      {p.createdAt && (
+                        <span className="block text-[12.5px] text-fg2">
+                          {t.L('Created', 'បង្កើតនៅ')} {startedAt.format(new Date(p.createdAt))}
+                        </span>
+                      )}
                     </span>
                     <span className="flex flex-wrap gap-2">
                       <button
@@ -654,7 +674,7 @@ export function BillingPage() {
 
             <div className="p-5 sm:p-6">
               {errorMsg && <p role="alert" className="mb-3 text-sm text-fg">{errorMsg}</p>}
-              {paymentResult?.notice === 'BANK_LIMIT' && (
+              {bankLimit && !settled && (
                 <p role="status" className="mb-3 rounded-xl bg-[var(--lvb-yellow)] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--lvc-yellow)]">
                   {t.L(
                     'Bakong cannot be asked about more payments right now. If you have paid, do not pay again: we keep trying and your plan starts by itself, tomorrow at the latest in most cases. If you have not paid yet, please wait until tomorrow.',
@@ -693,6 +713,11 @@ export function BillingPage() {
                     </button>
                   </div>
                 </div>
+              ) : bankLimit && !settled ? (
+                <button type="button" onClick={() => setCheckout(null)}
+                  className="v2-press min-h-11 w-full rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent">
+                  {t.L('Close', 'បិទ')}
+                </button>
               ) : settled || secondsLeft === 0 ? (
                 <div className="space-y-3 text-center">
                   <p role="status">{paymentResult?.status === 'PAID'
@@ -771,14 +796,12 @@ export function BillingPage() {
                     </span>
                   </div>
 
-                  {paymentResult?.notice !== 'BANK_LIMIT' && (
-                    <p className="mt-2 text-center text-[12.5px] text-fg2">
-                      {t.L(
-                        'After you pay, the plan usually starts within a minute or two.',
-                        'ក្រោយពេលបង់ប្រាក់ គម្រោងជាធម្មតាចាប់ផ្ដើមក្នុងមួយ ឬពីរនាទី។',
-                      )}
-                    </p>
-                  )}
+                  <p className="mt-2 text-center text-[12.5px] text-fg2">
+                    {t.L(
+                      'After you pay, the plan usually starts within a minute or two.',
+                      'ក្រោយពេលបង់ប្រាក់ គម្រោងជាធម្មតាចាប់ផ្ដើមក្នុងមួយ ឬពីរនាទី។',
+                    )}
+                  </p>
 
                   {/* Actions */}
                   <div className="mt-4 flex gap-2">
