@@ -186,3 +186,10 @@ test('no QR code is shown while Bakong cannot confirm payments, and an administr
   assert.match(admin, /Did you see this/);
   assert.match(admin, /payments\/\$\{id\}\/confirm/);
 });
+
+test('the API guide has examples that work in Windows PowerShell', () => {
+  const guide = source('features/developers/DevelopersPage.tsx');
+  assert.match(guide, /windows: `curl\.exe -H/);
+  assert.match(guide, /windows: `Invoke-RestMethod -Method Post/);
+  assert.match(guide, /<Example \{\.\.\.READ\} \/>[\s\S]*<Example \{\.\.\.ASK\} \/>/);
+});

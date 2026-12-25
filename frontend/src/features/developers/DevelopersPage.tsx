@@ -30,6 +30,31 @@ const ANSWERS = [
 
 const code = 'block overflow-x-auto whitespace-pre rounded-xl bg-well p-3.5 font-mono text-[13px] leading-relaxed text-fg';
 
+// In Windows PowerShell "curl" is another command, a \ does not continue a line, quotes inside JSON get lost,
+// and Khmer answers are broken unless they are saved and read as UTF-8.
+const QUESTION = '{"question":"Is it good to dry rice today?","code":"17"}';
+const READ = {
+  windows: `curl.exe -H "X-Api-Key: YOUR_KEY" "${BASE}/weather/current?code=17"`,
+  unix: `curl -H "X-Api-Key: YOUR_KEY" \\\n  "${BASE}/weather/current?code=17"`,
+};
+const ASK = {
+  windows: `Invoke-RestMethod -Method Post -Uri "${BASE}/ai/ask" -Headers @{ "X-Api-Key" = "YOUR_KEY" } -ContentType "application/json; charset=utf-8" -Body '${QUESTION}' -OutFile answer.json\nGet-Content answer.json -Encoding UTF8`,
+  unix: `curl -X POST -H "X-Api-Key: YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${QUESTION}' \\\n  "${BASE}/ai/ask"`,
+};
+
+function Example({ windows, unix }: { windows: string; unix: string }) {
+  return (
+    <div className="space-y-3">
+      {[['Windows PowerShell', windows], ['Mac / Linux', unix]].map(([name, text]) => (
+        <div key={name}>
+          <p className="mb-1 text-[13px] font-medium text-fg2">{name}</p>
+          <code tabIndex={0} aria-label={name} className={code}>{text}</code>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** How to read the weather data from another system, and the signed-in person's keys. */
 export function DevelopersPage() {
   const { t } = useLanguage();
@@ -54,7 +79,7 @@ export function DevelopersPage() {
             <p className="mb-2 text-[14px] leading-relaxed">
               {t.L('Send your key in the X-Api-Key header. Never put it in a web address, a website or a phone app, because other people could read it.', 'ផ្ញើសោក្នុង header ឈ្មោះ X-Api-Key។ កុំដាក់វាក្នុងអាសយដ្ឋានវេបសាយ គេហទំព័រ ឬកម្មវិធីទូរស័ព្ទ ព្រោះអ្នកដទៃអាចអានបាន។')}
             </p>
-            <code tabIndex={0} className={code}>{`curl -H "X-Api-Key: YOUR_KEY" \\\n  "${BASE}/weather/current?code=17"`}</code>
+            <Example {...READ} />
           </SolidCard>
           <SolidCard title={t.L('Addresses', 'អាសយដ្ឋាន')} note="GET · JSON">
             <p className="mb-2 break-all font-mono text-[13px] text-fg2">{BASE}</p>
@@ -75,10 +100,7 @@ export function DevelopersPage() {
             </p>
           </SolidCard>
           <SolidCard title={t.L('Ask the AI', 'សួរ AI')} note="POST · JSON">
-            <code className={code}>{`curl -X POST -H "X-Api-Key: YOUR_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"question":"Is it good to dry rice today?","code":"17"}' \\
-  "${BASE}/ai/ask"`}</code>
+            <Example {...ASK} />
             <p className="mt-3 text-[13.5px] leading-relaxed text-fg2">
               {t.L('100 answers a day for one account, separate from your chats on the website. "code" and "crop" are optional. An answer can take many seconds. AI can be wrong, so tell your users that.', '១០០ ចម្លើយក្នុងមួយថ្ងៃ សម្រាប់គណនីមួយ ដាច់ពីការជជែកលើគេហទំព័រ។ "code" និង "crop" មិនចាំបាច់ទេ។ ចម្លើយអាចប្រើពេលច្រើនវិនាទី។ AI អាចឆ្លើយខុស ដូច្នេះសូមប្រាប់អ្នកប្រើរបស់អ្នក។')}
             </p>
