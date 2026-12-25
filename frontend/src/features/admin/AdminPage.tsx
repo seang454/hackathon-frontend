@@ -11,6 +11,7 @@ import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { AdminAccounts } from './AdminAccounts';
 import { AdminCropNumbers } from './AdminCropNumbers';
+import { AdminPageReader, waitsForAi } from './AdminPageReader';
 
 interface SystemStatus {
   timestamp: string;
@@ -36,6 +37,9 @@ interface KnowledgeDoc {
   pageCount: number;
   chunkCount: number;
   status: string;
+  aiNote: string | null;
+  /** Pages that the AI has looked at. */
+  aiPagesRead: number;
   uploadedAt: string;
 }
 
@@ -385,8 +389,9 @@ export function AdminPage() {
   }
 
   const filteredDocs = docs
-    .filter((d) => !docSearch.trim() || d.title.toLowerCase().includes(docSearch.trim().toLowerCase()))
+    .filter((d) => !waitsForAi(d) && (!docSearch.trim() || d.title.toLowerCase().includes(docSearch.trim().toLowerCase())))
     .slice(0, 25);
+  const waitingDocs = docs.filter(waitsForAi);
 
   return (
     <>
@@ -656,6 +661,8 @@ export function AdminPage() {
           </div>
         </SolidCard>
 
+        {waitingDocs.length > 0 && <AdminPageReader token={session.token} docs={waitingDocs} onChange={() => void loadAll()} />}
+
         {/* Indexed PDFs List */}
         <SolidCard
           title={t.L(`Indexed Knowledge Base (${docs.length} PDFs)`, `ឃ្លាំងឯកសារ PDF (${t.digits(docs.length)})`)}
@@ -674,7 +681,7 @@ export function AdminPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-fg">{d.title}</p>
                   <p className="text-[12px] text-fg2">
-                    {d.category} {d.cropCode ? `· ${d.cropCode}` : ''} · {t.digits(d.pageCount)} {t.L('pages', 'ទំព័រ')} · {t.digits(d.chunkCount)} chunks
+                    {d.category} {d.cropCode ? `· ${d.cropCode}` : ''} · {t.digits(d.pageCount)} {t.L('pages', 'ទំព័រ')} · {t.digits(d.chunkCount)} chunks{d.aiPagesRead > 0 && ` · ${t.L('read by AI', 'អានដោយ AI')}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
