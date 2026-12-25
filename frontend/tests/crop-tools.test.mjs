@@ -2,44 +2,65 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { AVERAGE_SOURCE, EXCHANGE, income, MAX_PRICE_AGE_DAYS, parseAmount, priceOptions, toUsd } from '../src/lib/domain/cropIncome.ts';
+import { isYoungTree, KNOWN_CROPS, knownCrop } from '../src/lib/domain/cropHarvest.ts';
+import { income, parseAmount, tonnes, toUsd } from '../src/lib/domain/cropIncome.ts';
+import { BACKUP_NUMBERS, daysSince, itemsOf, MAX_PRICE_AGE_DAYS, recent } from '../src/lib/domain/cropNumbers.ts';
 import { weekFacts } from '../src/lib/domain/fieldFacts.ts';
 import { fieldQuestion, MAX_AI_QUESTION, MAX_OWN_QUESTION, photoAccepted, telegramShareUrl } from '../src/lib/domain/fieldMessage.ts';
 
 const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
-const crop = (code, nameEn = code) => ({ code, nameEn });
+const typed = (nameEn) => knownCrop({ code: 'CUSTOM', nameEn })?.key ?? null;
 const NOW = Date.parse('2026-12-25T12:00:00+07:00');
-const CROPS = [crop('RICE_WET'), crop('RICE_DRY'), crop('CASSAVA'), crop('CORN'), crop('PEPPER'), crop('CUSTOM', 'Raw cashew')];
 
-test('every price that is filled in has a date, a source and a link', () => {
-  for (const c of CROPS) {
-    const list = priceOptions(c, NOW);
-    assert.ok(list.length, c.code);
-    for (const p of list) {
-      assert.match(p.date, /^2026-\d\d-\d\d$/);
-      assert.ok(Date.parse(p.date) <= NOW, p.id);
-      assert.ok(p.source.en && p.source.kh && p.label.kh && p.where.kh, p.id);
-      assert.match(p.url, /^https:\/\//);
-      assert.ok(p.low > 0 && p.low <= p.high, p.id);
-    }
+test('the backup holds averages with a source, and no price that could be old', () => {
+  for (const i of BACKUP_NUMBERS.items) {
+    assert.equal(i.price, null, i.code);
+    assert.equal(i.market, null, i.code);
+    assert.match(i.average.url, /^https:\/\/nis\.gov\.kh\//);
+    assert.ok(i.nameKh && i.average.sourceKh && i.average.low > 0, i.code);
   }
-  assert.match(AVERAGE_SOURCE.url, /^https:\/\/nis\.gov\.kh\//);
-  assert.match(EXCHANGE.date, /^2026-/);
+  assert.deepEqual(BACKUP_NUMBERS.items.filter((i) => i.averageUnclear).map((i) => i.crop), ['CORN']);
+  assert.equal(BACKUP_NUMBERS.usdRate.low, 4084);
 });
 
-test('a crop without a real price or average has an empty box', () => {
-  assert.deepEqual(priceOptions(crop('VEGETABLES'), NOW), []);
-  assert.deepEqual(priceOptions(crop('CUSTOM', 'Durian'), NOW), []);
-  assert.deepEqual(priceOptions(crop('CUSTOM', 'ស្វាយ'), NOW), []);
-  assert.equal(priceOptions(crop('CUSTOM', 'ស្វាយចន្ទី'), NOW)[0].low, 8200);
-  // The survey does not say grain or cobs, and gives no average for pepper.
-  for (const code of ['CORN', 'PEPPER']) assert.ok(priceOptions(crop(code), NOW).every((p) => p.averageKgPerHa === undefined), code);
+test('both kinds of rice share their products, and an unknown crop has none', () => {
+  assert.deepEqual(itemsOf(BACKUP_NUMBERS, 'RICE_WET'), itemsOf(BACKUP_NUMBERS, 'RICE_DRY'));
+  assert.equal(itemsOf(BACKUP_NUMBERS, 'RICE_DRY').length, 2);
+  assert.equal(itemsOf(BACKUP_NUMBERS, 'MANGO')[0].average.low, 6560);
+  for (const key of ['CUSTOM', 'VEGETABLES']) assert.deepEqual(itemsOf(BACKUP_NUMBERS, key), []);
 });
 
-test('a price older than a year is no longer filled in', () => {
-  const later = Date.parse('2026-07-31T00:00:00+07:00') + (MAX_PRICE_AGE_DAYS + 1) * 86_400_000;
-  assert.deepEqual(priceOptions(crop('RICE_WET'), later), []);
-  assert.equal(priceOptions(crop('CORN'), later).length, 2);
+test('a typed crop finds its own average in both languages, and no other', () => {
+  const cases = {
+    Mango: 'MANGO', 'Keo Romeat mangoes': 'MANGO', 'ស្វាយកែវរមៀត': 'MANGO', 'Raw cashew': 'CASHEW', 'ស្វាយចន្ទី': 'CASHEW', 'ចន្ទី': 'CASHEW', Bananas: 'BANANA', 'ចេកអំបូង': 'BANANA',
+    'សណ្តែកសៀង': 'SOYBEAN', 'សណ្ដែកសៀង': 'SOYBEAN', 'Sugar cane': 'SUGARCANE', 'ដូង': 'COCONUT', 'ល្ង': 'SESAME',
+    Durian: null, Mangosteen: null, 'ដូងប្រេង': null, 'Oil palm': null, 'ក្រូចឆ្មារ': null, 'Rubber': null, Longan: null,
+  };
+  for (const [name, key] of Object.entries(cases)) assert.equal(typed(name), key, name);
+  assert.equal(knownCrop({ code: 'RICE_WET', nameEn: 'Mango' }), null);
+  for (const c of KNOWN_CROPS) {
+    assert.equal(typed(c.name.en), c.key);
+    assert.equal(typed(c.name.kh), c.key);
+  }
+});
+
+test('a new tree gets no harvest filled in', () => {
+  const mango = knownCrop({ code: 'CUSTOM', nameEn: 'Mango' });
+  assert.ok(isYoungTree(mango, '2026-12-26', NOW));
+  assert.ok(isYoungTree(mango, '2024-06-01', NOW));
+  assert.ok(!isYoungTree(mango, '2020-06-01', NOW));
+  assert.ok(!isYoungTree(knownCrop({ code: 'CUSTOM', nameEn: 'Soybean' }), '2026-12-26', NOW));
+  assert.ok(!isYoungTree(null, '2026-12-26', NOW));
+  assert.deepEqual([tonnes(196_800), tonnes(6400), tonnes(25_380)], [{ value: 196.8, digits: 0 }, { value: 6.4, digits: 2 }, { value: 25.38, digits: 1 }]);
+});
+
+test('a price older than a year is no longer shown', () => {
+  const price = { ...BACKUP_NUMBERS.usdRate, date: '2026-07-31' };
+  const later = (days) => Date.parse('2026-07-31T00:00:00+07:00') + days * 86_400_000;
+  assert.equal(recent(price, later(MAX_PRICE_AGE_DAYS)), price);
+  assert.equal(recent(price, later(MAX_PRICE_AGE_DAYS + 1)), null);
+  assert.equal(recent(null, NOW), null);
+  assert.equal(daysSince('2026-07-31', NOW), 147);
 });
 
 test('the value is harvest times price and nothing else', () => {
@@ -48,7 +69,7 @@ test('the value is harvest times price and nothing else', () => {
   assert.equal(income(6400, 920, NaN).profitKhr, null);
   assert.equal(income(0, 920, 1000).breakEvenKhr, null);
   for (const [kg, price] of [[null, 920], [6400, null], [NaN, 920], [6400, NaN]]) assert.equal(income(kg, price, null), null);
-  assert.equal(toUsd(EXCHANGE.rielPerUsd), 1);
+  assert.equal(toUsd(8168, 4084), 2);
 });
 
 test('numbers are read the way farmers write them', () => {
@@ -78,7 +99,7 @@ test('the week starts today in Cambodia and never fills a gap', () => {
   const week = weekFacts(forecast(), NOW);
   assert.equal(week.days.length, 7);
   assert.equal(week.days[0].date, '2026-12-25');
-  assert.deepEqual([week.rainMm, week.et0Mm, week.hottest], [6, 28, { date: '2026-12-27', maxTempC: 36 }]);
+  assert.deepEqual([week.rainMm, week.et0Mm, week.hottest, week.windiest], [6, 28, { date: '2026-12-27', maxTempC: 36 }, { date: '2026-12-25', gustKmh: 20 }]);
   const gap = weekFacts(forecast({ precipitation_sum: [0, 1, null, 0, 0, 0, 0, 0], temperature_2m_max: undefined }), NOW);
   assert.equal(gap.rainMm, null);
   assert.equal(gap.days[1].rainMm, null);
@@ -90,7 +111,7 @@ test('the week starts today in Cambodia and never fills a gap', () => {
 
 test('unknown flood risk is said plainly and never looks safe', () => {
   const page = source('app/(v2)/crop-prediction/WeekCheck.tsx');
-  assert.match(page, /Not known/);
+  assert.match(page, /River flood: not known/);
   assert.match(page, /This does not mean the area is safe/);
   assert.match(page, /Not an amount to pump/);
   assert.doesNotMatch(page, /'green'/);

@@ -89,32 +89,49 @@ export function WeekCheck({ week, onRetry, flood, area, cropMaxC, isRice }: Prop
                       )}
               </p>
             </Check>
+            <Check
+              title={t.L('Wind', 'ខ្យល់')}
+              value={
+                week.windiest
+                  ? t.L(`Gusts to ${t.num(week.windiest.gustKmh)} km/h on ${t.date(week.windiest.date)}`, `កន្ត្រាក់ដល់ ${t.num(week.windiest.gustKmh)} គ.ម/ម៉ោង ${t.date(week.windiest.date)}`)
+                  : unknown
+              }
+              tone=""
+            >
+              <p>{t.L('The strongest wind in this forecast.', 'ខ្យល់ខ្លាំងបំផុតក្នុងការព្យាករណ៍នេះ។')}</p>
+            </Check>
           </>
         ) : week === null ? (
-          <div className="md:col-span-2">
+          <div className="md:col-span-3">
             <MissingNote
-              text={t.L('There is no fresh forecast for this place right now, so water and heat are not known.', 'ឥឡូវនេះមិនមានការព្យាករណ៍ថ្មីសម្រាប់ទីនេះទេ ដូច្នេះយើងមិនដឹងអំពីទឹក និងកម្ដៅទេ។')}
+              text={t.L('There is no fresh forecast for this place right now, so water, heat and wind are not known.', 'ឥឡូវនេះមិនមានការព្យាករណ៍ថ្មីសម្រាប់ទីនេះទេ ដូច្នេះយើងមិនដឹងអំពីទឹក កម្ដៅ និងខ្យល់ទេ។')}
               action={t.L('Try again', 'ព្យាយាមម្ដងទៀត')}
               onRetry={onRetry}
             />
           </div>
         ) : (
-          <div className="md:col-span-2"><LoadingLines lines={2} height={56} label={t.L('Loading the forecast…', 'កំពុងផ្ទុកការព្យាករណ៍…')} /></div>
+          <div className="md:col-span-3"><LoadingLines lines={2} height={56} label={t.L('Loading the forecast…', 'កំពុងផ្ទុកការព្យាករណ៍…')} /></div>
         )}
-        <Check
-          title={t.L('River flood (experimental)', 'ទឹកជំនន់ទន្លេ (ពិសោធន៍)')}
-          value={flood.loading ? t.L('Loading…', 'កំពុងផ្ទុក…') : level ? t.pick(level) : unknown}
-          tone={level?.tone ?? ''}
-        >
-          {!flood.loading && (
-            <p>
-              {flood.fresh
-                ? lang === 'kh' ? flood.data!.adviceKh : flood.data!.adviceEn
-                : t.L('We could not load the river estimate. This does not mean the area is safe. Check official warnings.', 'យើងមិនអាចទាញយកការប៉ាន់ស្មានទន្លេបានទេ។ នេះមិនមានន័យថាតំបន់នេះមានសុវត្ថិភាពទេ។ សូមពិនិត្យការព្រមានផ្លូវការ។')}
+      </div>
+
+      {/* Without checked river records for a place the answer is always "not known", so it is a line and not a big box. */}
+      {!flood.loading && (
+        <div className="mt-3">
+          {level ? (
+            <Check title={t.L('River flood (experimental)', 'ទឹកជំនន់ទន្លេ (ពិសោធន៍)')} value={t.pick(level)} tone={level.tone}>
+              <p>{lang === 'kh' ? flood.data!.adviceKh : flood.data!.adviceEn}</p>
+            </Check>
+          ) : (
+            <p className="rounded-2xl border border-hair px-4 py-3 text-[13.5px] leading-relaxed text-fg2">
+              <strong className="font-semibold text-fg">{t.L('River flood: not known. ', 'ទឹកជំនន់ទន្លេ៖ មិនដឹង។ ')}</strong>
+              {t.L(
+                'We cannot estimate river floods yet. This does not mean the area is safe. Check official warnings.',
+                'យើងមិនទាន់អាចប៉ាន់ស្មានទឹកជំនន់ទន្លេបានទេ។ នេះមិនមានន័យថាតំបន់នេះមានសុវត្ថិភាពទេ។ សូមតាមដានការព្រមានផ្លូវការ។',
+              )}
             </p>
           )}
-        </Check>
-      </div>
+        </div>
+      )}
 
       {week && (
         <div className="mt-3 overflow-x-auto rounded-2xl border border-hair">
