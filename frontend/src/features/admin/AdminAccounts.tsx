@@ -30,6 +30,7 @@ type PaymentRow = {
   status: string;
   createdAt: string;
   paidAt: string | null;
+  confirmedBy?: string | null;
 };
 type Customer = {
   userId: number;
@@ -81,10 +82,10 @@ export function AdminAccounts({ token }: { token: string }) {
   );
 }
 
-function useDay() {
+function useDay(withTime = false) {
   const { lang } = useLanguage();
   return (value: string) =>
-    new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-GB', { dateStyle: 'medium', timeZone: 'Asia/Phnom_Penh' }).format(new Date(value));
+    new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-GB', { dateStyle: 'medium', timeStyle: withTime ? 'short' : undefined, timeZone: 'Asia/Phnom_Penh' }).format(new Date(value));
 }
 
 function Listing({ list, empty, children }: { list: { data: unknown; failed: boolean; reload: () => void }; empty: boolean; children: ReactNode }) {
@@ -166,10 +167,46 @@ function Users({ token }: { token: string }) {
 
 function Payments({ token }: { token: string }) {
   const { t } = useLanguage();
-  const day = useDay();
+  const day = useDay(true);
+  const [asking, setAsking] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ id: number; text: string } | null>(null);
   const [status, setStatus] = useState<'ALL' | 'PAID' | 'PENDING' | 'EXPIRED'>('ALL');
   const [page, setPage] = useState(0);
   const list = useAdminList<Page<PaymentRow>>(token, `payments?status=${status === 'ALL' ? '' : status}&page=${page}`);
+
+  async function confirm(id: number) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`${env.apiUrl}/admin/payments/${id}/confirm`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(15000),
+      });
+      // 409: Bakong or another administrator confirmed it first. Nothing was started twice.
+      if (!res.ok && res.status !== 409) throw new Error(String(res.status));
+      setMessage({
+        id,
+        text: res.ok
+          ? t.L('Confirmed. The plan has started.', 'បានបញ្ជាក់។ គម្រោងបានចាប់ផ្ដើមហើយ។')
+          : t.L('This payment was already confirmed.', 'ការទូទាត់នេះត្រូវបានបញ្ជាក់រួចហើយ។'),
+      });
+      setAsking(null);
+    } catch {
+      setMessage({
+        id,
+        text: t.L(
+          'No clear answer from the server. Look at the status in the list before you try again.',
+          'មិនទទួលបានចម្លើយច្បាស់លាស់ពីម៉ាស៊ីនមេទេ។ សូមមើលស្ថានភាពក្នុងបញ្ជី មុនពេលសាកម្ដងទៀត។',
+        ),
+      });
+    } finally {
+      setBusy(false);
+      list.reload();
+    }
+  }
+
   const labels: Record<string, string> = {
     PAID: t.L('Paid', 'បានបង់'),
     PENDING: t.L('Waiting', 'រង់ចាំ'),
@@ -184,6 +221,8 @@ function Payments({ token }: { token: string }) {
           onChange={(next) => {
             setStatus(next);
             setPage(0);
+            setAsking(null);
+            setMessage(null);
           }}
           options={[
             { value: 'ALL', label: t.L('All', 'ទាំងអស់') },
@@ -193,6 +232,7 @@ function Payments({ token }: { token: string }) {
           ]}
         />
       </div>
+      {message && !list.data?.items.some((p) => p.id === message.id) && <p role="status" className="mb-2 text-[13.5px] text-fg2">{message.text}</p>}
       <Listing list={list} empty={list.data?.items.length === 0}>
         <ul aria-busy={list.waiting} className="divide-y divide-hair">
           {list.data?.items.map((p) => (
@@ -200,13 +240,38 @@ function Payments({ token }: { token: string }) {
               <div className="min-w-0">
                 <p className="break-words text-[14.5px] font-medium">{p.fullName} <span className="font-normal text-fg2">#{p.userId}</span></p>
                 <p className="[overflow-wrap:anywhere] text-[13px] leading-relaxed text-fg2">
-                  {p.contact ? `${p.contact} · ` : ''}{p.planCode} · {day(p.paidAt ?? p.createdAt)}
+                  {p.contact ? `${p.contact} · ` : ''}{p.planCode} · {t.L('Created', 'បង្កើតនៅ')} {day(p.createdAt)}
+                  {p.paidAt && ` · ${labels.PAID} ${day(p.paidAt)}`}
+                  {p.confirmedBy && ` · ${t.L('Confirmed by', 'បញ្ជាក់ដោយ')} ${p.confirmedBy}`}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-[14.5px] font-medium tabular-nums">{p.currency === 'USD' ? p.amount.toFixed(2) : p.amount} {p.currency}</span>
                 <span className={badge}>{labels[p.status] ?? p.status}</span>
+                {['PENDING', 'EXPIRED'].includes(p.status) && asking !== p.id && (
+                  <button type="button" disabled={busy} className={secondary} aria-label={`${t.L('Confirm payment', 'បញ្ជាក់ការទូទាត់')} ${p.fullName}, ${day(p.createdAt)}`}
+                    onClick={() => { setAsking(p.id); setMessage(null); }}>
+                    {t.L('Confirm payment', 'បញ្ជាក់ការទូទាត់')}
+                  </button>
+                )}
               </div>
+              {asking === p.id && ['PENDING', 'EXPIRED'].includes(p.status) && (
+                <div className="w-full rounded-2xl bg-well px-3.5 py-3">
+                  <p className="text-[13.5px] leading-relaxed">
+                    {t.L(
+                      `Did you see this ${p.amount} ${p.currency} in the shop's Bakong account, for this buyer? The plan starts at once and cannot be undone here. Use each transfer for one payment only.`,
+                      `តើអ្នកបានឃើញប្រាក់ ${p.amount} ${p.currency} នេះពីអ្នកទិញម្នាក់នេះ ក្នុងគណនី Bakong របស់ហាងហើយឬនៅ? គម្រោងនឹងចាប់ផ្ដើមភ្លាមៗ ហើយមិនអាចត្រឡប់វិញនៅទីនេះបានទេ។ សូមប្រើប្រាក់ផ្ទេរមួយសម្រាប់ការទូទាត់តែមួយប៉ុណ្ណោះ។`,
+                    )}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button type="button" disabled={busy} className={secondary} onClick={() => void confirm(p.id)}>
+                      {t.L('Yes, I saw the money', 'បាទ/ចាស ខ្ញុំបានឃើញប្រាក់')}
+                    </button>
+                    <button type="button" disabled={busy} className={secondary} onClick={() => setAsking(null)}>{t.L('Not yet', 'មិនទាន់ទេ')}</button>
+                  </div>
+                </div>
+              )}
+              {message?.id === p.id && <p role="status" className="w-full text-[13.5px] text-fg2">{message.text}</p>}
             </li>
           ))}
         </ul>
