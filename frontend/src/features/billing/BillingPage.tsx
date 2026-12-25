@@ -51,6 +51,7 @@ interface CheckoutResponse {
   qrExpiresAt?: string;
   createdAt?: string;
   notice?: string | null;
+  buyerPaidAt?: string | null;
 }
 
 const qrSecondsLeft = (c: CheckoutResponse) =>
@@ -66,6 +67,8 @@ interface PaymentStatus {
   message: string;
   /** BANK_LIMIT: Bakong cannot be asked anymore today. */
   notice?: string | null;
+  /** The buyer says they have paid and Bakong gives no answer, so a person looks for the money. */
+  buyerPaidAt?: string | null;
 }
 
 export function BillingPage() {
@@ -155,6 +158,7 @@ export function BillingPage() {
         return;
       }
       setPending((rows) => rows.filter((p) => p.md5 !== payment.md5));
+      setCheckout(null);
       if (data.subscriptionActivated) {
         reopen(payment);
         setPaymentResult(data);
@@ -208,10 +212,11 @@ export function BillingPage() {
 
   const activeCheck = useRef<AbortController | null>(null);
   const retryAt = useRef(0);
-  // Nobody should pay while Bakong cannot confirm a payment, so the QR code is hidden then.
   const bankLimit = (paymentResult ? paymentResult.notice : checkout?.notice) === 'BANK_LIMIT';
   const settled = !!paymentResult && (paymentResult.subscriptionActivated ||
     ['PAID','EXPIRED','CANCELLED','FAILED'].includes(paymentResult.status));
+  // Nobody should pay twice, so the QR code is hidden while a person looks for the money.
+  const personLooks = !settled && !!(paymentResult ? paymentResult.buyerPaidAt : checkout?.buyerPaidAt);
 
   useEffect(() => {
     retryAt.current = 0;
@@ -295,12 +300,7 @@ export function BillingPage() {
         let msg = t.L('Could not generate Bakong KHQR.', 'មិនអាចបង្កើត Bakong KHQR បានទេ។');
         try {
           const body = (await res.json()) as { detail?: string; message?: string };
-          if (body.detail?.startsWith('BANK_LIMIT')) {
-            msg = t.L(
-              'Payments are paused because Bakong cannot confirm any more payments right now. Please try again tomorrow. If you have already paid, do not pay again: your plan starts by itself.',
-              'ការទូទាត់ត្រូវបានផ្អាក ព្រោះឥឡូវនេះ Bakong មិនអាចបញ្ជាក់ការទូទាត់បន្ថែមបានទេ។ សូមសាកម្ដងទៀតនៅថ្ងៃស្អែក។ បើអ្នកបានបង់រួចហើយ សូមកុំបង់ម្ដងទៀត៖ គម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមដោយស្វ័យប្រវត្តិ។',
-            );
-          } else if (body.detail) msg = body.detail;
+          if (body.detail) msg = body.detail;
           else if (body.message) msg = body.message;
         } catch {
           /* ignore */
@@ -436,8 +436,8 @@ export function BillingPage() {
             <h2 className="font-semibold">{t.L('Unfinished payment', 'ការទូទាត់មិនទាន់បញ្ចប់')}</h2>
             <p className="mt-1 text-[13px] leading-relaxed text-fg2">
               {t.L(
-                'If you have already paid, do not pay again. We keep checking, and your plan starts when Bakong confirms the payment.',
-                'បើអ្នកបានបង់ប្រាក់រួចហើយ សូមកុំបង់ម្ដងទៀត។ យើងបន្តពិនិត្យ ហើយគម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមនៅពេល Bakong បញ្ជាក់ការទូទាត់។',
+                'If you have already paid, do not pay again. We keep checking, and your plan starts when the payment is confirmed.',
+                'បើអ្នកបានបង់ប្រាក់រួចហើយ សូមកុំបង់ម្ដងទៀត។ យើងបន្តពិនិត្យ ហើយគម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមនៅពេលការទូទាត់ត្រូវបានបញ្ជាក់។',
               )}
             </p>
             <ul className="mt-2 space-y-2">
@@ -450,6 +450,11 @@ export function BillingPage() {
                       {p.createdAt && (
                         <span className="block text-[12.5px] text-fg2">
                           {t.L('Created', 'បង្កើតនៅ')} {startedAt.format(new Date(p.createdAt))}
+                        </span>
+                      )}
+                      {p.buyerPaidAt && (
+                        <span className="block text-[12.5px] font-medium">
+                          {t.L('We are looking for this payment.', 'យើងកំពុងពិនិត្យរកការទូទាត់នេះ។')}
                         </span>
                       )}
                     </span>
@@ -674,11 +679,11 @@ export function BillingPage() {
 
             <div className="p-5 sm:p-6">
               {errorMsg && <p role="alert" className="mb-3 text-sm text-fg">{errorMsg}</p>}
-              {bankLimit && !settled && (
+              {bankLimit && !settled && !personLooks && secondsLeft > 0 && (
                 <p role="status" className="mb-3 rounded-xl bg-[var(--lvb-yellow)] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--lvc-yellow)]">
                   {t.L(
-                    'Bakong cannot be asked about more payments right now. If you have paid, do not pay again: we keep trying and your plan starts by itself, tomorrow at the latest in most cases. If you have not paid yet, please wait until tomorrow.',
-                    'ឥឡូវនេះយើងមិនអាចសួរ Bakong អំពីការទូទាត់បន្ថែមបានទេ។ បើអ្នកបានបង់រួចហើយ សូមកុំបង់ម្ដងទៀត៖ យើងបន្តព្យាយាម ហើយគម្រោងនឹងចាប់ផ្ដើមដោយស្វ័យប្រវត្តិ ជាធម្មតាយ៉ាងយូរនៅថ្ងៃស្អែក។ បើមិនទាន់បានបង់ទេ សូមរង់ចាំដល់ថ្ងៃស្អែក។',
+                    'Bakong cannot confirm payments by itself right now. You can still pay. After that, press “I’ve paid”, and a person will look for your payment before your plan starts. This can take some hours.',
+                    'ឥឡូវនេះ Bakong មិនអាចបញ្ជាក់ការទូទាត់ដោយស្វ័យប្រវត្តិបានទេ។ អ្នកនៅតែអាចបង់ប្រាក់បាន។ ក្រោយពេលបង់រួច សូមចុច «បានទូទាត់ហើយ» រួចមនុស្សម្នាក់នឹងពិនិត្យរកការទូទាត់របស់អ្នក មុនពេលគម្រោងចាប់ផ្ដើម។ វាអាចប្រើពេលប៉ុន្មានម៉ោង។',
                   )}
                 </p>
               )}
@@ -713,20 +718,40 @@ export function BillingPage() {
                     </button>
                   </div>
                 </div>
-              ) : bankLimit && !settled ? (
-                <button type="button" onClick={() => setCheckout(null)}
-                  className="v2-press min-h-11 w-full rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent">
-                  {t.L('Close', 'បិទ')}
-                </button>
+              ) : personLooks ? (
+                <div className="space-y-3 text-center">
+                  <div role="status" className="space-y-2">
+                    <h3 className="text-[18px] font-semibold text-fg">{t.L('We are looking for your payment', 'យើងកំពុងពិនិត្យរកការទូទាត់របស់អ្នក')}</h3>
+                    <p className="text-[14px] leading-relaxed text-fg2">
+                      {t.L(
+                        'Thank you. Bakong cannot confirm it by itself right now, so a person will look for it. Your plan starts as soon as the payment is found, tomorrow at the latest in most cases.',
+                        'សូមអរគុណ។ ឥឡូវនេះ Bakong មិនអាចបញ្ជាក់ដោយស្វ័យប្រវត្តិបានទេ ដូច្នេះមនុស្សម្នាក់នឹងពិនិត្យរកវា។ គម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមភ្លាមៗនៅពេលរកឃើញការទូទាត់ ជាធម្មតាយ៉ាងយូរនៅថ្ងៃស្អែក។',
+                      )}
+                    </p>
+                    <p className="text-[14px] font-medium text-fg">{t.L('Do not pay again. You can close this page.', 'សូមកុំបង់ម្ដងទៀត។ អ្នកអាចបិទទំព័រនេះបាន។')}</p>
+                  </div>
+                  <button type="button" onClick={() => setCheckout(null)}
+                    className="v2-press min-h-11 w-full rounded-xl bg-accent px-4 text-[14px] font-semibold text-on-accent">
+                    {t.L('Close', 'បិទ')}
+                  </button>
+                  <div className="border-t border-hair pt-3">
+                    <p className="text-[13.5px] text-fg2">{t.L('Have not paid yet?', 'មិនទាន់បានបង់ប្រាក់ទេ?')}</p>
+                    <button type="button" disabled={cancelling !== null}
+                      className="mt-2 min-h-11 rounded-xl border border-hair bg-well px-4 text-fg disabled:opacity-50"
+                      onClick={() => void cancelPayment(checkout)}>
+                      {cancelling ? t.L('Cancelling…', 'កំពុងបោះបង់…') : t.L('Cancel this payment', 'បោះបង់ការទូទាត់នេះ')}
+                    </button>
+                  </div>
+                </div>
               ) : settled || secondsLeft === 0 ? (
                 <div className="space-y-3 text-center">
                   <p role="status">{paymentResult?.status === 'PAID'
                     ? t.L('Payment received. Check your subscription.', 'បានទទួលប្រាក់។ សូមពិនិត្យការជាវរបស់អ្នក។')
-                    : t.L('This QR code has ended. Do not pay with it. If you have already paid, we keep checking and your plan starts when Bakong confirms it.', 'កូដ QR នេះផុតកំណត់ហើយ។ សូមកុំបង់ប្រាក់តាមកូដនេះ។ បើអ្នកបានបង់រួចហើយ យើងបន្តពិនិត្យ ហើយគម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមនៅពេល Bakong បញ្ជាក់។')}</p>
+                    : t.L('This QR code has ended. Do not pay with it. If you have already paid, we keep checking and your plan starts when the payment is confirmed.', 'កូដ QR នេះផុតកំណត់ហើយ។ សូមកុំបង់ប្រាក់តាមកូដនេះ។ បើអ្នកបានបង់រួចហើយ យើងបន្តពិនិត្យ ហើយគម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមនៅពេលការទូទាត់ត្រូវបានបញ្ជាក់។')}</p>
                   {!settled && <button type="button" disabled={checkingStatus}
                     className="min-h-11 rounded-xl bg-accent px-4 text-on-accent"
                     onClick={() => void verifyNow(checkout.md5, true)}>
-                    {t.L('Check payment', 'ពិនិត្យការទូទាត់')}
+                    {t.L("I've paid — Check status", 'បានទូទាត់ហើយ — ពិនិត្យ')}
                   </button>}
                   {!paymentResult?.subscriptionActivated && !['PAID', 'FAILED'].includes(paymentResult?.status ?? '') && (
                     <div className="border-t border-hair pt-3">
@@ -796,12 +821,14 @@ export function BillingPage() {
                     </span>
                   </div>
 
-                  <p className="mt-2 text-center text-[12.5px] text-fg2">
-                    {t.L(
-                      'After you pay, the plan usually starts within a minute or two.',
-                      'ក្រោយពេលបង់ប្រាក់ គម្រោងជាធម្មតាចាប់ផ្ដើមក្នុងមួយ ឬពីរនាទី។',
-                    )}
-                  </p>
+                  {!bankLimit && (
+                    <p className="mt-2 text-center text-[12.5px] text-fg2">
+                      {t.L(
+                        'After you pay, the plan usually starts within a minute or two.',
+                        'ក្រោយពេលបង់ប្រាក់ គម្រោងជាធម្មតាចាប់ផ្ដើមក្នុងមួយ ឬពីរនាទី។',
+                      )}
+                    </p>
+                  )}
 
                   {/* Actions */}
                   <div className="mt-4 flex gap-2">

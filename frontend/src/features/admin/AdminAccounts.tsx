@@ -31,6 +31,8 @@ type PaymentRow = {
   createdAt: string;
   paidAt: string | null;
   confirmedBy?: string | null;
+  /** The buyer says they have paid and Bakong gives no answer. */
+  buyerPaidAt?: string | null;
 };
 type Customer = {
   userId: number;
@@ -84,8 +86,8 @@ export function AdminAccounts({ token }: { token: string }) {
 
 function useDay(withTime = false) {
   const { lang } = useLanguage();
-  return (value: string) =>
-    new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-GB', { dateStyle: 'medium', timeStyle: withTime ? 'short' : undefined, timeZone: 'Asia/Phnom_Penh' }).format(new Date(value));
+  const format = new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-GB', { dateStyle: 'medium', timeStyle: withTime ? 'short' : undefined, timeZone: 'Asia/Phnom_Penh' });
+  return (value: string, until?: string) => (until ? format.formatRange(new Date(value), new Date(until)) : format.format(new Date(value)));
 }
 
 function Listing({ list, empty, children }: { list: { data: unknown; failed: boolean; reload: () => void }; empty: boolean; children: ReactNode }) {
@@ -170,12 +172,12 @@ function Payments({ token }: { token: string }) {
   const day = useDay(true);
   const [asking, setAsking] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ id: number; text: string } | null>(null);
+  const [message, setMessage] = useState<{ id: number; text: string; top?: boolean } | null>(null);
   const [status, setStatus] = useState<'ALL' | 'PAID' | 'PENDING' | 'EXPIRED'>('ALL');
   const [page, setPage] = useState(0);
   const list = useAdminList<Page<PaymentRow>>(token, `payments?status=${status === 'ALL' ? '' : status}&page=${page}`);
 
-  async function confirm(id: number) {
+  async function confirm({ id, buyerPaidAt }: PaymentRow) {
     setBusy(true);
     setMessage(null);
     try {
@@ -188,6 +190,8 @@ function Payments({ token }: { token: string }) {
       if (!res.ok && res.status !== 409) throw new Error(String(res.status));
       setMessage({
         id,
+        // It was first in the list because of what the buyer said. Now it moves down, so the answer stays on top.
+        top: !!buyerPaidAt,
         text: res.ok
           ? t.L('Confirmed. The plan has started.', 'បានបញ្ជាក់។ គម្រោងបានចាប់ផ្ដើមហើយ។')
           : t.L('This payment was already confirmed.', 'ការទូទាត់នេះត្រូវបានបញ្ជាក់រួចហើយ។'),
@@ -231,8 +235,16 @@ function Payments({ token }: { token: string }) {
             { value: 'EXPIRED', label: labels.EXPIRED },
           ]}
         />
+        <p className="mt-2 text-[13px] leading-relaxed text-fg2">
+          {t.L(
+            'When a buyer says they paid and Bakong gives no answer, the payment comes first here. Administrators with a linked Telegram account or a confirmed email also get a message.',
+            'ពេលអ្នកទិញប្រាប់ថាបានបង់ហើយ តែ Bakong មិនឆ្លើយតប ការទូទាត់នោះបង្ហាញមុនគេនៅទីនេះ។ អ្នកគ្រប់គ្រងដែលបានភ្ជាប់ Telegram ឬបានបញ្ជាក់អ៊ីមែល ក៏ទទួលបានសារដែរ។',
+          )}
+        </p>
       </div>
-      {message && !list.data?.items.some((p) => p.id === message.id) && <p role="status" className="mb-2 text-[13.5px] text-fg2">{message.text}</p>}
+      {message && (message.top || !list.data?.items.some((p) => p.id === message.id)) && (
+        <p role="status" className="mb-2 text-[13.5px] font-medium">{t.L('Payment', 'ការទូទាត់លេខ')} {message.id}: {message.text}</p>
+      )}
       <Listing list={list} empty={list.data?.items.length === 0}>
         <ul aria-busy={list.waiting} className="divide-y divide-hair">
           {list.data?.items.map((p) => (
@@ -240,10 +252,15 @@ function Payments({ token }: { token: string }) {
               <div className="min-w-0">
                 <p className="break-words text-[14.5px] font-medium">{p.fullName} <span className="font-normal text-fg2">#{p.userId}</span></p>
                 <p className="[overflow-wrap:anywhere] text-[13px] leading-relaxed text-fg2">
-                  {p.contact ? `${p.contact} · ` : ''}{p.planCode} · {t.L('Created', 'បង្កើតនៅ')} {day(p.createdAt)}
+                  {t.L('Payment', 'ការទូទាត់លេខ')} {p.id} · {p.contact ? `${p.contact} · ` : ''}{p.planCode} · {t.L('Created', 'បង្កើតនៅ')} {day(p.createdAt)}
                   {p.paidAt && ` · ${labels.PAID} ${day(p.paidAt)}`}
                   {p.confirmedBy && ` · ${t.L('Confirmed by', 'បញ្ជាក់ដោយ')} ${p.confirmedBy}`}
                 </p>
+                {p.buyerPaidAt && (
+                  <p className="mt-1 inline-block rounded-lg bg-[var(--lvb-yellow)] px-2.5 py-1 text-[13px] font-medium text-[var(--lvc-yellow)]">
+                    {t.L('The buyer says they paid. Look for the money:', 'អ្នកទិញប្រាប់ថាបានបង់ហើយ។ សូមរកមើលប្រាក់៖')} {day(p.createdAt, p.buyerPaidAt)}
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-[14.5px] font-medium tabular-nums">{p.currency === 'USD' ? p.amount.toFixed(2) : p.amount} {p.currency}</span>
@@ -264,14 +281,14 @@ function Payments({ token }: { token: string }) {
                     )}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" disabled={busy} className={secondary} onClick={() => void confirm(p.id)}>
+                    <button type="button" disabled={busy} className={secondary} onClick={() => void confirm(p)}>
                       {t.L('Yes, I saw the money', 'បាទ/ចាស ខ្ញុំបានឃើញប្រាក់')}
                     </button>
                     <button type="button" disabled={busy} className={secondary} onClick={() => setAsking(null)}>{t.L('Not yet', 'មិនទាន់ទេ')}</button>
                   </div>
                 </div>
               )}
-              {message?.id === p.id && <p role="status" className="w-full text-[13.5px] text-fg2">{message.text}</p>}
+              {message?.id === p.id && !message.top && <p role="status" className="w-full text-[13.5px] text-fg2">{message.text}</p>}
             </li>
           ))}
         </ul>

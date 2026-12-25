@@ -177,12 +177,23 @@ test('only a press on the button asks the bank, and its own error text is never 
   assert.doesNotMatch(billing, /paymentResult\??\.message/);
 });
 
-test('no QR code is shown while Bakong cannot confirm payments, and an administrator is asked before confirming', () => {
+test('a buyer can pay while Bakong is blocked, and the QR code disappears once they say they paid', () => {
   const billing = source('features/billing/BillingPage.tsx');
-  assert.ok(billing.indexOf(') : bankLimit && !settled ? (') < billing.indexOf('src={qrDataUrl}'));
-  assert.match(billing, /startsWith\('BANK_LIMIT'\)/);
+  assert.match(billing, /personLooks = !settled && !!\(paymentResult \? paymentResult\.buyerPaidAt : checkout\?\.buyerPaidAt\)/);
+  const withoutCode = billing.indexOf(') : personLooks ? (');
+  assert.ok(withoutCode > 0 && withoutCode < billing.indexOf('src={qrDataUrl}'));
+  assert.match(billing, /You can still pay\. After that, press “I’ve paid”, and a person will look for your payment before your plan starts/);
+  assert.match(billing, /Do not pay again\. You can close this page/);
+  assert.match(billing, /void cancelPayment\(checkout\)/, 'a way back after pressing it by mistake');
+  assert.match(billing, /bankLimit && !settled && !personLooks && secondsLeft > 0/, 'never "you can pay" next to an ended QR code');
+  assert.doesNotMatch(billing, /wait until tomorrow|try again tomorrow/);
   assert.match(billing, /startedAt\.format\(new Date\(p\.createdAt\)\)/);
+});
+
+test('an administrator sees which payment to look for, and is asked before confirming', () => {
   const admin = source('features/admin/AdminAccounts.tsx');
+  assert.match(admin, /p\.buyerPaidAt && \(/);
+  assert.match(admin, /The buyer says they paid\. Look for the money/);
   assert.match(admin, /Did you see this/);
   assert.match(admin, /payments\/\$\{id\}\/confirm/);
 });
