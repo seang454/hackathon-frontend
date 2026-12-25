@@ -508,7 +508,7 @@ export function BillingPage() {
                     {/* Feature List */}
                     <ul className="mt-6 space-y-2.5 border-t border-hair pt-5 text-[13.5px] text-fg">
                       {plan.apiAccess && (
-                        <FeatureRow text={t.L('API access: 1000 requests per day', `ការប្រើ API៖ ${t.digits(1000)} សំណើ/ថ្ងៃ`)} />
+                        <FeatureRow text={t.L('API access: 1000 requests per day, with 100 AI answers', `ការប្រើ API៖ ${t.digits(1000)} សំណើ/ថ្ងៃ រួមទាំងចម្លើយ AI ${t.digits(100)}`)} />
                       )}
                       <FeatureRow
                         text={t.L(

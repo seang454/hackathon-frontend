@@ -14,14 +14,18 @@ const ADDRESSES = [
   { path: '/locations/17', en: 'One place by its code', kh: 'ទីតាំងមួយ តាមលេខកូដ' },
   { path: '/weather/current?code=17', en: 'Weather now', kh: 'អាកាសធាតុឥឡូវនេះ' },
   { path: '/weather/forecast?code=17', en: '7-day forecast, daily and hourly', kh: 'ការព្យាករណ៍ ៧ ថ្ងៃ តាមថ្ងៃ និងតាមម៉ោង' },
+  { path: '/farming/crops', en: 'Crops and their codes', kh: 'ដំណាំ និងលេខកូដ' },
+  { path: '/farming/advice?code=17&crop=RICE_WET', en: 'Watering, spraying and drying advice for a crop', kh: 'ដំបូន្មានស្រោចទឹក បាញ់ថ្នាំ និងហាលដំណាំ' },
+  { path: '/alerts?code=17', en: 'Weather warnings for this exact place code', kh: 'ការព្រមានអាកាសធាតុ សម្រាប់លេខកូដទីតាំងនេះ' },
+  { path: '/flood-risk?code=17', en: 'Flood estimate (experimental)', kh: 'ការប៉ាន់ស្មានទឹកជំនន់ (ពិសោធន៍)' },
 ];
 
 const ANSWERS = [
   { code: '401', en: 'The key is missing, wrong or deleted.', kh: 'គ្មានសោ សោខុស ឬត្រូវបានលុប។' },
   { code: '403', en: 'The plan has ended or has no API access.', kh: 'គម្រោងផុតកំណត់ ឬមិនរួមបញ្ចូល API។' },
-  { code: '404', en: 'No place has this code.', kh: 'គ្មានទីតាំងដែលមានលេខកូដនេះទេ។' },
+  { code: '404', en: 'No place or crop has this code.', kh: 'គ្មានទីតាំង ឬដំណាំដែលមានលេខកូដនេះទេ។' },
   { code: '429', en: 'Too many requests. Wait a minute, or until tomorrow if the daily limit is used up.', kh: 'សំណើច្រើនពេក។ សូមរង់ចាំមួយនាទី ឬដល់ថ្ងៃស្អែក បើអស់ចំនួនប្រចាំថ្ងៃ។' },
-  { code: '503', en: 'The weather source is not answering. Try again later.', kh: 'ប្រភពទិន្នន័យមិនឆ្លើយតប។ សូមសាកម្ដងទៀតពេលក្រោយ។' },
+  { code: '503', en: 'The weather source or the AI is not answering. Try again later.', kh: 'ប្រភពទិន្នន័យ ឬ AI មិនឆ្លើយតប។ សូមសាកម្ដងទៀតពេលក្រោយ។' },
 ];
 
 const code = 'block overflow-x-auto whitespace-pre rounded-xl bg-well p-3.5 font-mono text-[13px] leading-relaxed text-fg';
@@ -32,7 +36,7 @@ export function DevelopersPage() {
   return (
     <>
       <PageHeader title={t.L('Developer API', 'API សម្រាប់អ្នកអភិវឌ្ឍន៍')}>
-        {t.L('Read weather and forecasts from your own system.', 'អានអាកាសធាតុ និងការព្យាករណ៍ ពីប្រព័ន្ធរបស់អ្នក។')}
+        {t.L('Weather, farming advice, warnings and AI in your own system.', 'អាកាសធាតុ ដំបូន្មានកសិកម្ម ការព្រមាន និង AI ក្នុងប្រព័ន្ធរបស់អ្នក។')}
       </PageHeader>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-5">
         <div className="grid min-w-0 grid-cols-1 content-start gap-3 lg:gap-5">
@@ -68,6 +72,20 @@ export function DevelopersPage() {
             <p className="mt-2 text-[13.5px] leading-relaxed text-fg2">
               {t.L('Forecasts come from Open-Meteo (CC BY 4.0). Show their name and a link where you use this data:', 'ការព្យាករណ៍មកពី Open-Meteo (CC BY 4.0)។ សូមបង្ហាញឈ្មោះ និងតំណរបស់គេ នៅកន្លែងដែលអ្នកប្រើទិន្នន័យនេះ៖')}{' '}
               <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-accent hover:underline">open-meteo.com</a>
+            </p>
+          </SolidCard>
+          <SolidCard title={t.L('Ask the AI', 'សួរ AI')} note="POST · JSON">
+            <code className={code}>{`curl -X POST -H "X-Api-Key: YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"question":"Is it good to dry rice today?","code":"17"}' \\
+  "${BASE}/ai/ask"`}</code>
+            <p className="mt-3 text-[13.5px] leading-relaxed text-fg2">
+              {t.L('100 answers a day for one account, separate from your chats on the website. "code" and "crop" are optional. An answer can take many seconds. AI can be wrong, so tell your users that.', '១០០ ចម្លើយក្នុងមួយថ្ងៃ សម្រាប់គណនីមួយ ដាច់ពីការជជែកលើគេហទំព័រ។ "code" និង "crop" មិនចាំបាច់ទេ។ ចម្លើយអាចប្រើពេលច្រើនវិនាទី។ AI អាចឆ្លើយខុស ដូច្នេះសូមប្រាប់អ្នកប្រើរបស់អ្នក។')}
+            </p>
+          </SolidCard>
+          <SolidCard title={t.L('Warnings and floods', 'ការព្រមាន និងទឹកជំនន់')}>
+            <p className="text-[14px] leading-relaxed">
+              {t.L('These are automatic, not official warnings. An empty list does not mean that a place is safe or that it was checked. Always show our notice, the time and the source to your users, and tell them to follow the authorities.', 'ព័ត៌មានទាំងនេះស្វ័យប្រវត្តិ មិនមែនជាការព្រមានផ្លូវការទេ។ បញ្ជីទទេមិនមានន័យថាទីតាំងមានសុវត្ថិភាព ឬត្រូវបានពិនិត្យទេ។ សូមបង្ហាញសេចក្ដីជូនដំណឹង ពេលវេលា និងប្រភពជានិច្ច ហើយប្រាប់អ្នកប្រើឱ្យធ្វើតាមអាជ្ញាធរ។')}
             </p>
           </SolidCard>
           <SolidCard title={t.L('When it does not work', 'នៅពេលវាមិនដំណើរការ')}>
