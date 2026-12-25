@@ -407,6 +407,7 @@ export function LiveRadarPage() {
     setInspectCommune(null);
     setInspectVillage(null);
     setInspectorOpen(true);
+    if (!isWide) setLayersOpen(false);
   };
   const selectDistrict = (code: string) => {
     setInspectDistrict(code);
@@ -544,7 +545,10 @@ export function LiveRadarPage() {
           )}
           <button
             type="button"
-            onClick={() => setInspectorOpen((v) => !v)}
+            onClick={() => {
+              setInspectorOpen((v) => !v);
+              if (!isWide) setLayersOpen(false);
+            }}
             className={`v2-press min-h-9 rounded-full px-3.5 text-[13px] font-medium transition-colors ${
               inspectorOpen ? 'bg-accent text-on-accent' : 'bg-well text-fg hover:bg-fg/10'
             }`}
@@ -597,7 +601,10 @@ export function LiveRadarPage() {
           >
             <button
               type="button"
-              onClick={() => setLayersOpen((v) => !v)}
+              onClick={() => {
+                setLayersOpen((v) => !v);
+                if (!isWide) setInspectorOpen(false);
+              }}
               aria-expanded={layersOpen}
               className="pointer-events-auto flex items-center justify-between gap-2 rounded-full border border-white/15 bg-[#0c1821]/88 py-1.5 pl-1.5 pr-3.5 text-left text-[12.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-[#0c1821]"
             >

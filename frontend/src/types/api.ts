@@ -90,6 +90,8 @@ export interface Reading {
   pm10: number | null;
   usEpaIndex: number | null;
   uv: number | null;
+  /** The time of the UV index, if the source gives one. */
+  uvUpdated: string | null;
 }
 
 export type Scenario = 'normal' | 'storm' | 'heat';

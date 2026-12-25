@@ -426,7 +426,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
             </nav>
           )}
-      <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-3xl p-1.5 lg:hidden print:hidden">
+      <div aria-hidden="true" className="v2-bottom-fade lg:hidden print:hidden" />
+      <nav aria-label={t.L('Pages', 'ទំព័រ')} className="v2-glass v2-solid-bar fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 rounded-3xl p-1.5 lg:hidden print:hidden">
         {isHome ? (
           <ul className="flex">
             {HOME_PILL_NAV.map((item) => {

@@ -2,6 +2,8 @@
 import { useLanguage } from '@/providers/LanguageProvider';
 import { ageText } from '@/lib/domain/age';
 import { LoadingLines, MissingNote } from '@/components/ui/SolidCard';
+import { uvRating, uvTime } from '@/lib/domain/healthGuide';
+import type { Reading } from '@/types/api';
 import type { WeatherState } from '@/providers/WeatherProvider';
 
 /** V3 Last saved readings card with soft rounded 2-column metric tiles and plain-language hints. */
@@ -14,20 +16,12 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
     typeof v === 'number' && Number.isFinite(v) ? `${t.num(v, dec)}${unit}` : missing;
 
   // The reading is shown as it is, also at night. It is the latest value, not the highest of the day.
-  const uvInfo = (uv: number | null | undefined): { value: string; hint?: string; tone?: 'ok' | 'warn' | 'high' } => {
-    if (typeof uv !== 'number' || !Number.isFinite(uv)) return { value: missing };
-    const rounded = Math.round(uv);
-    const level: { label: string; tip?: string; tone: 'ok' | 'warn' | 'high' } =
-      rounded <= 2
-        ? { label: t.L('Low', 'ទាប'), tone: 'ok' }
-        : rounded <= 5
-          ? { label: t.L('Moderate', 'មធ្យម'), tip: t.L('Wear a hat', 'ពាក់មួក'), tone: 'ok' }
-          : rounded <= 7
-            ? { label: t.L('High', 'ខ្ពស់'), tip: t.L('Wear a hat and find shade', 'ពាក់មួក និងរកម្លប់'), tone: 'warn' }
-            : rounded <= 10
-              ? { label: t.L('Very high', 'ខ្ពស់ខ្លាំង'), tip: t.L('Avoid the midday sun', 'ជៀសវាងកម្ដៅថ្ងៃត្រង់'), tone: 'high' }
-              : { label: t.L('Extreme', 'ខ្ពស់បំផុត'), tip: t.L('Avoid the midday sun', 'ជៀសវាងកម្ដៅថ្ងៃត្រង់'), tone: 'high' };
-    return { value: `${t.num(rounded)} · ${level.label}`, hint: level.tip, tone: level.tone };
+  const uvInfo = (reading: Reading | undefined): { value: string; hint?: string; tone?: 'ok' | 'warn' | 'high' } => {
+    const rating = uvRating(reading?.uv);
+    if (!reading || rating.tone === 'none') return { value: missing };
+    const uvFrom = uvTime(reading);
+    const hint = [uvFrom && t.L(`Value from ${uvFrom}`, `តម្លៃម៉ោង ${t.digits(uvFrom)}`), rating.tip && t.pick(rating.tip)].filter(Boolean).join(' · ');
+    return { value: `${t.num(Math.round(reading.uv!))} · ${t.pick(rating.label)}`, hint: hint || undefined, tone: rating.tone === 'red' ? 'high' : rating.tone === 'yellow' ? 'warn' : 'ok' };
   };
 
   const humidityHint = (h: number | null | undefined) => {
@@ -48,7 +42,7 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
     return dir ? `${feel} · ${dir}` : feel;
   };
 
-  const uv = uvInfo(r?.uv);
+  const uv = uvInfo(r);
 
   return (
     <section
@@ -76,7 +70,7 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
 
           <dl className="mt-3 grid grid-cols-2 gap-2">
             <Tile label={t.L('Temperature', 'សីតុណ្ហភាព')} value={val(r.tempC, '°C', 1)} />
-            <Tile label={t.L('Feels like', 'អារម្មណ៍កម្ដៅ')} value={val(r.heatIndexC, '°C', 1)} />
+            <Tile label={t.L('Feels like', 'អារម្មណ៍កម្ដៅ')} value={val(r.feelsLikeC, '°C', 1)} />
             <Tile label={t.L('Rain', 'ភ្លៀង')} value={val(r.rainMm, ` ${t.unit.mm}`, 1)} />
             <Tile label={t.L('Humidity', 'សំណើម')} value={val(r.humidity, '%')} hint={humidityHint(r.humidity)} />
             <Tile label={t.L('Gusts', 'ខ្យល់កន្ត្រាក់')} value={val(r.gustKmh, ` ${t.unit.kmh}`)} />

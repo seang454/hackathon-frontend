@@ -1,4 +1,5 @@
 'use client';
+import { provinceTitle } from '@/lib/domain/placeNames';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useShell } from '@/components/layout/AppShell';
@@ -46,7 +47,7 @@ export function V3HomePage() {
 
   const subtitle = c
     ? t.pick(c.district) === t.pick(c.province)
-      ? t.L(`${c.province.en} province`, `ខេត្ត${c.province.kh}`)
+      ? t.pick(provinceTitle(c.province))
       : `${t.pick(c.district)}, ${t.pick(c.province)}`
     : ' ';
 

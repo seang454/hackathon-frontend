@@ -395,7 +395,7 @@ export default function CropPredictionPage() {
             <p className="mt-1 flex items-center gap-1.5 truncate text-[13.5px] text-fg2">
               <IconPin size={14} className="shrink-0 text-fg2" />
               <span className="truncate">
-                {exactLocationLabel || t.L('Click any province on the map or drill down on the right', 'ចុចលើខេត្តលើផែនទី ឬជ្រើសរើសតាមថ្នាក់នៅខាងស្តាំ')}
+                {exactLocationLabel || t.L('Tap a province on the map, or choose from the list.', 'ចុចលើខេត្តលើផែនទី ឬជ្រើសរើសពីបញ្ជី។')}
               </span>
               {activeVillagePin && (
                 <span className="ml-1 shrink-0 font-mono text-[12px] text-accent tabular-nums">

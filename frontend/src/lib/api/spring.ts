@@ -50,6 +50,7 @@ function hourlyPoints(hourly: Hourly | undefined, date: string, scenario: Scenar
   }
   return points;
 }
+const khmerDigits=(text:string)=>text.replace(/\d/g,d=>'០១២៣៤៥៦៧៨៩'[Number(d)]);
 type Shape = {properties:Record<string,unknown>; geometry:{type:string;coordinates:unknown}};
 type Ring = number[][];
 const point = (lon:number,lat:number) => ({x:Math.round((lon-102)*180), y:Math.round((14.8-lat)*190)});
@@ -153,7 +154,7 @@ export function springRepository(get= getJson):WeatherRepository {
         result[r.code]={tempC:r.temp_c,feelsLikeC:r.feelslike_c,heatIndexC:heatIndex(r.temp_c,r.humidity),
           humidity:r.humidity,rainMm:r.precip_mm,windKmh:r.wind_kph,gustKmh:r.gust_kph,windDir:r.wind_dir??'',
           cloud:r.cloud,condition:r.condition_text??'',updated:r.last_updated,pm25:r.pm2_5??null,
-          pm10:r.pm10??null,usEpaIndex:r.us_epa_index??null,uv:resolvedUv};
+          pm10:r.pm10??null,usEpaIndex:r.us_epa_index??null,uv:resolvedUv,uvUpdated:resolvedUv===null?null:r.uv_updated??null};
       }
       return pack(result,Object.values(result).map(r=>r.updated).sort().at(-1)??'');
     },
@@ -162,7 +163,9 @@ export function springRepository(get= getJson):WeatherRepository {
       const days=r.stale?[]:forecastDays({code,daily:r.forecast.daily,fetchedAt:r.fetchedAt},scenario);
       if(!days.length) throw Error('No recent forecast');
       const hourly=hourlyPoints(r.forecast.hourly,days[0].date,scenario);
-      if(hourly.length) days[0]={...days[0],hourly};
+      // The day must never look drier than one of its own hours.
+      const later=hourly.filter(h=>h.time>=hourly[0].time).map(h=>h.rainChance);
+      if(hourly.length) days[0]={...days[0],hourly,rainChance:Math.max(days[0].rainChance,...later)};
       return pack(days,r.fetchedAt);
     },
     provinceForecasts:async scenario=>{
@@ -183,9 +186,9 @@ export function springRepository(get= getJson):WeatherRepository {
       const readingCount=obs.filter(r=>fresh(parseReadingTime(r.last_updated)??0)).length;
       return pack([
         {kind:forecastCount===25?'ok':'warn',title:{en:'Live provincial forecasts (Open-Meteo)',kh:'ការព្យាករណ៍ខេត្តផ្ទាល់ (Open-Meteo)'},
-          detail:{en:forecastCount+' / 25',kh:forecastCount+' / 25'}},
+          detail:{en:forecastCount+' / 25',kh:khmerDigits(forecastCount+' / 25')}},
         {kind:readingCount===25?'ok':'warn',title:{en:'Live provincial readings (DataEF)',kh:'លេខវាស់ខេត្តផ្ទាល់ (DataEF)'},
-          detail:{en:readingCount+' / 25',kh:readingCount+' / 25'}},
+          detail:{en:readingCount+' / 25',kh:khmerDigits(readingCount+' / 25')}},
       ]);
     }
   };

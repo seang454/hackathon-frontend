@@ -160,6 +160,12 @@
   -webkit-backdrop-filter: none;
   background: color-mix(in srgb, var(--c-card) 94%, transparent);
 }
+/* Text that scrolls behind the bottom bar must not mix with its labels. */
+.v2-glass.v2-solid-bar { background: color-mix(in srgb, var(--c-card) 97%, transparent); }
+.v2-bottom-fade {
+  position: fixed; inset: auto 0 0; z-index: 39; height: calc(56px + env(safe-area-inset-bottom)); pointer-events: none;
+  background: linear-gradient(to top, var(--c-page) 35%, transparent);
+}
 @media (prefers-reduced-transparency: reduce) {
   .v2-glass, .glass, .glass-strong, .glass-card {
     backdrop-filter: none;
@@ -233,7 +239,7 @@ body::-webkit-scrollbar,
   transition: background-color 220ms var(--ease-out), border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
 }
 .liquid-glass-bar[data-scrolled='true'] {
-  background: rgb(255 255 255 / 0.86);
+  background: rgb(255 255 255 / 0.96);
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
   border-color: rgb(16 34 44 / 0.1);
@@ -245,7 +251,7 @@ body::-webkit-scrollbar,
   box-shadow: none;
 }
 :root[data-theme='dark'] .liquid-glass-bar[data-scrolled='true'] {
-  background: rgb(15 29 38 / 0.88);
+  background: rgb(15 29 38 / 0.97);
   border-color: rgb(255 255 255 / 0.12);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 8px 24px -10px rgb(0 0 0 / 0.45);
 }

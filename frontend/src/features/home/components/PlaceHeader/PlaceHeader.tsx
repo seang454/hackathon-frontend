@@ -1,4 +1,5 @@
 'use client';
+import { provinceTitle } from '@/lib/domain/placeNames';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { IconPin } from '@/components/ui/Icons';
@@ -27,7 +28,7 @@ export function PlaceHeader({ home, onChangePlace }: { home: WeatherState; onCha
             <h1 className="text-[28px] font-semibold leading-[1.45] lg:text-[38px]">
               {c ? t.pick(c) : home.communeError ? t.L('Place not loaded', 'មិនអាចបើកទីតាំងបាន') : t.L('Loading your place…', 'កំពុងបើកទីតាំង…')}
             </h1>
-            <p className="text-[15px] font-medium leading-relaxed lg:text-[17px]">{c ? (t.pick(c.district) === t.pick(c.province) ? t.L(`${c.province.en} province`, `ខេត្ត${c.province.kh}`) : `${t.pick(c.district)}, ${t.pick(c.province)}`) : ' '}</p>
+            <p className="text-[15px] font-medium leading-relaxed lg:text-[17px]">{c ? (t.pick(c.district) === t.pick(c.province) ? t.pick(provinceTitle(c.province)) : `${t.pick(c.district)}, ${t.pick(c.province)}`) : ' '}</p>
           </motion.div>
         </AnimatePresence>
         <button type="button" onClick={home.communeError ? home.retryCommune : onChangePlace} className={`${s.change} v2-press`}>
