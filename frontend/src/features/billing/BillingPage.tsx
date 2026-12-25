@@ -45,8 +45,14 @@ interface CheckoutResponse {
   status: string;
   bakongMode: string;
   pollIntervalMs: number;
+  /** Until when the server keeps checking this payment. */
   expiresAt: string;
+  /** Until when a banking app accepts the QR code. */
+  qrExpiresAt?: string;
 }
+
+const qrSecondsLeft = (c: CheckoutResponse) =>
+  Math.max(0, Math.ceil((Date.parse(c.qrExpiresAt ?? c.expiresAt) - Date.now()) / 1000)) || 0;
 
 interface PaymentStatus {
   md5: string;
@@ -119,7 +125,7 @@ export function BillingPage() {
   function reopen(payment: CheckoutResponse) {
     setErrorMsg(null);
     setPaymentResult(null);
-    setSecondsLeft(Math.max(0, Math.ceil((Date.parse(payment.expiresAt) - Date.now()) / 1000)) || 0);
+    setSecondsLeft(qrSecondsLeft(payment));
     setQrDataUrl(null);
     setCheckout(payment);
   }
@@ -133,7 +139,7 @@ export function BillingPage() {
     QRCode.toDataURL(checkout.khqrString, {
       width: 300,
       margin: 4,
-      errorCorrectionLevel: 'H',
+      errorCorrectionLevel: 'M',
       color: { dark: '#0b1f2a', light: '#ffffff' },
     })
       .then((url) => {
@@ -148,15 +154,12 @@ export function BillingPage() {
   }, [checkout?.khqrString]);
 
   useEffect(() => {
-    if (!checkout?.expiresAt || paymentResult?.subscriptionActivated) return;
-    const update = () => {
-      const diff = Math.max(0, Math.ceil((Date.parse(checkout.expiresAt) - Date.now()) / 1000));
-      setSecondsLeft(diff);
-    };
+    if (!checkout || paymentResult?.subscriptionActivated) return;
+    const update = () => setSecondsLeft(qrSecondsLeft(checkout));
     update();
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
-  }, [checkout?.expiresAt, paymentResult?.subscriptionActivated]);
+  }, [checkout, paymentResult?.subscriptionActivated]);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -261,7 +264,7 @@ export function BillingPage() {
         throw new Error(msg);
       }
       const data = (await res.json()) as CheckoutResponse;
-      setSecondsLeft(Math.max(0, Math.ceil((Date.parse(data.expiresAt) - Date.now()) / 1000)) || 0);
+      setSecondsLeft(qrSecondsLeft(data));
       setQrDataUrl(null);
       setCheckout(data);
     } catch (err) {
@@ -641,12 +644,22 @@ export function BillingPage() {
                 <div className="space-y-3 text-center">
                   <p role="status">{paymentResult?.status === 'PAID'
                     ? t.L('Payment received. Check your subscription.', 'បានទទួលប្រាក់។ សូមពិនិត្យការជាវរបស់អ្នក។')
-                    : t.L('Do not pay with this QR code anymore. If you have already paid, we keep checking and your plan starts when Bakong confirms it.', 'សូមកុំបង់ប្រាក់តាមកូដ QR នេះទៀត។ បើអ្នកបានបង់រួចហើយ យើងបន្តពិនិត្យ ហើយគម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមនៅពេល Bakong បញ្ជាក់។')}</p>
+                    : t.L('This QR code has ended. Do not pay with it. If you have already paid, we keep checking and your plan starts when Bakong confirms it.', 'កូដ QR នេះផុតកំណត់ហើយ។ សូមកុំបង់ប្រាក់តាមកូដនេះ។ បើអ្នកបានបង់រួចហើយ យើងបន្តពិនិត្យ ហើយគម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមនៅពេល Bakong បញ្ជាក់។')}</p>
                   {!settled && <button type="button" disabled={checkingStatus}
                     className="min-h-11 rounded-xl bg-accent px-4 text-on-accent"
                     onClick={() => void verifyNow(checkout.md5, true)}>
                     {t.L('Check payment', 'ពិនិត្យការទូទាត់')}
                   </button>}
+                  {!paymentResult?.subscriptionActivated && !['PAID', 'FAILED'].includes(paymentResult?.status ?? '') && (
+                    <div className="border-t border-hair pt-3">
+                      <p className="text-[13.5px] text-fg2">{t.L('Have not paid yet?', 'មិនទាន់បានបង់ប្រាក់ទេ?')}</p>
+                      <button type="button" disabled={checkingOutCode !== null}
+                        className="mt-2 min-h-11 rounded-xl border border-hair bg-well px-4 text-fg disabled:opacity-50"
+                        onClick={() => void startCheckout(checkout.planCode)}>
+                        {t.L('Make a new QR code', 'បង្កើតកូដ QR ថ្មី')}
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>
