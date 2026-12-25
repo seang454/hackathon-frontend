@@ -65,6 +65,10 @@ export function DevelopersPage() {
             <p className="mt-3 text-[13.5px] leading-relaxed text-fg2">
               {t.L('Check "stale" and "source" in each answer. When "stale" is true, the data is old. Forecasts are not official warnings.', 'សូមពិនិត្យ "stale" និង "source" ក្នុងចម្លើយនីមួយៗ។ បើ "stale" ជា true ទិន្នន័យនោះចាស់ហើយ។ ការព្យាករណ៍មិនមែនជាការព្រមានផ្លូវការទេ។')}
             </p>
+            <p className="mt-2 text-[13.5px] leading-relaxed text-fg2">
+              {t.L('Forecasts come from Open-Meteo (CC BY 4.0). Show their name and a link where you use this data:', 'ការព្យាករណ៍មកពី Open-Meteo (CC BY 4.0)។ សូមបង្ហាញឈ្មោះ និងតំណរបស់គេ នៅកន្លែងដែលអ្នកប្រើទិន្នន័យនេះ៖')}{' '}
+              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-accent hover:underline">open-meteo.com</a>
+            </p>
           </SolidCard>
           <SolidCard title={t.L('When it does not work', 'នៅពេលវាមិនដំណើរការ')}>
             <dl className="space-y-2 text-[14px] leading-relaxed">

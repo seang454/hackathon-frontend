@@ -121,8 +121,9 @@ function KeyList({ token }: { token: string }) {
         </p>
       ) : (
         <p className="rounded-2xl bg-well p-4 text-[14px] leading-relaxed">
-          {t.L('API access is part of the Business plan, which is not on sale yet.', 'ការប្រើ API ស្ថិតក្នុងគម្រោង Business ដែលមិនទាន់ដាក់លក់នៅឡើយ។')}
-          {data.keys.length > 0 && ` ${t.L('Your keys do not work now.', 'សោរបស់អ្នកមិនដំណើរការទេឥឡូវនេះ។')}`}
+          {t.L('API access is part of the Business plan.', 'ការប្រើ API ស្ថិតក្នុងគម្រោង Business។')}
+          {data.keys.length > 0 && ` ${t.L('Your keys do not work now.', 'សោរបស់អ្នកមិនដំណើរការទេឥឡូវនេះ។')}`}{' '}
+          <Link href="/billing" className="font-medium text-accent hover:underline">{t.L('See plans', 'មើលគម្រោង')}</Link>
         </p>
       )}
 
