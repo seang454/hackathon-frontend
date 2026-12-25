@@ -42,6 +42,15 @@ test('an alert the last check could not confirm is marked, not removed', () => {
   assert.equal(alertItem({ ...rain, lifecycle: 'UNVERIFIED' }).unconfirmed, true);
 });
 
+test('an AI explanation is kept apart from the fixed text and needs both languages', () => {
+  const item = alertItem({ ...rain, explanationEn: 'Walk slowly.', explanationKh: 'សូមដើរយឺតៗ។' });
+  assert.deepEqual(item.explanation, { en: 'Walk slowly.', kh: 'សូមដើរយឺតៗ។' });
+  assert.deepEqual(item.solution, alertItem(rain).solution);
+  for (const change of [{}, { explanationEn: 'Walk slowly.', explanationKh: null }]) assert.equal(alertItem({ ...rain, ...change }).explanation, undefined);
+  const bell = readFileSync(new URL('../src/components/layout/NotificationBell/NotificationBell.tsx', import.meta.url), 'utf8');
+  assert.match(bell, /AI explanation \(it can be wrong\)/);
+});
+
 // 37
 test('a failed request creates nothing and is not reported as clear', () => {
   assert.deepEqual(nextFeed(LOADING, null), { state: 'unavailable', data: [] });

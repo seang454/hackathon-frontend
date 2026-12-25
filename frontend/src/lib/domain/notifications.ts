@@ -19,6 +19,8 @@ export interface ApiWeatherAlert {
   solutionEn?: string | null;
   solutionKh?: string | null;
   aiAnalyzed?: boolean;
+  explanationEn?: string | null;
+  explanationKh?: string | null;
   provider?: string | null;
   evidenceKind?: string | null;
   evidenceScope?: string | null;
@@ -54,6 +56,8 @@ export interface NotifItem {
   happening: Text;
   impact?: Text;
   solution?: Text;
+  /** Written by AI and checked by the server. Always shown apart from the fixed text, with its own label. */
+  explanation?: Text;
   severity?: Text;
   /** Value, time, source and coverage. Only alerts have these. */
   facts?: { label: Text; value: Text }[];
@@ -177,6 +181,7 @@ export function alertItem(a: ApiWeatherAlert): NotifItem {
     happening: { en: a.happeningEn!, kh: a.happeningKh! },
     impact: pair(a.impactEn, a.impactKh),
     solution: pair(a.solutionEn, a.solutionKh),
+    explanation: pair(a.explanationEn, a.explanationKh),
     severity: SEVERITIES[a.severity],
     facts: [
       { label: { en: 'Value', kh: 'តម្លៃ' }, value: { en: `${value} (${span.en})`, kh: `${value} (${span.kh})` } },
