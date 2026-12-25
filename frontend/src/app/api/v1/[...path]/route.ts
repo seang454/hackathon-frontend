@@ -13,7 +13,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   const targetUrl = `${BACKEND_ORIGIN}/api/v1/${path.map(encodeURIComponent).join('/')}${search}`;
 
   const headers = new Headers();
-  for (const key of ['accept', 'authorization', 'content-type', 'accept-language']) {
+  for (const key of ['accept', 'authorization', 'content-type', 'accept-language', 'x-api-key']) {
     const val = request.headers.get(key);
     if (val) headers.set(key, val);
   }
@@ -39,7 +39,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   }
 
   const responseHeaders = new Headers();
-  for (const key of ['content-type', 'content-disposition', 'cache-control', 'x-accel-buffering', 'retry-after', 'www-authenticate']) {
+  for (const key of ['content-type', 'content-disposition', 'cache-control', 'x-accel-buffering', 'retry-after', 'x-daily-limit', 'x-daily-remaining', 'www-authenticate']) {
     const val = upstream.headers.get(key);
     if (val) responseHeaders.set(key, val);
   }
