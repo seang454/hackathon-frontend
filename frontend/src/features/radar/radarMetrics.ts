@@ -35,6 +35,20 @@ export const METRIC_FIELD: Record<RadarLayerId, keyof Reading | null> = {
   waves: null,
 };
 
+/**
+ * The province whose reading is shown: the selected one, or the user's own when none is selected.
+ * Never another province, even when this one has no reading.
+ */
+export function readingProvince<T extends { code: string }>(provinces: T[], selected: string | null, home: string): T | null {
+  const code = selected ?? home;
+  return provinces.find((p) => p.code === code) ?? null;
+}
+
+/** Our readings cover a whole province, so they always carry the province name, also under a commune or village. */
+export function provinceReadingLabel(name: string, lang: 'en' | 'kh'): string {
+  return lang === 'kh' ? `ទិន្នន័យខេត្ត៖ ${name}` : `Province reading: ${name}`;
+}
+
 export function metricValue(layer: RadarLayerId, r?: Reading): number | null {
   const field = METRIC_FIELD[layer];
   const value = r && field ? r[field] : null;
@@ -63,8 +77,7 @@ export function formatLayerMetric(
     aqi: ['Air quality (PM2.5)', 'គុណភាពខ្យល់ (PM2.5)'],
   };
   const label = lang === 'kh' ? labels[layer][1] : labels[layer][0];
-  if (METRIC_FIELD[layer] === null) return { label, value: lang === 'kh' ? 'គ្មានទិន្នន័យ' : 'No data' };
-  if (!r || val === null) return { label, value: '–' };
+  if (!r || val === null) return { label, value: lang === 'kh' ? 'គ្មានទិន្នន័យ' : 'No data' };
   switch (layer) {
     case 'temp':
     case 'feels':

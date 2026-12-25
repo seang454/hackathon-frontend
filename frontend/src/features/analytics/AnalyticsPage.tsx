@@ -48,12 +48,11 @@ interface ClimateSummary {
   locationNameKh: string;
   startDate: string;
   endDate: string;
-  avgMaxTempC: number;
-  avgMinTempC: number;
-  totalRainfallMm: number;
-  rainyDaysCount: number;
-  assessmentEn: string;
-  assessmentKh: string;
+  /** Null when the archive has no complete year. */
+  avgMaxTempC: number | null;
+  avgMinTempC: number | null;
+  totalRainfallMm: number | null;
+  rainyDaysCount: number | null;
 }
 
 interface CompareRow {
@@ -119,6 +118,7 @@ export function AnalyticsPage() {
   }, [leaderboard.data, lang]);
 
   const provinceList = provinces.data?.data ?? [];
+  const noData = t.L('No data', 'គ្មានទិន្នន័យ');
 
   function toggleCompare(code: string) {
     setCompareCodes((prev) => {
@@ -167,7 +167,7 @@ export function AnalyticsPage() {
         {/* shadcn/ui-style Area Chart: Temperature & Feels-Like Trend */}
         <SolidCard
           title={t.L('Temperature & Feels-Like Trend', 'ក្រាហ្វនិន្នាការសីតុណ្ហភាព និងអារម្មណ៍កម្ដៅ')}
-          note={t.L('Live PostgreSQL snapshots', 'ទិន្នន័យផ្ទាល់ពីប្រព័ន្ធ')}
+          note={t.L('Saved province readings', 'ទិន្នន័យខេត្តដែលបានរក្សាទុក')}
         >
           {history.loading ? (
             <LoadingLines lines={3} height={60} label={t.L('Loading chart…', 'កំពុងផ្ទុកក្រាហ្វ…')} />
@@ -265,7 +265,20 @@ export function AnalyticsPage() {
           >
             {leaderboard.loading ? (
               <LoadingLines lines={3} height={54} label={t.L('Loading rankings…', 'កំពុងផ្ទុកចំណាត់ថ្នាក់…')} />
+            ) : leaderboard.error ? (
+              <MissingNote
+                text={t.L('Could not load the ranking.', 'មិនអាចផ្ទុកចំណាត់ថ្នាក់បានទេ។')}
+                action={t.L('Try again', 'សាកម្ដងទៀត')}
+                onRetry={leaderboard.retry}
+              />
             ) : barData.length > 0 ? (
+              <>
+              <p className="text-[12.5px] text-fg2">
+                {t.L(
+                  `${leaderboard.data?.length ?? 0} of 25 provinces have recent data. Older readings are left out.`,
+                  `មាន ${t.digits(leaderboard.data?.length ?? 0)} ក្នុងចំណោម ២៥ ខេត្តដែលមានទិន្នន័យថ្មី។ ទិន្នន័យចាស់មិនត្រូវបានរាប់បញ្ចូលទេ។`,
+                )}
+              </p>
               <div className="h-[300px] w-full pt-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={barData} layout="vertical" margin={{ top: 4, right: 16, left: 10, bottom: 4 }}>
@@ -292,8 +305,9 @@ export function AnalyticsPage() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+              </>
             ) : (
-              <p className="text-[14px] text-fg2">{t.L('No ranking data available.', 'គ្មានទិន្នន័យចំណាត់ថ្នាក់។')}</p>
+              <p className="text-[14px] text-fg2">{t.L('No recent readings to rank.', 'គ្មានទិន្នន័យថ្មីសម្រាប់ចំណាត់ថ្នាក់ទេ។')}</p>
             )}
           </SolidCard>
 
@@ -323,23 +337,25 @@ export function AnalyticsPage() {
                 <dl className="grid grid-cols-2 gap-2">
                   <div className="rounded-xl bg-well p-3">
                     <dt className="text-[12px] text-fg2">{t.L('Avg Max Temp', 'សីតុណ្ហភាពអតិបរមា')}</dt>
-                    <dd className="text-[20px] font-bold tabular-nums">{t.num(climate.data.avgMaxTempC, 1)}°C</dd>
+                    <dd className="text-[20px] font-bold tabular-nums">{climate.data.avgMaxTempC === null ? noData : `${t.num(climate.data.avgMaxTempC, 1)}°C`}</dd>
                   </div>
                   <div className="rounded-xl bg-well p-3">
                     <dt className="text-[12px] text-fg2">{t.L('Avg Min Temp', 'សីតុណ្ហភាពអប្បបរមា')}</dt>
-                    <dd className="text-[20px] font-bold tabular-nums">{t.num(climate.data.avgMinTempC, 1)}°C</dd>
+                    <dd className="text-[20px] font-bold tabular-nums">{climate.data.avgMinTempC === null ? noData : `${t.num(climate.data.avgMinTempC, 1)}°C`}</dd>
                   </div>
                   <div className="rounded-xl bg-well p-3">
                     <dt className="text-[12px] text-fg2">{t.L('Total Rainfall', 'ទឹកភ្លៀងសរុប')}</dt>
-                    <dd className="text-[20px] font-bold tabular-nums">{t.num(climate.data.totalRainfallMm, 0)} {t.unit.mm}</dd>
+                    <dd className="text-[20px] font-bold tabular-nums">{climate.data.totalRainfallMm === null ? noData : `${t.num(climate.data.totalRainfallMm, 0)} ${t.unit.mm}`}</dd>
                   </div>
                   <div className="rounded-xl bg-well p-3">
                     <dt className="text-[12px] text-fg2">{t.L('Rainy Days', 'ចំនួនថ្ងៃភ្លៀង')}</dt>
-                    <dd className="text-[20px] font-bold tabular-nums">{t.digits(climate.data.rainyDaysCount)}</dd>
+                    <dd className="text-[20px] font-bold tabular-nums">{climate.data.rainyDaysCount === null ? noData : t.digits(climate.data.rainyDaysCount)}</dd>
                   </div>
                 </dl>
                 <p className="rounded-xl bg-well p-3.5 text-[13.5px] leading-relaxed text-fg2">
-                  {lang === 'kh' ? climate.data.assessmentKh : climate.data.assessmentEn}
+                  {[climate.data.avgMaxTempC, climate.data.avgMinTempC, climate.data.totalRainfallMm].includes(null)
+                    ? t.L('The archive has no complete year for some values, so we do not show them.', 'ទិន្នន័យប្រវត្តិមិនគ្រប់មួយឆ្នាំសម្រាប់តម្លៃខ្លះទេ ដូច្នេះយើងមិនបង្ហាញវាទេ។')
+                    : t.L('Calculated from every day of the year. A rainy day has at least 1 mm of rain.', 'គណនាពីគ្រប់ថ្ងៃក្នុងឆ្នាំ។ ថ្ងៃភ្លៀងមានទឹកភ្លៀងយ៉ាងតិច ១ ម.ម។')}
                 </p>
               </div>
             ) : (

@@ -115,7 +115,7 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
           </dl>
 
           <p className="mt-3 text-[13px] leading-relaxed text-fg2">
-            {t.L(`Provincial station reading covering all of ${province}.`, `លេខវាស់ស្ថានីយ៍សម្រាប់ខេត្ត${province}ទាំងមូល។`)}
+            {t.L(`One value for all of ${province}, from DataEF (source: WeatherAPI.com).`, `តម្លៃមួយសម្រាប់${province}ទាំងមូល ពី DataEF (ប្រភព៖ WeatherAPI.com)។`)}
           </p>
         </>
       ) : readingsLoading ? (

@@ -7,7 +7,7 @@ export function WhatIsReal() {
   const { t } = useLanguage();
   const rows: [string, string, string][] = [
     [t.L('Place names and borders', 'ឈ្មោះទីកន្លែង និងព្រំដែន'), t.L('Real', 'ពិត'), t.L('Official 2025 lists and mapped borders', 'បញ្ជីផ្លូវការឆ្នាំ ២០២៥ និងព្រំដែនលើផែនទី')],
-    [t.L('Live readings', 'លេខវាស់ផ្ទាល់'), t.L('Live', 'ផ្ទាល់'), t.L('Updates every 15 minutes from provincial weather stations', 'ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ ១៥ នាទី ពីស្ថានីយខេត្ត')],
+    [t.L('Current province weather', 'អាកាសធាតុខេត្តបច្ចុប្បន្ន'), t.L('From a weather service', 'ពីសេវាអាកាសធាតុ'), t.L('One value for each province from DataEF (source: WeatherAPI.com)', 'តម្លៃមួយសម្រាប់ខេត្តនីមួយៗ ពី DataEF (ប្រភព៖ WeatherAPI.com)')],
     [t.L('7-day & hourly forecast', 'ការព្យាករណ៍ ៧ ថ្ងៃ និងតាមម៉ោង'), t.L('Live', 'ផ្ទាល់'), t.L('Open-Meteo weather, soil, and flood forecasts', 'ការព្យាករណ៍អាកាសធាតុ ដី និងទឹកជំនន់ Open-Meteo')],
     [t.L('AI Advisor', 'ជំនួយការ AI'), t.L('Live AI + RAG', 'AI ផ្ទាល់ + ឯកសារ'), t.L('Grounded in Cambodia agricultural PDFs and live weather', 'ផ្អែកលើឯកសារកសិកម្មកម្ពុជា និងអាកាសធាតុផ្ទាល់')],
     [t.L('Storm and heat drills', 'សមយុទ្ធព្យុះ និងកម្ដៅ'), t.L('Practice', 'ហាត់សម'), t.L('Always marked “Drill, not real”', 'មានសញ្ញា “សមយុទ្ធ មិនមែនពិត” ជានិច្ច')],

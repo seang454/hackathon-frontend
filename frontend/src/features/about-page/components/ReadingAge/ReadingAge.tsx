@@ -17,15 +17,15 @@ export function ReadingAge() {
   const total = provinces.data?.data.length;
 
   return (
-    <SolidCard title={t.L('Live reading freshness', 'ភាពថ្មីនៃលេខវាស់ផ្ទាល់')}>
+    <SolidCard title={t.L('Age of the weather data', 'ភាពថ្មីនៃទិន្នន័យអាកាសធាតុ')}>
       {last && now !== null ? (
         <>
           <p className="text-[34px] font-semibold leading-[1.35] lg:text-[40px]">{ageText(last, now, t)}</p>
           <p className="mt-1 text-[16px] leading-relaxed">
             {first === last
               ? t.L(`Updated ${t.dateTime(last)}.`, `ធ្វើបច្ចុប្បន្នភាព ${t.dateTime(last)}។`)
-              : t.L(`Measured from ${t.dateTime(first)} to ${last.slice(11, 16)}.`, `វាស់ពី ${t.dateTime(first)} ដល់ ${t.digits(last.slice(11, 16))}។`)}{' '}
-            {t.L('Updates automatically every 15 minutes from live provincial stations.', 'ធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិរៀងរាល់ ១៥ នាទី ពីស្ថានីយអាកាសធាតុខេត្ត។')}
+              : t.L(`Data times from ${t.dateTime(first)} to ${last.slice(11, 16)}.`, `ទិន្នន័យពី ${t.dateTime(first)} ដល់ ${t.digits(last.slice(11, 16))}។`)}{' '}
+            {t.L('Province weather data from DataEF (source: WeatherAPI.com). We check for new data every 15 minutes.', 'ទិន្នន័យអាកាសធាតុខេត្តពី DataEF (ប្រភព៖ WeatherAPI.com)។ យើងពិនិត្យរកទិន្នន័យថ្មីរៀងរាល់ ១៥ នាទី។')}
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-x-5 border-t border-hair pt-3">
             <div>

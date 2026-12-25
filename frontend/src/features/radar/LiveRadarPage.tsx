@@ -10,7 +10,9 @@ import { useResource } from '@/hooks/useResource';
 import { useCommunesOf, useDistricts, useVillagesOf, type VillageItem } from '@/hooks/useWeatherData';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
-import { formatLayerMetric, METRIC_FIELD, metricValue, type RadarLayerId } from './radarMetrics';
+import {
+  formatLayerMetric, METRIC_FIELD, metricValue, provinceReadingLabel, readingProvince, type RadarLayerId,
+} from './radarMetrics';
 import type {
   CommunePin,
   ProvinceStation,
@@ -81,8 +83,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'temp',
     en: 'Temperature',
     kh: 'សីតុណ្ហភាព',
-    descEn: 'Live surface air temperature at 2 m above ground.',
-    descKh: 'សីតុណ្ហភាពខ្យល់ផ្ទាល់នៅកម្ពស់ ២ ម៉ែត្រពីដី។',
+    descEn: 'Air temperature for the whole province.',
+    descKh: 'សីតុណ្ហភាពខ្យល់សម្រាប់ខេត្តទាំងមូល។',
     unit: '°C',
     scale: [
       { label: '40°', color: '#dc2626' },
@@ -292,7 +294,7 @@ interface RainViewerResponse {
 
 export function LiveRadarPage() {
   const { t, lang, setLang } = useLanguage();
-  const { readings, commune, setCommuneCode } = useWeather();
+  const { readings, commune, communeCode, setCommuneCode } = useWeather();
   const isWide = useMediaQuery('(min-width: 768px)');
 
   const [mode, setMode] = useState<RadarMode>('global');
@@ -386,17 +388,11 @@ export function LiveRadarPage() {
   );
 
   const selectedStation = stations.find((s) => s.code === inspectProvince) ?? null;
-  const fallbackStation = stations.find((s) => s.code === '12') ?? stations[0] ?? null;
-  const activeReading = selectedStation?.reading ?? fallbackStation?.reading;
-  const activeLocationLabel = inspectVillage
-    ? lang === 'kh' ? inspectVillage.nameKh : inspectVillage.nameEn
-    : inspectCommune
-      ? lang === 'kh' ? inspectCommune.kh : inspectCommune.en
-      : selectedStation
-        ? lang === 'kh' ? selectedStation.nameKh : selectedStation.nameEn
-        : fallbackStation
-          ? lang === 'kh' ? fallbackStation.nameKh : fallbackStation.nameEn
-          : t.L('Cambodia', 'កម្ពុជា');
+  const readingStation = readingProvince(stations, inspectProvince, communeCode.slice(0, 2));
+  const activeReading = readingStation?.reading;
+  const readingLabel = readingStation
+    ? provinceReadingLabel(lang === 'kh' ? readingStation.nameKh : readingStation.nameEn, lang)
+    : '';
   const districtList = districtsRes.data?.data ?? [];
   const selectedDistrictObj = districtList.find((d) => d.code === inspectDistrict) ?? null;
   const communePins = useMemo<CommunePin[]>(
@@ -467,7 +463,7 @@ export function LiveRadarPage() {
         day: 'numeric',
         month: 'short',
       }).format(new Date(activeFrame.time * 1000))
-    : t.L('Live now', 'ផ្ទាល់ឥឡូវ');
+    : t.L('No radar image', 'គ្មានរូបភាពរ៉ាដា');
 
   return (
     <section className="glass-card flex h-[calc(100svh-24px)] w-full flex-col overflow-hidden rounded-3xl">
@@ -620,6 +616,10 @@ export function LiveRadarPage() {
               <span className="shrink-0 text-[11px] text-white/75">{layersOpen ? '✕' : '▾'}</span>
             </button>
 
+            {layersOpen && readingLabel && (
+              <p className="rounded-full bg-[#0c1821]/72 px-3 py-1 text-[11px] text-white/80 backdrop-blur-md">{readingLabel}</p>
+            )}
+
             {layersOpen &&
               RADAR_LAYERS.map((item) => {
                 const active = item.id === layer;
@@ -680,7 +680,7 @@ export function LiveRadarPage() {
               </p>
               <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-white/70">
                 <IconPin size={13} className="shrink-0" />
-                <span className="truncate">{activeLocationLabel}</span>
+                <span className="truncate">{readingLabel}</span>
               </p>
             </div>
           )}
@@ -736,6 +736,12 @@ export function LiveRadarPage() {
               </div>
 
               {/* Live weather snapshot for selected province */}
+              {selectedStation && (
+                <p className="bg-white/5 px-3.5 pt-2 text-[11.5px] text-white/75">
+                  {readingLabel}
+                  {!selectedStation.reading && ` · ${t.L('No data', 'គ្មានទិន្នន័យ')}`}
+                </p>
+              )}
               {selectedStation?.reading && (
                 <div className="grid grid-cols-3 gap-1.5 border-b border-white/15 bg-white/5 px-3 py-2 text-center text-[11.5px]">
                   <div className="rounded-2xl bg-white/8 py-1.5">
@@ -854,12 +860,11 @@ export function LiveRadarPage() {
                           {lang === 'kh' ? inspectCommune.kh : inspectCommune.en}
                           {selectedDistrictObj ? ` · ${t.pick(selectedDistrictObj)}` : ''}
                         </p>
-                        {activeReading && (
-                          <p className="mt-1 text-[11.5px] font-medium text-amber-200">
-                            {formatLayerMetric(layer, activeReading, lang).label}:{' '}
-                            {formatLayerMetric(layer, activeReading, lang).value}
-                          </p>
-                        )}
+                        <p className="mt-1 text-[11.5px] text-white/80">{readingLabel}</p>
+                        <p className="text-[11.5px] font-medium text-amber-200">
+                          {formatLayerMetric(layer, activeReading, lang).label}:{' '}
+                          {formatLayerMetric(layer, activeReading, lang).value}
+                        </p>
                         {activeVillagePin && (
                           <p className="mt-0.5 font-mono text-[11px] text-cyan-300/90">
                             {activeVillagePin.lat.toFixed(4)}°N, {activeVillagePin.lng.toFixed(4)}°E
@@ -937,8 +942,8 @@ export function LiveRadarPage() {
                 ) : (
                   <span className="flex-1 text-[12px] text-white/75">
                     {t.L(
-                      `Live animated wind & ${activeLayerDef.en.toLowerCase()} across 25 Cambodia provinces`,
-                      `ចលនាខ្យល់ និង${activeLayerDef.kh}ផ្ទាល់ទូទាំង ២៥ ខេត្តកម្ពុជា`,
+                      'Illustration drawn from one reading for each province',
+                      'រូបភាពគំនូរពីទិន្នន័យមួយសម្រាប់ខេត្តនីមួយៗ',
                     )}
                   </span>
                 )}
