@@ -126,6 +126,8 @@ function DayRow({
           >
             <LevelIcon level={level} size={14} className="shrink-0" />
             {t.pick(LEVELS[level])}
+            {/* A sunny day can still be a warning, for example because of strong wind. */}
+            {alerts.length > 0 && `${t.L(': ', '៖ ')}${alerts.map((a) => t.pick(ALERT_TITLE[a.type])).join(t.L(', ', ' '))}`}
           </span>
         </span>
 

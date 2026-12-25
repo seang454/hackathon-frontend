@@ -32,7 +32,7 @@ export function ProvinceList({ rows }: { rows: Row[] }) {
     { key: 'reading', label: t.L('At last reading', 'នៅពេលវាស់ចុងក្រោយ') },
     { key: 'temp', label: t.L('Temp °C', 'សីតុណ្ហភាព °C'), number: true },
     { key: 'rain', label: t.L('Rain mm', 'ភ្លៀង ម.ម'), number: true },
-    { key: 'gust', label: t.L('Gusts km/h', 'ខ្យល់ គ.ម/ម៉ោង'), number: true },
+    { key: 'gust', label: t.L('Gusts km/h', 'ខ្យល់កន្ត្រាក់ គ.ម/ម៉ោង'), number: true },
     { key: 'pm25', label: 'PM2.5', number: true },
   ];
   const none = t.L('Missing', 'គ្មាន');
@@ -72,7 +72,7 @@ export function ProvinceList({ rows }: { rows: Row[] }) {
             <tbody>
               {sorted.map(({ province: p, reading: r, forecast, last }) => (
                 <tr key={p.code} className="relative border-b border-hair last:border-0 hover:bg-well" data-serious={isSerious(forecast) || undefined}>
-                  <th scope="row" className="h-12 pl-5 pr-2 text-left font-semibold">
+                  <th scope="row" className="h-12 whitespace-nowrap pl-5 pr-2 text-left font-semibold">
                     <Link href={`/map?province=${p.code}`} className="flex min-h-12 items-center after:absolute after:inset-0">
                       {t.pick(p)}
                       {p.code === provinceOf && <span className="ml-2 text-[13px] font-medium text-fg2">{t.L('yours', 'របស់អ្នក')}</span>}
@@ -115,7 +115,7 @@ export function ProvinceList({ rows }: { rows: Row[] }) {
                   <span className="mt-1.5 grid grid-cols-4 gap-2">
                     <Cell label={t.L('Temp', 'កម្ដៅ')} value={val(r?.tempC) + (r ? '°' : '')} />
                     <Cell label={t.L('Rain mm', 'ភ្លៀង ម.ម')} value={val(r?.rainMm)} />
-                    <Cell label={t.L('Gusts', 'ខ្យល់')} value={val(r?.gustKmh, 0)} />
+                    <Cell label={t.L('Gusts', 'កន្ត្រាក់')} value={val(r?.gustKmh, 0)} />
                     <Cell label="PM2.5" value={val(r?.pm25)} />
                   </span>
                   {last !== 'green' && <span className="mt-1 flex items-center gap-1.5 text-[13px] text-fg2">{t.L('At last reading:', 'នៅពេលវាស់៖')} <LevelLabel level={last} /></span>}

@@ -30,7 +30,7 @@ export function SavedReadings({ home }: { home: WeatherState }) {
             <Row label={t.L('Fine dust PM2.5', 'ធូលីល្អិត PM2.5')} value={val(r.pm25, ' µg/m³', 1)} />
             <Row label="UV" value={val(r.uv, '')} />
           </dl>
-          <p className="mt-3 text-[13px] leading-relaxed text-fg2">{t.L(`From DataEF. One reading covers all of ${province}.`, `ប្រភព DataEF។ លេខវាស់មួយសម្រាប់ខេត្ត${province}ទាំងមូល។`)}</p>
+          <p className="mt-3 text-[13px] leading-relaxed text-fg2">{t.L(`From DataEF. One reading covers all of ${province}.`, `ប្រភព DataEF។ លេខវាស់មួយសម្រាប់${province}ទាំងមូល។`)}</p>
         </>
       ) : readingsLoading ? (
         <LoadingLines label={t.L('Loading the last readings…', 'កំពុងបើកលេខវាស់ចុងក្រោយ…')} />

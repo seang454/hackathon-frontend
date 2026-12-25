@@ -324,7 +324,7 @@ export function AnalyticsPage() {
                       year === y ? 'bg-accent text-on-accent' : 'bg-well text-fg2 hover:text-fg'
                     }`}
                   >
-                    {y}
+                    {t.digits(y)}
                   </button>
                 ))}
               </div>

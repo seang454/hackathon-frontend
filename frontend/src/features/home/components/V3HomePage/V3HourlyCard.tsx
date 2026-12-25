@@ -37,7 +37,7 @@ export function V3HourlyCard({ home }: { home: WeatherState }) {
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[17px] font-medium leading-snug">{t.L('Upcoming hours', 'ម៉ោងបន្ទាប់')}</h2>
         <p className="text-[13px] text-fg2">
-          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : t.L('Every 3 hours', 'រៀងរាល់ ៣ ម៉ោង')}
+          {drill ? t.L('Drill numbers', 'លេខសមយុទ្ធ') : home.commune ? t.L(`Every 3 hours, forecast for ${home.commune.en}`, `រៀងរាល់ ៣ ម៉ោង ព្យាករណ៍សម្រាប់${home.commune.kh}`) : t.L('Every 3 hours', 'រៀងរាល់ ៣ ម៉ោង')}
         </p>
       </div>
 
@@ -63,7 +63,7 @@ export function V3HourlyCard({ home }: { home: WeatherState }) {
           </ol>
           <div aria-live="polite" aria-atomic="true" className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-hair pt-3 text-sm leading-relaxed">
             <strong>{active.time < hours[0].time ? t.L('Tomorrow', 'ថ្ងៃស្អែក') : t.L('Today', 'ថ្ងៃនេះ')} {t.digits(active.time)}</strong>
-            <span className="text-fg2">{t.L('Rain chance', 'ឱកាសភ្លៀង')} <b className="text-fg">{t.num(active.rainChance)}%</b></span>
+            <span className="text-fg2">{t.L('Rain chance in this hour', 'ឱកាសភ្លៀងក្នុងម៉ោងនេះ')} <b className="text-fg">{t.num(active.rainChance)}%</b></span>
             <span className="text-fg2">{t.L('Rain', 'ភ្លៀង')} <b className="text-fg">{t.num(active.rainMm, 1)} {t.unit.mm}</b></span>
           </div>
         </>

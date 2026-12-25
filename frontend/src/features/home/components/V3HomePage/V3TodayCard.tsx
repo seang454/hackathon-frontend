@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { ageText } from '@/lib/domain/age';
+import { provinceTitle } from '@/lib/domain/placeNames';
 import { IconDrop, IconUmbrella, IconWind } from '@/components/ui/Icons';
 import { AnimatedNumber } from '@/components/motion';
 import { LoadingLines, MissingNote } from '@/components/ui/SolidCard';
@@ -123,8 +124,16 @@ export function V3TodayCard({ home }: { home: WeatherState }) {
           <dl className="mt-4 grid grid-cols-3 gap-2">
             <StatTile icon={<IconWind size={16} />} label={reading?.windKmh == null ? t.L('Peak gust', 'ខ្យល់កន្ត្រាក់') : t.L('Wind', 'ខ្យល់')} value={windVal} />
             <StatTile icon={<IconDrop size={16} />} label={t.L('Humidity', 'សំណើម')} value={humidityVal} />
-            <StatTile icon={<IconUmbrella size={16} />} label={t.L('Rain chance', 'ឱកាសភ្លៀង')} value={rainChanceVal} />
+            <StatTile icon={<IconUmbrella size={16} />} label={t.L('Rain chance today', 'ឱកាសភ្លៀងថ្ងៃនេះ')} value={rainChanceVal} />
           </dl>
+          {hasLiveTemp && home.commune && (
+            <p className="mt-3 text-[13px] leading-relaxed text-fg2">
+              {t.L(
+                `Now, wind and humidity: one reading for all of ${home.commune.province.en}. High, low and rain chance: the forecast for ${home.commune.en}.`,
+                `ឥឡូវនេះ ខ្យល់ និងសំណើម៖ លេខមួយសម្រាប់${provinceTitle(home.commune.province).kh}ទាំងមូល។ ក្ដៅបំផុត ទាបបំផុត និងឱកាសភ្លៀង៖ ការព្យាករណ៍សម្រាប់${home.commune.kh}។`,
+              )}
+            </p>
+          )}
         </>
       ) : forecastLoading ? (
         <div className="mt-4">

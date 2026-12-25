@@ -1,4 +1,5 @@
 'use client';
+import { provinceTitle } from '@/lib/domain/placeNames';
 import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
@@ -103,6 +104,36 @@ export function MapPage() {
         ? t.L('Drill numbers, not real', 'លេខសមយុទ្ធ មិនមែនពិត')
         : t.L('Forecast', 'ការព្យាករណ៍');
 
+  const layers = (
+    <div
+      role="group"
+      aria-label={t.L('Map layers', 'ស្រទាប់ផែនទី')}
+      className="v2-glass pointer-events-auto flex items-center gap-1 rounded-2xl p-1 shadow-lg"
+    >
+      {(
+        [
+          { id: 'street', label: t.L('Map', 'ផែនទី') },
+          { id: 'satellite', label: t.L('Satellite', 'ផ្កាយរណប') },
+          { id: 'vector', label: t.L('Vector', 'វ៉ិចទ័រ') },
+        ] as const
+      ).map((opt) => (
+        <button
+          key={opt.id}
+          type="button"
+          onClick={() => setMapStyle(opt.id)}
+          aria-pressed={mapStyle === opt.id}
+          className={`rounded-xl px-3 py-1.5 text-[13px] font-semibold transition ${
+            mapStyle === opt.id
+              ? 'bg-accent text-on-accent shadow-sm'
+              : 'text-fg hover:bg-well'
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <>
       <PageHeader title={t.L('Map', 'ផែនទី')}>{t.L('Tap a province, then a commune.', 'ចុចលើខេត្ត រួចចុចលើឃុំ សង្កាត់។')}</PageHeader>
@@ -192,35 +223,11 @@ export function MapPage() {
             </div>
             <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[500] flex flex-wrap items-end justify-between gap-2">
               <p className="v2-glass pointer-events-auto max-w-[60%] rounded-xl px-3 py-1.5 text-[13px] font-semibold leading-snug text-fg">{note}</p>
-              <div
-                role="group"
-                aria-label={t.L('Map layers', 'ស្រទាប់ផែនទី')}
-                className="v2-glass pointer-events-auto flex items-center gap-1 rounded-2xl p-1 shadow-lg"
-              >
-                {(
-                  [
-                    { id: 'street', label: t.L('Map', 'ផែនទី') },
-                    { id: 'satellite', label: t.L('Satellite', 'ផ្កាយរណប') },
-                    { id: 'vector', label: t.L('Vector', 'វ៉ិចទ័រ') },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setMapStyle(opt.id)}
-                    aria-pressed={mapStyle === opt.id}
-                    className={`rounded-xl px-3 py-1.5 text-[13px] font-semibold transition ${
-                      mapStyle === opt.id
-                        ? 'bg-accent text-on-accent shadow-sm'
-                        : 'text-fg hover:bg-well'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              <div className="hidden lg:block">{layers}</div>
             </div>
           </div>
+          {/* On a phone the bottom bar would cover these buttons inside the map. */}
+          <div className="flex justify-center border-t border-hair p-3 lg:hidden">{layers}</div>
         </section>
 
         <div className="grid min-w-0 content-start gap-3 lg:gap-5">
@@ -237,7 +244,7 @@ export function MapPage() {
               <LevelLegend
                 shapes={!inCountry}
                 counts={loading && source === 'forecast' ? null : countLevels(areas.map((a) => a.level))}
-                of={inCountry ? t.L('Number of provinces. Each uses a provincial forecast point.', 'ចំនួនខេត្ត។ ទិន្នន័យតាមខេត្ត។') : t.L(`Number of communes in ${provinceShape?.en ?? ''}`, `ចំនួនឃុំ សង្កាត់ក្នុងខេត្ត${provinceShape?.kh ?? ''}`)}
+                of={inCountry ? t.L('Number of provinces. Each uses a provincial forecast point.', 'ចំនួនខេត្ត។ ទិន្នន័យតាមខេត្ត។') : t.L(`Number of communes in ${provinceShape?.en ?? ''}`, `ចំនួនឃុំ សង្កាត់ក្នុង${provinceShape ? provinceTitle(provinceShape).kh : ''}`)}
               />
             </div>
           </SolidCard>

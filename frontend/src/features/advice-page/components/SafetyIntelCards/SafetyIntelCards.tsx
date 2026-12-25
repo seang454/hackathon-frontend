@@ -1,7 +1,10 @@
 'use client';
+import type { ReactNode } from 'react';
 import { SolidCard, LoadingLines } from '@/components/ui/SolidCard';
 import { useResource } from '@/hooks/useResource';
 import { getJson } from '@/lib/api/client';
+import { ageText } from '@/lib/domain/age';
+import { heatRating, uvRating, uvTime, type Tone } from '@/lib/domain/healthGuide';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
 
@@ -15,18 +18,6 @@ interface FloodRisk {
   riskLevel: string;
   adviceEn: string;
   adviceKh: string;
-}
-
-interface HealthGuide {
-  locationCode: string;
-  feelslikeC: number | null;
-  uv: number | null;
-  pm25: number | null;
-  heatLevel: string;
-  uvLevel: string;
-  aqiLevel: string;
-  adviceEn: string[];
-  adviceKh: string[];
 }
 
 interface MarineSafety {
@@ -59,18 +50,23 @@ const LEVEL_TEXT: Record<string, [string, string]> = {
   INLAND_OR_UNAVAILABLE: ['No sea data here', 'គ្មានទិន្នន័យសមុទ្រនៅទីនេះ'],
 };
 
+function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
+  const style = tone === 'none' ? { background: 'var(--c-well)', color: 'var(--c-fg2)' } : { background: `var(--lvb-${tone})`, color: `var(--lvc-${tone})` };
+  return <span className="rounded-full px-2.5 py-0.5 text-[12px] font-semibold leading-relaxed" style={style}>{children}</span>;
+}
+
 /** Live Flood Risk (GloFAS), Health/UV/PM2.5 Guide, and Coastal Marine Safety cards. */
 export function SafetyIntelCards() {
   const { t, lang } = useLanguage();
-  const { communeCode } = useWeather();
+  const { communeCode, reading, readingsLoading, now } = useWeather();
+  const heat = heatRating(reading?.feelsLikeC);
+  const uv = uvRating(reading?.uv);
+  const uvFrom = reading && uvTime(reading);
   const code = communeCode || '12';
   const levelText = (level: string) => (LEVEL_TEXT[level] ? t.L(...LEVEL_TEXT[level]) : level);
 
   const flood = useResource(`intel:flood:${code}`, () =>
     getJson<FloodRisk>(`/alerts/flood-risk?code=${encodeURIComponent(code)}`),
-  );
-  const health = useResource(`intel:health:${code}`, () =>
-    getJson<HealthGuide>(`/weather/health-guide?code=${encodeURIComponent(code)}`),
   );
   const marine = useResource(`intel:marine:${code}`, () =>
     getJson<MarineSafety>(`/weather/marine?code=${encodeURIComponent(code)}`),
@@ -120,32 +116,25 @@ export function SafetyIntelCards() {
         )}
       </SolidCard>
 
-      {/* Health / Heat / UV / PM2.5 Guide */}
-      <SolidCard
-        title={t.L('Health, UV & air guide', 'សុខភាព កាំរស្មី UV និងខ្យល់')}
-        note={t.L('Province data, DataEF', 'ទិន្នន័យខេត្ត DataEF')}
-      >
-        {health.loading ? (
-          <LoadingLines lines={2} height={36} label={t.L('Loading health guide…', 'កំពុងផ្ទុក…')} />
-        ) : health.data ? (
+      {/* Health: the same province reading as on the Home page, so both pages always show the same numbers. */}
+      <SolidCard title={t.L('Health, UV & air guide', 'សុខភាព កាំរស្មី UV និងខ្យល់')} note={t.L('Province data, DataEF', 'ទិន្នន័យខេត្ត DataEF')}>
+        {reading ? (
           <div className="space-y-2.5 text-[14px]">
             <div className="flex flex-wrap gap-1.5">
-              <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-bold" style={levelStyle(health.data.heatLevel)}>
-                {t.L('Heat', 'កម្ដៅ')}: {levelText(health.data.heatLevel)}
-              </span>
-              <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-bold" style={levelStyle(health.data.uvLevel)}>
-                UV: {levelText(health.data.uvLevel)}
-              </span>
-              <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-bold" style={levelStyle('UNKNOWN')}>
-                PM2.5: {typeof health.data.pm25 === 'number' ? `${t.num(health.data.pm25, 1)} µg/m³` : levelText('UNKNOWN')}
-              </span>
+              <Pill tone={heat.tone}>{t.L('Heat', 'កម្ដៅ')}: {t.pick(heat.label)}</Pill>
+              <Pill tone={uv.tone}>UV: {uv.tone === 'none' ? '' : `${t.num(Math.round(reading.uv!))} · `}{t.pick(uv.label)}{uvFrom && ` (${t.digits(uvFrom)})`}</Pill>
+              <Pill tone="none">PM2.5: {reading.pm25 === null ? t.L('Missing', 'គ្មានទិន្នន័យ') : `${t.num(reading.pm25, 1)} µg/m³`}</Pill>
             </div>
             <ul className="space-y-1 text-[13.5px] leading-relaxed text-fg2">
-              {(lang === 'kh' ? health.data.adviceKh : health.data.adviceEn).slice(0, 3).map((tip) => (
-                <li key={tip}>• {tip}</li>
-              ))}
+              {heat.tip && <li>• {t.pick(heat.tip)}</li>}
+              {uv.tip && <li>• {t.pick(uv.tip)}</li>}
+              {heat.tone === 'green' && uv.tone === 'green' && !uv.tip && <li>• {t.L('Nothing special for heat or sun right now.', 'ឥឡូវនេះ គ្មានអ្វីពិសេសអំពីកម្ដៅ ឬពន្លឺថ្ងៃទេ។')}</li>}
+              {reading.pm25 !== null && <li>• {t.L('PM2.5 is the latest value. A health level needs the average of 24 hours, so none is given.', 'PM2.5 គឺជាតម្លៃចុងក្រោយ។ កម្រិតសុខភាពត្រូវការមធ្យម ២៤ ម៉ោង ដូច្នេះមិនមានការចាត់ថ្នាក់ទេ។')}</li>}
             </ul>
+            {now !== null && <p className="text-[13px] text-fg2">{t.L('One value for the whole province', 'តម្លៃមួយសម្រាប់ខេត្តទាំងមូល')} · {ageText(reading.updated, now, t)}</p>}
           </div>
+        ) : readingsLoading ? (
+          <LoadingLines lines={2} height={36} label={t.L('Loading health guide…', 'កំពុងផ្ទុក…')} />
         ) : (
           <p className="text-[14px] text-fg2">{t.L('Health guide unavailable.', 'គ្មានទិន្នន័យសុខភាព។')}</p>
         )}

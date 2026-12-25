@@ -1,4 +1,5 @@
 'use client';
+import { provinceTitle } from '@/lib/domain/placeNames';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
@@ -14,7 +15,7 @@ export function AdvicePage() {
   const { commune } = useWeather();
   return (
     <>
-      <PageHeader title={t.L('Advice', 'ដំបូន្មាន')}>{commune ? t.L(`For ${commune.en}, ${commune.province.en}`, `សម្រាប់${commune.kh} ខេត្ត${commune.province.kh}`) : t.L('Loading your place…', 'កំពុងបើកទីតាំង…')}</PageHeader>
+      <PageHeader title={t.L('Advice', 'ដំបូន្មាន')}>{commune ? t.L(`For ${commune.en}, ${commune.province.en}`, `សម្រាប់${commune.kh} ${provinceTitle(commune.province).kh}`) : t.L('Loading your place…', 'កំពុងបើកទីតាំង…')}</PageHeader>
       <div className="grid grid-cols-1 gap-3 lg:gap-5">
         <WarningStrip />
         <SafetyIntelCards />

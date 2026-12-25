@@ -789,6 +789,13 @@ export function AiChatPage() {
         {/* Top Chat Header */}
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-hair pb-3.5">
           <div className="flex flex-wrap items-center gap-2">
+            {/* This page has no bar at the bottom. On a computer the open history already holds this link. */}
+            <Link
+              href="/"
+              className={`v2-press inline-flex min-h-9 items-center gap-1 rounded-full bg-well px-3 text-[13px] font-semibold text-fg hover:bg-fg/10 ${historyOpen ? 'lg:hidden' : ''}`}
+            >
+              ← {t.L('Home', 'ទំព័រដើម')}
+            </Link>
             {/* Sidebar Toggle (Desktop) */}
             <button
               type="button"
@@ -816,16 +823,8 @@ export function AiChatPage() {
               {t.L('History', 'ប្រវត្តិ')}
             </button>
 
-            {!historyOpen && (
-              <Link
-                href="/"
-                className="v2-press hidden min-h-9 items-center gap-1 rounded-full bg-well px-3 text-[13px] font-semibold text-fg hover:bg-fg/10 lg:inline-flex"
-              >
-                ← {t.L('Home', 'ទំព័រដើម')}
-              </Link>
-            )}
 
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-well px-3 py-1.5 text-[13px] font-semibold text-fg">
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-well px-3 py-1.5 text-[13px] font-semibold text-fg">
               <IconSparkles size={15} className="text-accent" />
               {t.L('Cambodia Agri-AI · RAG', 'ជំនួយការ AI កសិកម្ម')}
             </span>
