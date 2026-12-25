@@ -169,3 +169,10 @@ test('an unfinished payment can be cancelled, and one that was paid is shown as 
   assert.match(billing, /billing\/cancel\/\$\{encodeURIComponent\(payment\.md5\)\}/);
   assert.match(billing, /if \(data\.subscriptionActivated\) \{\s+reopen\(payment\);\s+setPaymentResult\(data\);/);
 });
+
+test('only a press on the button asks the bank, and its own error text is never shown', () => {
+  const billing = source('features/billing/BillingPage.tsx');
+  assert.match(billing, /manual \? '\?ask=true' : ''/);
+  assert.match(billing, /notice === 'BANK_LIMIT'/);
+  assert.doesNotMatch(billing, /paymentResult\??\.message/);
+});

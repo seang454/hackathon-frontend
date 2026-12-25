@@ -62,6 +62,8 @@ interface PaymentStatus {
   paidAt: string | null;
   expiresAt: string | null;
   message: string;
+  /** BANK_LIMIT: Bakong cannot be asked anymore today. */
+  notice?: string | null;
 }
 
 export function BillingPage() {
@@ -223,7 +225,7 @@ export function BillingPage() {
       activeCheck.current = controller;
       setCheckingStatus(true);
       try {
-        const res = await fetch(`${env.apiUrl}/billing/verify/${encodeURIComponent(md5)}`, {
+        const res = await fetch(`${env.apiUrl}/billing/verify/${encodeURIComponent(md5)}${manual ? '?ask=true' : ''}`, {
           headers: { Authorization: `Bearer ${session.token}`, Accept: 'application/json' },
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(env.requestTimeoutMs)]),
           cache: 'no-store',
@@ -652,6 +654,14 @@ export function BillingPage() {
 
             <div className="p-5 sm:p-6">
               {errorMsg && <p role="alert" className="mb-3 text-sm text-fg">{errorMsg}</p>}
+              {paymentResult?.notice === 'BANK_LIMIT' && (
+                <p role="status" className="mb-3 rounded-xl bg-[var(--lvb-yellow)] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--lvc-yellow)]">
+                  {t.L(
+                    'Bakong cannot be asked about more payments right now. If you have paid, do not pay again: we keep trying and your plan starts by itself, tomorrow at the latest in most cases. If you have not paid yet, please wait until tomorrow.',
+                    'ឥឡូវនេះយើងមិនអាចសួរ Bakong អំពីការទូទាត់បន្ថែមបានទេ។ បើអ្នកបានបង់រួចហើយ សូមកុំបង់ម្ដងទៀត៖ យើងបន្តព្យាយាម ហើយគម្រោងនឹងចាប់ផ្ដើមដោយស្វ័យប្រវត្តិ ជាធម្មតាយ៉ាងយូរនៅថ្ងៃស្អែក។ បើមិនទាន់បានបង់ទេ សូមរង់ចាំដល់ថ្ងៃស្អែក។',
+                  )}
+                </p>
+              )}
               {paymentResult?.subscriptionActivated ? (
                 <div className="space-y-4 py-4 text-center">
                   <span className="mx-auto grid size-16 place-items-center rounded-full bg-[var(--lvb-green)] text-[var(--lvc-green)]">
@@ -661,11 +671,10 @@ export function BillingPage() {
                     {t.L('Payment confirmed', 'ការទូទាត់បានជោគជ័យ')}
                   </h3>
                   <p className="text-[14.5px] text-fg2">
-                    {paymentResult.message ||
-                      t.L(
-                        'Your plan is now active and your daily AI limit has been upgraded.',
-                        'គម្រោងរបស់អ្នកត្រូវបានដំណើរការ ហើយដែនកំណត់ AI ប្រចាំថ្ងៃត្រូវបានដំឡើងហើយ។',
-                      )}
+                    {t.L(
+                      'Your plan is now active and your daily AI limit has been upgraded.',
+                      'គម្រោងរបស់អ្នកត្រូវបានដំណើរការ ហើយដែនកំណត់ AI ប្រចាំថ្ងៃត្រូវបានដំឡើងហើយ។',
+                    )}
                   </p>
                   <div className="flex gap-2 pt-2">
                     <Link
@@ -762,8 +771,13 @@ export function BillingPage() {
                     </span>
                   </div>
 
-                  {paymentResult?.message && (
-                    <p className="mt-2 text-center text-[12.5px] text-fg2">{paymentResult.message}</p>
+                  {paymentResult?.notice !== 'BANK_LIMIT' && (
+                    <p className="mt-2 text-center text-[12.5px] text-fg2">
+                      {t.L(
+                        'After you pay, the plan usually starts within a minute or two.',
+                        'ក្រោយពេលបង់ប្រាក់ គម្រោងជាធម្មតាចាប់ផ្ដើមក្នុងមួយ ឬពីរនាទី។',
+                      )}
+                    </p>
                   )}
 
                   {/* Actions */}
