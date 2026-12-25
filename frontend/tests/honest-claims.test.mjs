@@ -142,3 +142,10 @@ test('API access is promised only for a plan that has it, and the price comes fr
   assert.doesNotMatch(page, /19\.99|\$10/);
   assert.match(source('features/developers/DevelopersPage.tsx'), /Open-Meteo \(CC BY 4\.0\)/);
 });
+
+test('the API guide says that warnings are not official and an empty list is not "safe"', () => {
+  const guide = source('features/developers/DevelopersPage.tsx');
+  assert.match(guide, /not official warnings/);
+  assert.match(guide, /empty list does not mean that a place is safe/);
+  assert.match(guide, /AI can be wrong/);
+});

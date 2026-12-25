@@ -8,7 +8,7 @@ import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
 
 type Key = { id: number; name: string; prefix: string; createdAt: string; lastUsedAt: string | null };
-type Overview = { allowed: boolean; dailyLimit: number; usedToday: number; maxKeys: number; keys: Key[] };
+type Overview = { allowed: boolean; dailyLimit: number; usedToday: number; aiDailyLimit?: number; aiUsedToday?: number; maxKeys: number; keys: Key[] };
 
 const primary = 'v2-press inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-[14px] font-medium text-on-accent disabled:opacity-50';
 const secondary = 'v2-press min-h-11 rounded-full border border-hair bg-surface px-4 text-[13.5px] font-medium text-fg hover:bg-well disabled:opacity-50';
@@ -118,6 +118,7 @@ function KeyList({ token }: { token: string }) {
       {data.allowed ? (
         <p className="text-[14px] leading-relaxed">
           {t.L(`Used today: ${data.usedToday} of ${data.dailyLimit} requests.`, `បានប្រើថ្ងៃនេះ៖ ${t.digits(data.usedToday)} ក្នុងចំណោម ${t.digits(data.dailyLimit)} សំណើ។`)}
+          {data.aiDailyLimit !== undefined && data.aiUsedToday !== undefined && ' ' + t.L(`AI answers: ${data.aiUsedToday} of ${data.aiDailyLimit}.`, `ចម្លើយ AI៖ ${t.digits(data.aiUsedToday)} ក្នុងចំណោម ${t.digits(data.aiDailyLimit)}។`)}
         </p>
       ) : (
         <p className="rounded-2xl bg-well p-4 text-[14px] leading-relaxed">
