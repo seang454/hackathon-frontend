@@ -755,7 +755,7 @@ function BusinessSoonCard({ current }: { current: boolean }) {
         </span>
         <div className="text-right">
           <p className="text-[24px] font-semibold leading-none tabular-nums text-fg">
-            $19.99
+            $10.00
             <span className="text-[13px] font-medium text-fg2">/{t.digits(30)}{t.L('d', 'ថ្ងៃ')}</span>
           </p>
           <p className="mt-1 text-[11px] text-fg2">{t.L('Planned price · Not on sale yet', 'តម្លៃគ្រោងទុក · មិនទាន់ដាក់លក់')}</p>
