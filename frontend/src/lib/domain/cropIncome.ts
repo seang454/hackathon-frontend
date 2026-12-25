@@ -20,14 +20,6 @@ export interface PriceOption {
   averageKgPerHa?: number;
 }
 
-export const AVERAGE_SOURCE = {
-  label: {
-    en: 'Cambodia Agriculture Survey 2024, National Institute of Statistics (harvests July 2023 to June 2024)',
-    kh: 'អង្កេតកសិកម្មកម្ពុជា ឆ្នាំ២០២៤ វិទ្យាស្ថានជាតិស្ថិតិ (ការប្រមូលផលពីខែកក្កដា ២០២៣ ដល់ខែមិថុនា ២០២៤)',
-  },
-  url: 'https://nis.gov.kh/nis/CAS/2024/Cambodia_Agriculture_Survey_2024.pdf',
-};
-
 /** National Bank of Cambodia official rate, as published by the General Department of Taxation. */
 export const EXCHANGE = { rielPerUsd: 4084, date: '2026-12-25', url: 'https://www.tax.gov.kh/en/exchange-rate' };
 
@@ -98,7 +90,7 @@ const PRICES: Record<string, PriceOption[]> = {
   CASHEW: [
     {
       id: 'raw', label: { en: 'Raw cashew nuts', kh: 'គ្រាប់ស្វាយចន្ទីឆៅ' }, low: 8200, high: 8200,
-      where: { en: 'Cambodian market', kh: 'ទីផ្សារក្នុងស្រុក' }, date: '2026-07-24', averageKgPerHa: 810,
+      where: { en: 'Cambodian market', kh: 'ទីផ្សារក្នុងស្រុក' }, date: '2026-07-24',
       source: { en: 'Cashew Nut Association of Cambodia, reported by Cambodianess', kh: 'សមាគមស្វាយចន្ទីកម្ពុជា ផ្សាយដោយ Cambodianess' },
       url: 'https://cambodianess.com/article/cambodias-raw-cashew-nut-exports-hit-175-bln-usd-in-h1-2026',
     },
@@ -111,9 +103,8 @@ export const MAX_PRICE_AGE_DAYS = 365;
 
 export const daysSince = (date: string, now: number) => Math.max(0, Math.floor((now - Date.parse(`${date}T00:00:00+07:00`)) / DAY_MS));
 
-export function priceOptions(crop: { code: string; nameEn: string }, now: number): PriceOption[] {
-  // Cashew is not in the crop list, so it can only be typed in.
-  const key = crop.code === 'CUSTOM' && /cashew|ស្វាយចន្ទី/i.test(crop.nameEn) ? 'CASHEW' : crop.code;
+/** Key: a crop code of the server, or the key of a known crop. */
+export function priceOptions(key: string, now: number): PriceOption[] {
   return (PRICES[key] ?? []).filter((p) => daysSince(p.date, now) <= MAX_PRICE_AGE_DAYS);
 }
 
@@ -133,6 +124,9 @@ export interface Income {
   /** The price per kg that just pays the cost. */
   breakEvenKhr: number | null;
 }
+
+/** Kilograms as tonnes, with fewer digits for a big harvest: an average is not exact to the kilogram. */
+export const tonnes = (kg: number) => ({ value: kg / 1000, digits: kg < 100_000 ? (kg < 10_000 ? 2 : 1) : 0 });
 
 /** Plain arithmetic on the numbers in the boxes. No weather, yield or "suitability" factor. */
 export function income(kg: number | null, price: number | null, cost: number | null): Income | null {

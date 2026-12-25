@@ -12,6 +12,7 @@ import { useResource } from '@/hooks/useResource';
 import { getJson } from '@/lib/api/client';
 import { streamAiAsk } from '@/lib/api/aiStream';
 import { saveField, SaveFieldError, savedFields, type SavedField } from '@/lib/api/favorites';
+import { KNOWN_CROPS } from '@/lib/domain/cropHarvest';
 import { fieldQuestion } from '@/lib/domain/fieldMessage';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
@@ -171,15 +172,19 @@ export default function CropPredictionPage() {
   const isCustomCrop = cropCode === 'CUSTOM';
   const cleanCustomCrop = customCropName.trim();
   // A typed-in crop has a name and nothing else: we have no limits for it and must not invent any.
+  // The same goes for a crop from our own list, which only adds an average harvest.
+  const known = KNOWN_CROPS.find(({ key }) => key === cropCode);
+  const listed = known && { code: 'CUSTOM', nameEn: known.name.en, nameKh: known.name.kh };
   const selectedCrop: LiveHarvestReport['crop'] | undefined = isCustomCrop
     ? cleanCustomCrop
       ? { code: 'CUSTOM', nameEn: cleanCustomCrop, nameKh: cleanCustomCrop }
       : undefined
-    : cropList.find(({ code }) => code === cropCode);
+    : (cropList.find(({ code }) => code === cropCode) ?? listed);
 
   const cropOptions = useMemo(
     () => [
       ...cropList.map(({ code, nameEn, nameKh }) => ({ value: code, en: nameEn, kh: nameKh })),
+      ...KNOWN_CROPS.filter(({ key }) => !cropList.some(({ code }) => code === key)).map(({ key, name }) => ({ value: key, ...name })),
       { value: 'CUSTOM', en: 'Other crop (type your own)', kh: 'ដំណាំផ្សេងទៀត (បញ្ចូលឈ្មោះ)' },
     ],
     [cropList],
@@ -635,7 +640,7 @@ export default function CropPredictionPage() {
           <SearchSelect
             label={t.L('Crop', 'ដំណាំ')}
             options={cropOptions}
-            value={isCustomCrop ? 'CUSTOM' : (selectedCrop?.code ?? '')}
+            value={isCustomCrop || selectedCrop ? cropCode : ''}
             placeholder={
               cropList.length
                 ? t.L('Choose a crop', 'ជ្រើសរើសដំណាំ')
@@ -658,7 +663,7 @@ export default function CropPredictionPage() {
                 maxLength={80}
                 value={customCropName}
                 onChange={(e) => setCustomCropName(e.currentTarget.value)}
-                placeholder={t.L('e.g. Durian, Cashew, Mango, Banana', 'ឧ. ទុរេន, ស្វាយចន្ទី, ស្វាយ, ចេក')}
+                placeholder={t.L('e.g. Durian, Longan, Chilli', 'ឧ. ទុរេន, មៀន, ម្ទេស')}
                 className={`min-h-11 w-full rounded-xl border bg-surface px-3.5 text-[15px] text-fg placeholder:text-fg2 ${
                   showErrors && !cleanCustomCrop ? 'border-[var(--lvc-red)]' : 'border-hair'
                 }`}

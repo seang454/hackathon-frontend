@@ -1,5 +1,6 @@
 import { AnimatedNumber } from '@/components/motion';
-import { AVERAGE_SOURCE, daysSince, EXCHANGE, income, parseAmount, priceOptions, toUsd } from '@/lib/domain/cropIncome';
+import { isYoungTree, knownCrop, SURVEY, UNCLEAR_CORN_KG_PER_HA } from '@/lib/domain/cropHarvest';
+import { daysSince, EXCHANGE, income, parseAmount, priceOptions, tonnes, toUsd } from '@/lib/domain/cropIncome';
 import { useLanguage } from '@/providers/LanguageProvider';
 
 /** What the farmer typed. Null means the box is untouched and still shows the reference number. */
@@ -14,26 +15,36 @@ export const EMPTY_INCOME: IncomeDraft = { priceId: null, harvest: null, price: 
 interface Props {
   crop: { code: string; nameEn: string };
   area: number;
+  plantingDate: string;
   draft: IncomeDraft;
   onChange: (draft: IncomeDraft) => void;
 }
 
 /** Harvest x price, in riel and dollars. It multiplies the numbers in the boxes and predicts nothing. */
-export function IncomeCalculator({ crop, area, draft, onChange }: Props) {
+export function IncomeCalculator({ crop, area, plantingDate, draft, onChange }: Props) {
   const { t } = useLanguage();
   const now = Date.now();
-  const options = priceOptions(crop, now);
+  const known = knownCrop(crop);
+  const options = priceOptions(known?.key ?? crop.code, now);
   const option = options.find((o) => o.id === draft.priceId) ?? options[0];
-  const average = option?.averageKgPerHa ? Math.round(option.averageKgPerHa * area) : null;
+  const perHa = option?.averageKgPerHa ?? known?.kgPerHa ?? null;
+  const averageSource = option?.averageKgPerHa ? SURVEY : known?.source;
+  const average = perHa === null ? null : Math.round(perHa * area);
+  const young = isYoungTree(known, plantingDate, now);
 
-  const harvestText = draft.harvest ?? (average === null ? '' : String(average));
+  const harvestText = draft.harvest ?? (average === null || young ? '' : String(average));
   const priceText = draft.price ?? (option ? String(option.low) : '');
   const [kg, price, cost] = [harvestText, priceText, draft.cost].map(parseAmount);
   const result = income(kg, price, cost);
-  const usesAverage = draft.harvest === null && average !== null;
+  const usesAverage = average !== null && harvestText === String(average);
   const age = option ? daysSince(option.date, now) : 0;
 
   const ha = t.num(area, Number.isInteger(area) ? 0 : 2);
+  const weight = (n: number) => {
+    const { value, digits } = tonnes(n);
+    return `${t.num(value, digits)} ${t.L('tonnes', 'តោន')}`;
+  };
+  const useAverage = () => onChange({ ...draft, harvest: young ? String(average) : null });
   const riel = (n: number) => `${t.num(Math.round(n))} ៛`;
   const usd = (n: number) => `$${t.num(toUsd(n), Math.abs(toUsd(n)) < 100 ? 2 : 0)}`;
   const day = (iso: string) => `${t.dayMonth(iso)} ${t.digits(iso.slice(0, 4))}`;
@@ -73,6 +84,48 @@ export function IncomeCalculator({ crop, area, draft, onChange }: Props) {
         </fieldset>
       )}
 
+      {kg !== null && Number.isFinite(kg) ? (
+        <div className="rounded-2xl border border-hair bg-well p-4 sm:p-5">
+          <p className="text-[14px] font-medium text-fg2">
+            {usesAverage
+              ? t.L('Typical harvest: the Cambodia average, not your field', 'ទិន្នផលធម្មតា៖ មធ្យមភាគកម្ពុជា មិនមែនដីរបស់អ្នកទេ')
+              : t.L('Your harvest', 'ទិន្នផលរបស់អ្នក')}
+          </p>
+          <dl className="mt-1 flex flex-wrap gap-x-10 gap-y-2">
+            <div>
+              <dt className="text-[13px] text-fg2">{t.L(`Total for ${ha} ha`, `សរុបលើដី ${ha} ហិកតា`)}</dt>
+              <dd className="text-[22px] font-semibold leading-relaxed text-fg tabular-nums">{weight(kg)}</dd>
+            </div>
+            <div>
+              <dt className="text-[13px] text-fg2">{t.L('For each hectare', 'ក្នុងមួយហិកតា')}</dt>
+              <dd className="text-[22px] font-semibold leading-relaxed text-fg tabular-nums">{weight(kg / area)}</dd>
+            </div>
+          </dl>
+          {usesAverage && (
+            <p className="mt-1 text-[14px] text-fg2">
+              {known?.tree
+                ? t.L('In one year, and only from trees that already give fruit. ', 'ក្នុងមួយឆ្នាំ ហើយសម្រាប់តែដើមដែលឲ្យផលរួចហើយ។ ')
+                : ''}
+              {t.L('Your last harvest from this field is a better guide. Type it below.', 'ទិន្នផលលើកមុនពីដីនេះ គឺជាការណែនាំល្អជាង។ សូមបញ្ចូលវាខាងក្រោម។')}
+            </p>
+          )}
+        </div>
+      ) : (
+        young && (
+          <div role="note" className="rounded-2xl bg-[var(--lvb-yellow)] px-4 py-3 text-[14px] text-[var(--lvc-yellow)]">
+            <p>
+              {t.L(
+                `New trees usually give no fruit for several years, and the planting date is ${day(plantingDate)}. So we do not fill in a harvest. Older trees in Cambodia give ${weight(perHa!)} per hectare in a year on average.`,
+                `ដើមទើបដាំ ជាធម្មតាមិនឲ្យផលទេក្នុងរយៈពេលប៉ុន្មានឆ្នាំដំបូង ហើយថ្ងៃដាំគឺ ${day(plantingDate)}។ ដូច្នេះយើងមិនបំពេញទិន្នផលទេ។ ដើមចាស់ៗនៅកម្ពុជាឲ្យផលជាមធ្យម ${weight(perHa!)} ក្នុងមួយហិកតា ក្នុងមួយឆ្នាំ។`,
+              )}
+            </p>
+            <button type="button" onClick={useAverage} className="mt-1 min-h-8 font-medium underline underline-offset-2 print:hidden">
+              {t.L('My trees already give fruit: use the average', 'ដើមរបស់ខ្ញុំឲ្យផលរួចហើយ៖ ប្រើមធ្យមភាគ')}
+            </button>
+          </div>
+        )
+      )}
+
       <div className="grid gap-4 md:grid-cols-3">
         <Amount
           id="income-harvest"
@@ -84,14 +137,19 @@ export function IncomeCalculator({ crop, area, draft, onChange }: Props) {
           hint={
             usesAverage
               ? t.L(
-                  `Cambodia average, not your field: ${t.num(option.averageKgPerHa)} kg per hectare × ${ha} ha`,
-                  `មធ្យមភាគទូទាំងកម្ពុជា មិនមែនដីរបស់អ្នកទេ៖ ${t.num(option.averageKgPerHa)} គ.ក្រ ក្នុងមួយហិកតា × ${ha} ហិកតា`,
+                  `Cambodia average, not your field: ${t.num(perHa)} kg per hectare × ${ha} ha`,
+                  `មធ្យមភាគទូទាំងកម្ពុជា មិនមែនដីរបស់អ្នកទេ៖ ${t.num(perHa)} គ.ក្រ ក្នុងមួយហិកតា × ${ha} ហិកតា`,
                 )
               : average === null
-                ? t.L('We have no official average for this product, so this box starts empty.', 'យើងមិនមានមធ្យមភាគផ្លូវការសម្រាប់ផលនេះទេ ដូច្នេះប្រអប់នេះទុកទទេ។')
+                ? crop.code === 'CORN'
+                  ? t.L(
+                      `The national survey gives ${t.num(UNCLEAR_CORN_KG_PER_HA)} kg per hectare for corn, but not whether that is grain or cobs. So this box starts empty.`,
+                      `អង្កេតជាតិបង្ហាញពោត ${t.num(UNCLEAR_CORN_KG_PER_HA)} គ.ក្រ ក្នុងមួយហិកតា ប៉ុន្តែមិនបញ្ជាក់ថាជាគ្រាប់ ឬទាំងស្នូលទេ។ ដូច្នេះប្រអប់នេះទុកទទេ។`,
+                    )
+                  : t.L('We have no official average for this product, so this box starts empty.', 'យើងមិនមានមធ្យមភាគផ្លូវការសម្រាប់ផលនេះទេ ដូច្នេះប្រអប់នេះទុកទទេ។')
                 : null
           }
-          onReset={draft.harvest !== null && average !== null ? () => onChange({ ...draft, harvest: null }) : undefined}
+          onReset={average !== null && !usesAverage && !young ? useAverage : undefined}
           resetLabel={t.L('Use the Cambodia average', 'ប្រើមធ្យមភាគកម្ពុជា')}
         />
         <Amount
@@ -186,11 +244,13 @@ export function IncomeCalculator({ crop, area, draft, onChange }: Props) {
             <Source href={option.url}>{t.pick(option.source)}</Source>
           </p>
         )}
-        {average !== null && (
+        {average !== null && averageSource && (
           <p>
             {t.L('Average source: ', 'ប្រភពមធ្យមភាគ៖ ')}
-            <Source href={AVERAGE_SOURCE.url}>{t.pick(AVERAGE_SOURCE.label)}</Source>
-            {t.L('. It does not state the moisture of the harvest.', '។ ឯកសារនេះមិនបានបញ្ជាក់សំណើមនៃផលទេ។')}
+            <Source href={averageSource.url}>{t.pick(averageSource.label)}</Source>
+            {averageSource === SURVEY
+              ? t.L('. It does not state the moisture of the harvest.', '។ ឯកសារនេះមិនបានបញ្ជាក់សំណើមនៃផលទេ។')
+              : t.L('.', '។')}
           </p>
         )}
         <p>

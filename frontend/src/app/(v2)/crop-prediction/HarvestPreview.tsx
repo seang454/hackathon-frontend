@@ -115,6 +115,9 @@ const DRYING: Record<string, Bilingual> = {
   POOR: { en: 'Poor', kh: 'មិនល្អ' },
 };
 
+/** Lowest wind and heat limits of the farm profiles: 10 km/h and 33°C. */
+const STRICTEST_SPRAY_CROP = 'VEGETABLES';
+
 type Tab = 'week' | 'income' | 'ai';
 
 export function HarvestPreview({
@@ -151,9 +154,19 @@ export function HarvestPreview({
     getJson<FloodRisk>(`/alerts/flood-risk?code=${encodeURIComponent(code!)}`),
   );
   const raw = forecast.fresh ? forecast.data! : null;
+  // Spraying and drying hours depend on the weather, so they work for every crop. Spraying then uses our strictest limits.
+  const custom = report?.crop.code === 'CUSTOM';
+  const sprayAny = useResource(custom ? `crop-spray:${report!.id}:${code}` : null, () =>
+    getJson<SprayWindow[]>(`/agriculture/spray-windows?code=${encodeURIComponent(code!)}&crop=${STRICTEST_SPRAY_CROP}`),
+  );
+  const dryingAny = useResource(custom ? `crop-drying:${report!.id}:${code}` : null, () =>
+    getJson<DryingWindow[]>(`/agriculture/drying-windows?code=${encodeURIComponent(code!)}`),
+  );
   const week = raw ? weekFacts(raw, Date.now()) : forecast.loading ? undefined : null;
 
   const adv = report?.advisory;
+  const spray = custom ? (sprayAny.fresh ? sprayAny.data : undefined) : adv?.bestSprayWindows;
+  const drying = custom ? (dryingAny.fresh ? dryingAny.data : undefined) : adv?.dryingWindows;
   const cycle = report ? CYCLE_DAYS[report.crop.code.toUpperCase()] : undefined;
   const facts: FieldFacts | null = adv
     ? {
@@ -161,7 +174,7 @@ export function HarvestPreview({
         rain24hMm: adv.irrigation?.next24hRainMm ?? null,
         soilMoisture: adv.irrigation?.rootSoilMoisture ?? null,
       }
-    : raw && report?.crop.code === 'CUSTOM'
+    : raw && custom
       ? fieldFacts(raw, Date.now())
       : null;
   const risks = adv ? (lang === 'kh' ? adv.fieldRisksKh : adv.fieldRisksEn) : [];
@@ -183,7 +196,7 @@ export function HarvestPreview({
 
   const tabs = [
     { value: 'week' as const, label: t.L('This week', 'សប្ដាហ៍នេះ') },
-    { value: 'income' as const, label: t.L('Income', 'ចំណូល') },
+    { value: 'income' as const, label: t.L('Harvest & income', 'ផល និងចំណូល') },
     { value: 'ai' as const, label: t.L('AI & photo', 'AI និងរូបថត') },
   ];
 
@@ -206,11 +219,11 @@ export function HarvestPreview({
       {error && <p role="alert" className="mb-3 rounded-2xl bg-[var(--lvb-red)] px-4 py-3 text-sm font-medium leading-relaxed text-[var(--lvc-red)]">{error}</p>}
       <WeekCheck week={week} onRetry={forecast.retry} flood={flood} area={report.area} cropMaxC={adv?.crop.maxTempC} isRice={report.crop.code.startsWith('RICE')} />
       <div className="mt-3 rounded-2xl border border-hair bg-well p-4 text-sm leading-relaxed">
-        {report.crop.code === 'CUSTOM' ? (
+        {custom ? (
           <p>
             {t.L(
-              `We have no crop profile for ${report.crop.nameEn}. Only the weather at this place is shown, with no crop advice.`,
-              `យើងមិនមានព័ត៌មានដំណាំសម្រាប់ «${report.crop.nameKh}» ទេ។ ខាងក្រោមបង្ហាញតែអាកាសធាតុនៅទីនេះ មិនមែនជាដំបូន្មានដំណាំទេ។`,
+              `For ${report.crop.nameEn} we show the weather, spraying hours and drying days. We have no checked heat or water limits for this crop yet, so heat stress, watering advice and the growth timeline are left out. You can ask the AI about them.`,
+              `សម្រាប់ «${report.crop.nameKh}» យើងបង្ហាញអាកាសធាតុ ម៉ោងបាញ់ថ្នាំ និងថ្ងៃហាលកសិផល។ យើងមិនទាន់មានកម្រិតកម្ដៅ និងទឹកដែលបានផ្ទៀងផ្ទាត់សម្រាប់ដំណាំនេះទេ ដូច្នេះមិនបង្ហាញភាពតានតឹងពីកម្ដៅ ដំបូន្មានស្រោចទឹក និងកាលវិភាគលូតលាស់ទេ។ អ្នកអាចសួរ AI អំពីរឿងទាំងនេះ។`,
             )}
           </p>
         ) : (
@@ -227,8 +240,8 @@ export function HarvestPreview({
         )}
         <p className="text-fg2">
           {t.L(
-            'We do not estimate your harvest or say if a place suits a crop. Ask your local agriculture office.',
-            'យើងមិនប៉ាន់ស្មានទិន្នផល ឬប្រាប់ថាទីតាំងសមនឹងដំណាំឬទេ។ សូមសួរការិយាល័យកសិកម្មមូលដ្ឋាន។',
+            'We do not predict your harvest or say if a place suits a crop. Ask your local agriculture office.',
+            'យើងមិនព្យាករណ៍ទិន្នផល ឬប្រាប់ថាទីតាំងសមនឹងដំណាំឬទេ។ សូមសួរការិយាល័យកសិកម្មមូលដ្ឋាន។',
           )}
         </p>
       </div>
@@ -309,7 +322,7 @@ export function HarvestPreview({
         </div>
       )}
 
-      {adv?.bestSprayWindows && (
+      {spray && (
         <div className="mt-5">
           <h3 className="font-semibold">
             {t.L('Daylight hours within the spraying limits (48h)', 'ម៉ោងថ្ងៃក្នុងកម្រិតអាចបាញ់ថ្នាំ (៤៨ ម៉ោង)')}
@@ -319,14 +332,15 @@ export function HarvestPreview({
               'We check only wind, gusts, rain, heat and daylight. Follow the product label, and check the wind in your field.',
               'យើងពិនិត្យតែខ្យល់ ខ្យល់កន្ត្រាក់ ភ្លៀង កម្ដៅ និងពន្លឺថ្ងៃ។ សូមធ្វើតាមស្លាកផលិតផល ហើយពិនិត្យខ្យល់នៅចម្ការ។',
             )}
+            {custom && t.L(' For this crop we use our strictest limits: wind and gusts up to 10 km/h, and up to 33°C.', ' សម្រាប់ដំណាំនេះ យើងប្រើកម្រិតតឹងបំផុត៖ ខ្យល់ និងខ្យល់កន្ត្រាក់មិនលើស ១០ គ.ម/ម៉ោង និងមិនលើស ៣៣°C។')}
           </p>
-          {adv.bestSprayWindows.length === 0 ? (
+          {spray.length === 0 ? (
             <p className="mt-2 rounded-2xl border border-hair bg-well p-3 text-sm">
               {t.L('No suitable time was found in the next 48 hours.', 'រកមិនឃើញម៉ោងសមស្របក្នុង ៤៨ ម៉ោងខាងមុខទេ។')}
             </p>
           ) : (
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {adv.bestSprayWindows.slice(0, 4).map((w) => (
+              {spray.slice(0, 4).map((w) => (
                 <div key={`${w.startTime}-${w.endTime}`} className="rounded-2xl border border-hair bg-well p-3 text-xs">
                   <span className="font-semibold text-fg">
                     {w.startTime.slice(5, 16).replace('T', ' ')} → {w.endTime.slice(11, 16)}
@@ -343,13 +357,18 @@ export function HarvestPreview({
         </div>
       )}
 
-      {adv?.dryingWindows && adv.dryingWindows.length > 0 && (
+      {drying && drying.length > 0 && (
         <div className="mt-5">
           <h3 className="font-semibold">
             {t.L('5-day sun-drying windows', 'ថ្ងៃល្អសម្រាប់ហាលកសិផល (៥ ថ្ងៃ)')}
           </h3>
+          {custom && (
+            <p className="mt-1 text-[13px] leading-relaxed text-fg2">
+              {t.L('Only for crops that are dried in the sun.', 'សម្រាប់តែដំណាំដែលត្រូវហាលថ្ងៃប៉ុណ្ណោះ។')}
+            </p>
+          )}
           <div className="mt-2 space-y-2">
-            {adv.dryingWindows.slice(0, 5).map((d) => {
+            {drying.slice(0, 5).map((d) => {
               const good = d.rating === 'IDEAL' || d.rating === 'GOOD';
               const poor = d.rating === 'POOR' || d.rating === 'AVOID';
               return (
@@ -358,10 +377,14 @@ export function HarvestPreview({
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-fg">{t.dayMonth(d.date)}</span>
                       <span className="text-fg2">
-                        {t.num(d.daylightHours, 1)}h · {t.L('Rain', 'ភ្លៀង')} {t.num(d.maxRainProbPct, 0)}% · {t.L('Humidity', 'សំណើម')} {t.num(d.avgDaytimeHumidityPct, 0)}%
+                        {t.num(d.daylightHours, 1)} {t.L('hours', 'ម៉ោង')} · {t.L('Rain', 'ភ្លៀង')} {t.num(d.maxRainProbPct, 0)}% · {t.L('Humidity', 'សំណើម')} {t.num(d.avgDaytimeHumidityPct, 0)}%
                       </span>
                     </div>
-                    <p className="mt-0.5 text-fg2">{lang === 'kh' ? d.adviceKh : d.adviceEn}</p>
+                    <p className="mt-0.5 text-fg2">
+                      {custom && d.rating === 'IDEAL'
+                        ? t.L('Dry air and little chance of rain.', 'ខ្យល់ស្ងួត និងមានឱកាសភ្លៀងតិច។')
+                        : lang === 'kh' ? d.adviceKh : d.adviceEn}
+                    </p>
                   </div>
                   <span
                     className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
@@ -380,7 +403,7 @@ export function HarvestPreview({
       )}
     </div>
   );
-  const incomePanel = <IncomeCalculator crop={report.crop} area={report.area} draft={income} onChange={onIncome} />;
+  const incomePanel = <IncomeCalculator crop={report.crop} area={report.area} plantingDate={report.plantingDate} draft={income} onChange={onIncome} />;
   const aiPanel = (
     <FieldAi
       text={report.aiText}
@@ -420,7 +443,7 @@ export function HarvestPreview({
         // Only the open tab is in the page, so a print puts the parts under each other.
         <div className="mt-4">
           {weekPanel}
-          <h2 className={part}>{t.L('Income', 'ចំណូល')}</h2>
+          <h2 className={part}>{t.L('Harvest & income', 'ផល និងចំណូល')}</h2>
           {incomePanel}
           {report.aiText && <h2 className={part}>{t.L('AI', 'AI')}</h2>}
           {report.aiText && aiPanel}

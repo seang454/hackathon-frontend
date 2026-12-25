@@ -52,6 +52,7 @@ export interface WeekFacts {
   rainMm: number | null;
   et0Mm: number | null;
   hottest: { date: string; maxTempC: number } | null;
+  windiest: { date: string; gustKmh: number } | null;
 }
 
 /** The days ahead, or null when there is no fresh forecast that holds today. */
@@ -67,10 +68,12 @@ export function weekFacts(raw: RawForecast, now: number): WeekFacts | null {
   const hot = values(daily.temperature_2m_max);
   const gust = values(daily.wind_gusts_10m_max);
   const top = hot.every((n) => n !== null) ? Math.max(...hot) : null;
+  const strongest = gust.every((n) => n !== null) ? Math.max(...gust) : null;
   return {
     days: dates.map((date, i) => ({ date, rainMm: rain[i], rainChancePct: chance[i], maxTempC: hot[i], gustKmh: gust[i] })),
     rainMm: total(rain),
     et0Mm: total(values(daily.et0_fao_evapotranspiration)),
     hottest: top === null ? null : { date: dates[hot.indexOf(top)], maxTempC: top },
+    windiest: strongest === null ? null : { date: dates[gust.indexOf(strongest)], gustKmh: strongest },
   };
 }
