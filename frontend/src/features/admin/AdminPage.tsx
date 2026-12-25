@@ -50,6 +50,7 @@ interface NotifLog {
 
 interface AlertRule {
   id: number;
+  userId: number | null;
   locationCode: string;
   metric: string;
   threshold: number;
@@ -64,6 +65,8 @@ export function AdminPage() {
   const provinceList = provinces.data?.data ?? [];
 
   const provinceName = (code: string) => {
+    const place = places[code];
+    if (place) return t.L(place.nameEn, place.nameKh);
     const p = provinceList.find((item) => item.code === code.slice(0, 2));
     return p ? t.pick(p) : `${t.L('Code', 'កូដ')} ${code}`;
   };
@@ -89,6 +92,9 @@ export function AdminPage() {
   const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
   const [logs, setLogs] = useState<NotifLog[]>([]);
   const [rules, setRules] = useState<AlertRule[]>([]);
+  /** Places where this account gets Telegram or email. A rule only sends when it is made for one of them. */
+  const [connected, setConnected] = useState<string[]>([]);
+  const [places, setPlaces] = useState<Record<string, { nameEn: string; nameKh: string }>>({});
   const [docSearch, setDocSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
@@ -103,13 +109,13 @@ export function AdminPage() {
   const loadAll = useCallback(async () => {
     if (!session?.token || session.role !== 'ROLE_ADMIN') return;
     setLoading(true);
-    setBanner(null);
     try {
-      const [sRes, dRes, lRes, rRes] = await Promise.all([
+      const [sRes, dRes, lRes, rRes, cRes] = await Promise.all([
         fetch(`${env.apiUrl}/admin/status`, { headers: authHeaders(), cache: 'no-store' }),
         fetch(`${env.apiUrl}/ai/documents`, { headers: authHeaders(), cache: 'no-store' }),
         fetch(`${env.apiUrl}/notifications/logs`, { headers: authHeaders(), cache: 'no-store' }),
         fetch(`${env.apiUrl}/alerts/rules`, { headers: authHeaders(), cache: 'no-store' }),
+        fetch(`${env.apiUrl}/notifications/subscriptions`, { headers: authHeaders(), cache: 'no-store' }),
       ]);
       if (sRes.status === 403 || sRes.status === 401) {
         setBanner({
@@ -124,13 +130,25 @@ export function AdminPage() {
       if (sRes.ok) setStatus((await sRes.json()) as SystemStatus);
       if (dRes.ok) setDocs((await dRes.json()) as KnowledgeDoc[]);
       if (lRes.ok) setLogs((await lRes.json()) as NotifLog[]);
-      if (rRes.ok) setRules((await rRes.json()) as AlertRule[]);
+      const ruleRows = rRes.ok ? ((await rRes.json()) as AlertRule[]) : [];
+      if (rRes.ok) setRules(ruleRows);
+      // An administrator receives everybody's connections here.
+      const mine = cRes.ok
+        ? ((await cRes.json()) as { userId: number | null; locationCode: string }[]).filter((s) => s.userId === session.userId).map((s) => s.locationCode)
+        : [];
+      if (cRes.ok) setConnected([...new Set(mine)]);
+      const codes = [...new Set([...mine, ...ruleRows.map((r) => r.locationCode)])].filter((c) => c.length > 2);
+      const names = await Promise.all(codes.map(async (c) => {
+        const res = await fetch(`${env.apiUrl}/locations/${encodeURIComponent(c)}`).catch(() => null);
+        return res?.ok ? ([c, (await res.json()) as { nameEn: string; nameKh: string }] as const) : null;
+      }));
+      setPlaces(Object.fromEntries(names.filter((n) => n !== null)));
     } catch {
       setBanner({ kind: 'err', text: t.L("Couldn't load system stats — try again", 'មិនអាចផ្ទុកស្ថិតិប្រព័ន្ធបានទេ — សូមសាកម្ដងទៀត') });
     } finally {
       setLoading(false);
     }
-  }, [session?.token, session?.role, authHeaders, t]);
+  }, [session?.token, session?.role, session?.userId, authHeaders, t]);
 
   useEffect(() => {
     void loadAll();
@@ -198,7 +216,7 @@ export function AdminPage() {
     if (!session?.token) return;
     const fd = new FormData(e.currentTarget);
     const threshold = Number(fd.get('threshold'));
-    const locationCode = String(fd.get('locationCode') ?? '12').trim();
+    const locationCode = String(fd.get('locationCode') ?? '').trim();
     if (!Number.isFinite(threshold) || !locationCode) return;
     setActionBusy('add-rule');
     setBanner(null);
@@ -214,10 +232,42 @@ export function AdminPage() {
         }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setBanner({ kind: 'ok', text: t.L('Global alert threshold rule added', 'បានបន្ថែមច្បាប់ព្រមានរួចរាល់') });
+      setBanner({ kind: 'ok', text: connected.includes(locationCode)
+        ? t.L('Rule added. It sends to your connected Telegram or email.', 'បានបន្ថែមច្បាប់។ វាផ្ញើទៅ Telegram ឬអ៊ីមែលដែលអ្នកបានភ្ជាប់។')
+        : t.L('Rule added. It shows on the website only.', 'បានបន្ថែមច្បាប់។ វាបង្ហាញតែលើគេហទំព័រប៉ុណ្ណោះ។') });
       void loadAll();
     } catch (err) {
       setBanner({ kind: 'err', text: `Failed (${err instanceof Error ? err.message : 'error'})` });
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  /** Checks the rules now instead of waiting for the next weather update. */
+  async function evaluateRules() {
+    if (!session?.token) return;
+    setActionBusy('evaluate');
+    setBanner(null);
+    try {
+      const res = await fetch(`${env.apiUrl}/alerts/evaluate`, { method: 'POST', headers: authHeaders() });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const own = new Set(rules.filter((r) => r.userId === session.userId).map((r) => r.id));
+      const mine = ((await res.json()) as { ruleId: number | null }[]).filter((a) => a.ruleId !== null && own.has(a.ruleId)).length;
+      setBanner({
+        kind: 'ok',
+        text: mine
+          ? t.L(
+              `${mine} new alert(s) for you. A message to a connected place should arrive within a minute, except from 22:00 to 06:00.`,
+              `មានការព្រមានថ្មី ${t.digits(mine)} សម្រាប់អ្នក។ សារសម្រាប់ទីតាំងដែលបានភ្ជាប់គួរមកដល់ក្នុងមួយនាទី លើកលែងពីម៉ោង ២២:០០ ដល់ ០៦:០០។`,
+            )
+          : t.L(
+              'No new alert for you. The value is below your limit, there is no fresh data, or you were already alerted in the last 3 hours.',
+              'គ្មានការព្រមានថ្មីសម្រាប់អ្នកទេ។ តម្លៃទាបជាងកម្រិតរបស់អ្នក គ្មានទិន្នន័យថ្មី ឬអ្នកបានទទួលការព្រមានរួចហើយក្នុង ៣ ម៉ោងចុងក្រោយ។',
+            ),
+      });
+      void loadAll();
+    } catch {
+      setBanner({ kind: 'err', text: t.L('Could not check the rules. Try again shortly.', 'មិនអាចពិនិត្យច្បាប់បានទេ។ សូមសាកម្ដងទៀតបន្តិចក្រោយ។') });
     } finally {
       setActionBusy(null);
     }
@@ -253,7 +303,14 @@ export function AdminPage() {
         { method: 'POST', headers: authHeaders() },
       );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setBanner({ kind: 'ok', text: t.L('Test notification sent', 'បានផ្ញើសារសាកល្បងរួចរាល់') });
+      const result = ((await res.json()) as { status: string }).status;
+      setBanner(result === 'SENT'
+        ? { kind: 'ok', text: t.L('The test was handed over. Check your phone or inbox, and Spam.', 'សារសាកល្បងត្រូវបានប្រគល់ឱ្យសេវាផ្ញើ។ សូមពិនិត្យទូរស័ព្ទ ឬប្រអប់សារ និង Spam។') }
+        : { kind: 'err', text: result === 'SKIPPED'
+          ? t.L('Not sent: this channel is switched off or its settings are missing.', 'មិនបានផ្ញើ៖ ប៉ុស្តិ៍នេះត្រូវបានបិទ ឬខ្វះការកំណត់។')
+          : result === 'UNKNOWN'
+            ? t.L('No clear answer. Check whether the message arrived before you send it again.', 'គ្មានចម្លើយច្បាស់លាស់។ សូមពិនិត្យថាសារបានមកដល់ឬទេ មុនផ្ញើម្ដងទៀត។')
+            : t.L('Not sent: the service refused it. Check the address or chat ID, and the bot token or mail password.', 'មិនបានផ្ញើ៖ សេវាបានបដិសេធ។ សូមពិនិត្យអាសយដ្ឋាន ឬ chat ID និង bot token ឬពាក្យសម្ងាត់អ៊ីមែល។') });
       void loadAll();
     } catch (err) {
       setBanner({ kind: 'err', text: `Failed (${err instanceof Error ? err.message : 'error'})` });
@@ -497,28 +554,35 @@ export function AdminPage() {
 
         {/* Global Automatic Alert Threshold Rules (Admin-managed) */}
         <SolidCard
-          title={t.L('Global Automatic Alert Thresholds', 'ច្បាប់ព្រមានស្វ័យប្រវត្តិ (គ្រប់គ្រងដោយ Admin)')}
+          title={t.L('Alert rules', 'ច្បាប់ព្រមាន')}
           note={
             <button
               type="button"
               disabled={actionBusy !== null}
-              onClick={() => void triggerPost('Evaluate Alert Rules', '/alerts/evaluate')}
+              onClick={() => void evaluateRules()}
               className="v2-press rounded-xl bg-well px-3 py-1.5 text-[12.5px] font-semibold text-fg hover:bg-fg/10 disabled:opacity-50"
             >
-              {actionBusy === 'Evaluate Alert Rules' ? '…' : t.L('Evaluate Now', 'ពិនិត្យឥឡូវ')}
+              {actionBusy === 'evaluate' ? '…' : t.L('Evaluate Now', 'ពិនិត្យឥឡូវ')}
             </button>
           }
         >
+          <p className="mb-3 text-[13.5px] leading-relaxed text-fg2">
+            {t.L('A rule alerts only the account that made it. Telegram and email are sent only for a place you connected.', 'ច្បាប់មួយព្រមានតែគណនីដែលបានបង្កើតវា។ Telegram និងអ៊ីមែលត្រូវបានផ្ញើតែសម្រាប់ទីតាំងដែលអ្នកបានភ្ជាប់។')}
+            {!connected.length && (
+              <>{' '}<Link href="/sign-in" className="text-accent hover:underline">{t.L('Connect Telegram or email first.', 'សូមភ្ជាប់ Telegram ឬអ៊ីមែលជាមុនសិន។')}</Link></>
+            )}
+          </p>
           <form onSubmit={handleAddRule} className="mb-4 grid gap-2.5 sm:grid-cols-5">
             <GlassSelect
+              key={`${connected.join()}|${provinceList.length}`}
               name="locationCode"
-              defaultValue="12"
-              ariaLabel={t.L('Province', 'ខេត្ត')}
-              options={
-                provinceList.length
-                  ? provinceList.map((p) => ({ value: p.code, label: t.pick(p) }))
-                  : [{ value: '12', label: t.L('Phnom Penh', 'រាជធានីភ្នំពេញ') }]
-              }
+              ariaLabel={t.L('Place', 'ទីតាំង')}
+              options={[
+                ...connected.map((c) => ({ value: c, label: provinceName(c) })),
+                ...(provinceList.length ? provinceList : [{ code: '12', en: 'Phnom Penh', kh: 'រាជធានីភ្នំពេញ' }])
+                  .filter((p) => !connected.includes(p.code))
+                  .map((p) => ({ value: p.code, label: `${t.pick(p)} (${t.L('website only', 'តែលើគេហទំព័រ')})` })),
+              ]}
             />
             <GlassSelect
               name="metric"
@@ -571,6 +635,7 @@ export function AdminPage() {
                     <span className="rounded-full bg-surface/80 px-2.5 py-0.5 text-[12px] font-medium text-fg2">
                       {provinceName(r.locationCode)}
                     </span>
+                    {r.userId !== session.userId && <span className="text-[12px] text-fg2">#{r.userId ?? '–'}</span>}
                   </div>
                   <button
                     type="button"
