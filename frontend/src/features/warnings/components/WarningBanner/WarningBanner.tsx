@@ -183,8 +183,8 @@ export function WarningBanner({ alerts, level, days, place, drill, loading, unav
                 )}
                 <p className="mt-3 text-xs text-muted">
                   {t.L(
-                    'Draft thresholds, to be agreed with the Department of Meteorology. Experimental, not an official warning.',
-                    'កម្រិតព្រាង ដែលត្រូវឯកភាពជាមួយនាយកដ្ឋានឧតុនិយម។ មិនមែនការព្រមានផ្លូវការទេ។',
+                    'Experimental limits chosen by the project team. This is not an official warning.',
+                    'កម្រិតសាកល្បងដែលក្រុមគម្រោងបានកំណត់។ មិនមែនជាការព្រមានផ្លូវការទេ។',
                   )}
                 </p>
               </div>

@@ -9,6 +9,7 @@ import { env } from '@/config/env';
 import { useResource } from '@/hooks/useResource';
 import { useCommune } from '@/hooks/useWeatherData';
 import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
+import { AccountData, ConfirmEmail, ForgotPassword } from '@/components/auth/AccountSafety';
 import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
 import { TealPaperWaveBackdrop } from '@/components/auth/TealPaperWaveBackdrop';
 import { AnimatedTabPanel, FadeInView, SlidingPillTabs } from '@/components/motion';
@@ -22,6 +23,7 @@ type ProfileMe = {
   email?: string | null;
   phone?: string | null;
   telegramChatId?: string | null;
+  emailVerified?: boolean;
   role?: string | null;
   preferredLang?: string | null;
 };
@@ -35,10 +37,11 @@ export default function AccountPage() {
 
   const [register, setRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showForgotHint, setShowForgotHint] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
   const [autoSubscribe, setAutoSubscribe] = useState(false);
   const [showEmailConnect, setShowEmailConnect] = useState(false);
-  const [connectEmailInput, setConnectEmailInput] = useState('');
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
+  const [alertsAfterConfirm, setAlertsAfterConfirm] = useState(false);
   const [showTelegramConnect, setShowTelegramConnect] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -57,7 +60,8 @@ export default function AccountPage() {
       cache: 'no-store',
       signal: AbortSignal.timeout(15000),
     });
-    if (res.status === 401 && session) setSession(null);
+    // The server answers 403 on this path when the login has ended, for example after signing out everywhere.
+    if ((res.status === 401 || (res.status === 403 && path === '/auth/me')) && session) setSession(null);
     if (!res.ok) {
       let msg = t.L("Couldn't complete that request. Check your details and try again.", 'មិនអាចដំណើរការបានទេ សូមពិនិត្យព័ត៌មាន រួចសាកម្ដងទៀត។');
       try {
@@ -107,7 +111,6 @@ export default function AccountPage() {
     const identifier = String(data.get('identifier') ?? '').trim();
     const password = String(data.get('password') ?? '');
     const fullName = String(data.get('name') ?? '').trim();
-    const telegramChatId = String(data.get('telegramChatId') ?? '').trim();
 
     void run(async () => {
       const payload = register
@@ -125,42 +128,13 @@ export default function AccountPage() {
       }
       setSession(account);
 
-      if (register && autoSubscribe) {
-        const subscribedChannels: string[] = [];
-        if (identifier.includes('@')) {
-          try {
-            await request(
-              '/notifications/subscribe',
-              { locationCode: communeCode, language, channel: 'EMAIL', target: identifier },
-              false,
-              account.token,
-            );
-            subscribedChannels.push('Email');
-          } catch {
-            /* keep registration successful even if subscription fails */
-          }
-        }
-        if (telegramChatId) {
-          try {
-            await request(
-              '/notifications/subscribe',
-              { locationCode: communeCode, language, channel: 'TELEGRAM', target: telegramChatId },
-              false,
-              account.token,
-            );
-            subscribedChannels.push('Telegram');
-          } catch {
-            /* keep registration successful even if subscription fails */
-          }
-        }
-        if (subscribedChannels.length > 0) {
-          setNoticeMsg(
-            t.L(
-              `Automatic weather alerts enabled via ${subscribedChannels.join(' & ')}!`,
-              `បានបើកការព្រមានអាកាសធាតុស្វ័យប្រវត្តិតាម ${subscribedChannels.join(' និង ')} រួចរាល់!`,
-            ),
-          );
-          subs.retry();
+      if (register && identifier.includes('@')) {
+        setAlertsAfterConfirm(autoSubscribe);
+        try {
+          await request('/auth/email/code', {}, false, account.token);
+          setEmailCodeSent(true);
+        } catch {
+          /* the account page has a button to ask for the code again */
         }
       }
     });
@@ -171,8 +145,8 @@ export default function AccountPage() {
     setSession(account);
     setNoticeMsg(
       t.L(
-        'Signed in with Telegram! Automatic Telegram weather alerts are now active.',
-        'បានចូលគណនីតាម Telegram ជោគជ័យ! ការព្រមានអាកាសធាតុតាម Telegram ត្រូវបានបើកដោយស្វ័យប្រវត្តិ។',
+        autoSubscribe ? 'Signed in with Telegram. Your commune is saved for Telegram alerts.' : 'Signed in with Telegram.',
+        autoSubscribe ? 'បានចូលគណនីតាម Telegram។ ឃុំរបស់អ្នកត្រូវបានរក្សាទុកសម្រាប់ការជូនដំណឹងតាម Telegram។' : 'បានចូលគណនីតាម Telegram។',
       ),
     );
   }
@@ -181,7 +155,7 @@ export default function AccountPage() {
     void run(async () => {
       const account = await request<Session>('/auth/google', {
         credential,
-        locationCode: communeCode,
+        locationCode: autoSubscribe ? communeCode : undefined,
         preferredLang: language,
       });
       if (!account.token) {
@@ -190,8 +164,8 @@ export default function AccountPage() {
       setSession(account);
       setNoticeMsg(
         t.L(
-          'Signed in with Google! Automatic Email weather alerts are now active.',
-          'បានចូលគណនីតាម Google ជោគជ័យ! ការព្រមានអាកាសធាតុតាម Email ត្រូវបានបើកដោយស្វ័យប្រវត្តិ។',
+          autoSubscribe ? 'Signed in with Google. Your commune is saved for email alerts.' : 'Signed in with Google.',
+          autoSubscribe ? 'បានចូលគណនីតាម Google។ ឃុំរបស់អ្នកត្រូវបានរក្សាទុកសម្រាប់ការជូនដំណឹងតាមអ៊ីមែល។' : 'បានចូលគណនីតាម Google។',
         ),
       );
     });
@@ -227,7 +201,6 @@ export default function AccountPage() {
         target: clean,
       });
       setShowEmailConnect(false);
-      setConnectEmailInput('');
       setNoticeMsg(
         t.L(
           `${channel === 'EMAIL' ? 'Email' : 'Telegram'} alerts connected for this commune!`,
@@ -236,11 +209,6 @@ export default function AccountPage() {
       );
       subs.retry();
     });
-  }
-
-  function handleEmailConnectSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    subscribeChannel('EMAIL', connectEmailInput);
   }
 
   // Signed-in User Profile & Account Dashboard
@@ -330,10 +298,12 @@ export default function AccountPage() {
                       <h1 className="text-[24px] font-semibold leading-[1.35] text-fg sm:text-[28px]">
                         {me?.fullName || session.fullName}
                       </h1>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-3 py-1 text-[12px] font-medium leading-relaxed text-emerald-700 dark:text-emerald-300">
-                        <span aria-hidden="true">✓</span>
-                        {t.L('Verified account', 'គណនីបានផ្ទៀងផ្ទាត់')}
-                      </span>
+                      {me?.emailVerified && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-3 py-1 text-[12px] font-medium leading-relaxed text-emerald-700 dark:text-emerald-300">
+                          <span aria-hidden="true">✓</span>
+                          {t.L('Email confirmed', 'បានបញ្ជាក់អ៊ីមែល')}
+                        </span>
+                      )}
                     </div>
 
                     {contactDetail && (
@@ -772,7 +742,7 @@ export default function AccountPage() {
                               >
                                 {t.L('Disconnect', 'ផ្តាច់')}
                               </button>
-                            ) : me?.email ? (
+                            ) : me?.email && me.emailVerified === false ? null : me?.email ? (
                               <button
                                 type="button"
                                 disabled={busy}
@@ -793,26 +763,21 @@ export default function AccountPage() {
                             )}
                           </div>
 
+                          {me?.email && me.emailVerified === false && (
+                            <ConfirmEmail
+                              request={request}
+                              codeSent={emailCodeSent}
+                              onConfirmed={() => {
+                                setEmailCodeSent(false);
+                                profileMe.retry();
+                                if (alertsAfterConfirm && me.email) subscribeChannel('EMAIL', me.email);
+                                setAlertsAfterConfirm(false);
+                              }}
+                            />
+                          )}
                           {!emailSub && !me?.email && showEmailConnect && (
                             <div className="mt-3 space-y-2.5 border-t border-hair pt-3">
                               <GoogleLoginButton onCredential={handleGoogleLink} disabled={busy} text="continue_with" />
-                              <form onSubmit={handleEmailConnectSubmit} className="flex flex-col gap-2 sm:flex-row">
-                                <input
-                                  type="email"
-                                  required
-                                  value={connectEmailInput}
-                                  onChange={(e) => setConnectEmailInput(e.target.value)}
-                                  placeholder={t.L('Enter your email (e.g. name@gmail.com)', 'បញ្ចូល Email របស់អ្នក (ឧ. name@gmail.com)')}
-                                  className="min-h-11 flex-1 rounded-xl border border-hair bg-surface px-3.5 text-[14px] text-fg placeholder:text-fg2 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
-                                />
-                                <button
-                                  type="submit"
-                                  disabled={busy}
-                                  className="v2-press min-h-11 shrink-0 rounded-full bg-accent px-5 text-[13.5px] font-medium text-on-accent transition-opacity hover:opacity-95 disabled:opacity-50"
-                                >
-                                  {t.L('Connect', 'ភ្ជាប់')}
-                                </button>
-                              </form>
                             </div>
                           )}
                         </div>
@@ -868,6 +833,7 @@ export default function AccountPage() {
                   </div>
                 )}
               </section>
+              <AccountData request={request} onSignedOut={() => { setSession(null); setRegister(false); }} />
             </div>
           </FadeInView>
         </div>
@@ -977,7 +943,7 @@ export default function AccountPage() {
               onChange={(mode) => {
                 setRegister(mode === 'register');
                 setErrorMsg(null);
-                setShowForgotHint(false);
+                setShowForgot(false);
               }}
               options={[
                 { value: 'login', label: t.L('Sign in', 'ចូលគណនី') },
@@ -1050,7 +1016,7 @@ export default function AccountPage() {
                       {!register && (
                         <button
                           type="button"
-                          onClick={() => setShowForgotHint((v) => !v)}
+                          onClick={() => setShowForgot((v) => !v)}
                           className="text-[12.5px] font-medium leading-relaxed text-accent transition-opacity hover:opacity-80"
                         >
                           {t.L('Forgot password?', 'ភ្លេចពាក្យសម្ងាត់?')}
@@ -1077,9 +1043,10 @@ export default function AccountPage() {
                         id="auth-pass"
                         name="password"
                         type={showPassword ? 'text' : 'password'}
-                        minLength={register ? 6 : 1}
+                        minLength={register ? 10 : 1}
+                        maxLength={72}
                         autoComplete={register ? 'new-password' : 'current-password'}
-                        placeholder={register ? t.L('At least 6 characters', 'យ៉ាងតិច ៦ តួអក្សរ') : '••••••••'}
+                        placeholder={register ? t.L('At least 10 characters', 'យ៉ាងតិច ១០ តួអក្សរ') : '••••••••'}
                         required
                         className="w-full bg-transparent text-[15px] leading-relaxed text-fg placeholder:text-fg2/70 focus:outline-none"
                       />
@@ -1094,15 +1061,7 @@ export default function AccountPage() {
                     </div>
                     {register && (
                       <p className="text-[12px] leading-relaxed text-fg2">
-                        {t.L('Use at least 6 characters to keep your account safe.', 'ប្រើពាក្យសម្ងាត់យ៉ាងតិច ៦ តួអក្សរ ដើម្បីការពារគណនីរបស់អ្នក។')}
-                      </p>
-                    )}
-                    {!register && showForgotHint && (
-                      <p className="rounded-2xl border border-hair bg-well/70 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-fg2">
-                        {t.L(
-                          'Need help getting back in? Sign in instantly with Telegram or Google below if linked, or message @CambodiaWeatherAlertBot for support.',
-                          'ភ្លេចពាក្យសម្ងាត់មែនទេ? អ្នកអាចចូលគណនីភ្លាមៗតាម Telegram ឬ Google ខាងក្រោម ឬទាក់ទង @CambodiaWeatherAlertBot ដើម្បីសុំជំនួយ។',
-                        )}
+                        {t.L('Use at least 10 characters to keep your account safe.', 'ប្រើពាក្យសម្ងាត់យ៉ាងតិច ១០ តួអក្សរ ដើម្បីការពារគណនីរបស់អ្នក។')}
                       </p>
                     )}
                   </div>
@@ -1123,23 +1082,6 @@ export default function AccountPage() {
                           )}
                         </span>
                       </label>
-                    {autoSubscribe && (
-                      <div className="space-y-1.5">
-                        <label htmlFor="auth-tg" className="block text-[13px] font-medium leading-relaxed text-fg">
-                          {t.L('Telegram Chat ID', 'Telegram Chat ID')}{' '}
-                          <span className="font-normal text-fg2">({t.L('optional', 'មិនបាច់ក៏បាន')})</span>
-                        </label>
-                        <div className="flex min-h-12 items-center gap-3 rounded-xl border border-hair bg-surface px-3.5 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20">
-                          <IconBell size={18} className="shrink-0 text-fg2" />
-                          <input
-                            id="auth-tg"
-                            name="telegramChatId"
-                            placeholder="123456789"
-                            className="w-full bg-transparent text-[15px] leading-relaxed text-fg placeholder:text-fg2/70 focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                       )}
                     </>
                   )}
 
@@ -1155,6 +1097,7 @@ export default function AccountPage() {
                         : t.L('Sign in', 'ចូលគណនី')}
                   </button>
                 </form>
+                {!register && showForgot && <ForgotPassword request={request} onDone={() => setShowForgot(false)} />}
 
                 {/* Social Login: Telegram + Google */}
                 <div className="mt-5">
@@ -1166,8 +1109,21 @@ export default function AccountPage() {
                     <div className="flex-grow border-t border-hair" />
                   </div>
                   <div className="mx-auto mt-2.5 flex w-full max-w-[380px] flex-col gap-2.5">
+                    {!register && (
+                      <label className="flex min-h-10 cursor-pointer items-start gap-2.5 text-[13px] text-fg">
+                        <input
+                          type="checkbox"
+                          checked={autoSubscribe}
+                          onChange={(e) => setAutoSubscribe(e.target.checked)}
+                          className="mt-0.5 size-4 accent-[var(--c-accent)]"
+                        />
+                        <span className="leading-snug">
+                          {t.L('Also send me weather alerts for my commune', 'ផ្ញើការជូនដំណឹងអាកាសធាតុសម្រាប់ឃុំរបស់ខ្ញុំផងដែរ')}
+                        </span>
+                      </label>
+                    )}
                     <TelegramLoginButton
-                      locationCode={communeCode}
+                      locationCode={autoSubscribe ? communeCode : undefined}
                       preferredLang={language}
                       disabled={busy}
                       onSuccess={handleTelegramSuccess}
@@ -1176,8 +1132,8 @@ export default function AccountPage() {
                     <GoogleLoginButton onCredential={handleGoogleLogin} disabled={busy} text="continue_with" />
                     <p className="mt-1 rounded-2xl border border-hair/70 bg-well/60 px-3.5 py-2.5 text-center text-[12px] leading-relaxed text-fg2">
                       {t.L(
-                        'Telegram opens @CambodiaWeatherAlertBot — tap Start once for instant sign-in and weather alerts.',
-                        'បើក @CambodiaWeatherAlertBot រួចចុច Start ម្ដង ដើម្បីចូលគណនី និងទទួលការព្រមានអាកាសធាតុភ្លាមៗ។',
+                        'Telegram opens @CambodiaWeatherAlertBot. Tap Start, compare the code, then press Yes.',
+                        'បើក @CambodiaWeatherAlertBot ចុច Start ផ្ទៀងផ្ទាត់លេខកូដ រួចចុច «បាទ/ចាស»។',
                       )}
                     </p>
                   </div>
@@ -1192,7 +1148,7 @@ export default function AccountPage() {
               onClick={() => {
                 setRegister((v) => !v);
                 setErrorMsg(null);
-                setShowForgotHint(false);
+                setShowForgot(false);
               }}
               className="font-medium text-accent underline underline-offset-4 transition-opacity hover:opacity-80"
             >

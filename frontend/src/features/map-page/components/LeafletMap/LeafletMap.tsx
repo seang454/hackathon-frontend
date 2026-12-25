@@ -115,6 +115,7 @@ export default function LeafletMap({
       zoomControl: false,
       attributionControl: false,
     });
+    L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(map);
 
     L.control.zoom({ position: 'topright' }).addTo(map);
 
@@ -152,7 +153,7 @@ export default function LeafletMap({
     if (mode === 'satellite') {
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 18,
-        attribution: 'Imagery &copy; Esri',
+        attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics',
       }).addTo(group);
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 18,

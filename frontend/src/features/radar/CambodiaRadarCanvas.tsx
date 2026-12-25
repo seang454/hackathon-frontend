@@ -63,11 +63,13 @@ const COMPASS_DEG: Record<string, number> = {
   W: 270, WNW: 292.5, NW: 315, NNW: 337.5,
 };
 
-function windVector(windDir: string, windKmh: number): { vx: number; vy: number } {
-  const fromDeg = COMPASS_DEG[(windDir || 'NE').toUpperCase()] ?? 45;
+/** Null when the direction or speed is missing, so that province is left out of the animation. */
+function windVector(windDir: string | null | undefined, windKmh: number | null | undefined): { vx: number; vy: number } | null {
+  const fromDeg = COMPASS_DEG[(windDir ?? '').toUpperCase()];
+  if (fromDeg === undefined || typeof windKmh !== 'number' || !Number.isFinite(windKmh)) return null;
   // Wind blows FROM fromDeg -> TO (fromDeg + 180)
   const toRad = (((fromDeg + 180) % 360) * Math.PI) / 180;
-  const speed = Math.max(4, Math.min(windKmh || 8, 60));
+  const speed = Math.max(4, Math.min(windKmh, 60));
   return {
     vx: Math.sin(toRad) * (speed / 14),
     vy: -Math.cos(toRad) * (speed / 14),
@@ -224,12 +226,14 @@ export default function CambodiaRadarCanvas({
       zoomControl: false,
       attributionControl: false,
     });
+    L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(map);
 
     L.control.zoom({ position: 'topright' }).addTo(map);
 
     // Esri World Imagery + Dark Boundaries for crisp Ventusky-style contrast
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 18,
+      attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics',
     }).addTo(map);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 18,
@@ -299,7 +303,7 @@ export default function CambodiaRadarCanvas({
     };
   }, []);
 
-  // 2. Sync RainViewer live radar / satellite frame tile layer
+  // 2. Sync the RainViewer rain radar image. RainViewer stopped its satellite images on 1 January 2026.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -309,15 +313,13 @@ export default function CambodiaRadarCanvas({
       radarLayerRef.current = null;
     }
 
-    const showRainViewer = (layer === 'radar' || layer === 'rain' || layer === 'satellite' || layer === 'clouds') && activeFrame && rainHost;
+    const showRainViewer = (layer === 'radar' || layer === 'rain') && activeFrame && rainHost;
     if (showRainViewer) {
-      const tileUrl =
-        layer === 'satellite' || layer === 'clouds'
-          ? `${rainHost}${activeFrame.path}/256/{z}/{x}/{y}/0/0_0.png`
-          : `${rainHost}${activeFrame.path}/256/{z}/{x}/{y}/2/1_1.png`;
-      radarLayerRef.current = L.tileLayer(tileUrl, {
-        opacity: layer === 'satellite' ? 0.72 : 0.65,
+      radarLayerRef.current = L.tileLayer(`${rainHost}${activeFrame.path}/256/{z}/{x}/{y}/2/1_1.png`, {
+        opacity: 0.65,
         zIndex: 250,
+        maxNativeZoom: 7,
+        attribution: 'Radar &copy; RainViewer',
       }).addTo(map);
     }
   }, [layer, activeFrame, rainHost]);
@@ -467,7 +469,7 @@ export default function CambodiaRadarCanvas({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    const drawHeatmap = (w: number, h: number, projected: Array<{ x: number; y: number; val: number | null; vx: number; vy: number }>) => {
+    const drawHeatmap = (w: number, h: number, projected: Array<{ x: number; y: number; val: number | null }>) => {
       const curLayer = stateRef.current.layer;
       if (curLayer === 'radar' || curLayer === 'satellite') return;
       for (const p of projected) {
@@ -493,13 +495,12 @@ export default function CambodiaRadarCanvas({
 
       const projected = sts.map((st) => {
         const pt = map.latLngToContainerPoint([st.lat, st.lng]);
-        const vec = windVector(st.reading?.windDir ?? 'NE', st.reading?.windKmh ?? 10);
+        const vec = windVector(st.reading?.windDir, st.reading?.windKmh);
         return {
           x: pt.x,
           y: pt.y,
           val: metricValue(curLayer, st.reading),
-          vx: vec.vx,
-          vy: vec.vy,
+          vec,
         };
       });
 
@@ -507,7 +508,7 @@ export default function CambodiaRadarCanvas({
       ctx.clearRect(0, 0, w, h);
       drawHeatmap(w, h, projected);
 
-      if (speedMode !== 'off' && projected.length > 0) {
+      if (speedMode !== 'off' && projected.some((st) => st.vec)) {
         const speedMul = speedMode === 'fast' ? 1.85 : 1.0;
         ctx.lineWidth = 1.6;
         ctx.lineCap = 'round';
@@ -518,13 +519,14 @@ export default function CambodiaRadarCanvas({
           let vx = 0;
           let vy = 0;
           for (const st of projected) {
+            if (!st.vec) continue;
             const dx = p.x - st.x;
             const dy = p.y - st.y;
             const d2 = dx * dx + dy * dy + 1800;
             const weight = 1 / d2;
             sumW += weight;
-            vx += st.vx * weight;
-            vy += st.vy * weight;
+            vx += st.vec.vx * weight;
+            vy += st.vec.vy * weight;
           }
           const ux = (vx / sumW) * speedMul;
           const uy = (vy / sumW) * speedMul;

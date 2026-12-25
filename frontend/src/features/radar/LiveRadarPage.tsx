@@ -147,8 +147,8 @@ const RADAR_LAYERS: LayerDef[] = [
     windyOverlay: 'satellite',
     en: 'Satellite',
     kh: 'ផ្កាយរណប',
-    descEn: 'Satellite picture of clouds. Province numbers show cloud cover.',
-    descKh: 'រូបភាពពពកពីផ្កាយរណប។ លេខតាមខេត្តបង្ហាញភាគរយពពកគ្របដណ្តប់។',
+    descEn: 'The satellite picture is on the Windy map only. Province numbers show cloud cover.',
+    descKh: 'រូបភាពផ្កាយរណបមានតែលើផែនទី Windy ប៉ុណ្ណោះ។ លេខតាមខេត្តបង្ហាញភាគរយពពកគ្របដណ្តប់។',
     unit: 'IR',
     scale: [
       { label: '100%', color: '#f1f5f9' },
@@ -289,7 +289,6 @@ interface ApiProvinceCoord {
 interface RainViewerResponse {
   host: string;
   radar?: { past?: RainViewerFrame[]; nowcast?: RainViewerFrame[] };
-  satellite?: { infrared?: RainViewerFrame[] };
 }
 
 export function LiveRadarPage() {
@@ -324,7 +323,6 @@ export function LiveRadarPage() {
   // RainViewer live frames for Cambodia Live Radar mode
   const [rainHost, setRainHost] = useState('');
   const [radarFrames, setRadarFrames] = useState<RainViewerFrame[]>([]);
-  const [satFrames, setSatFrames] = useState<RainViewerFrame[]>([]);
   const [frameIdx, setFrameIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
 
@@ -340,9 +338,7 @@ export function LiveRadarPage() {
         if (!active || !data?.host) return;
         setRainHost(data.host);
         const rFrames = [...(data.radar?.past ?? []), ...(data.radar?.nowcast ?? [])];
-        const sFrames = data.satellite?.infrared ?? [];
         setRadarFrames(rFrames);
-        setSatFrames(sFrames);
         if (rFrames.length) setFrameIdx(Math.max(0, rFrames.length - 4));
       })
       .catch(() => {
@@ -353,7 +349,8 @@ export function LiveRadarPage() {
     };
   }, []);
 
-  const activeFrames = layer === 'satellite' || layer === 'clouds' ? satFrames : radarFrames;
+  const showsRadar = layer === 'radar' || layer === 'rain';
+  const activeFrames = showsRadar ? radarFrames : [];
   const safeFrameIdx = activeFrames.length ? frameIdx % activeFrames.length : 0;
   const activeFrame = activeFrames[safeFrameIdx] ?? null;
 
@@ -463,10 +460,13 @@ export function LiveRadarPage() {
         day: 'numeric',
         month: 'short',
       }).format(new Date(activeFrame.time * 1000))
-    : t.L('No radar image', 'គ្មានរូបភាពរ៉ាដា');
+    : showsRadar
+      ? t.L('No radar image', 'គ្មានរូបភាពរ៉ាដា')
+      : t.L('Latest readings', 'ទិន្នន័យចុងក្រោយ');
 
   return (
     <section className="glass-card flex h-[calc(100svh-24px)] w-full flex-col overflow-hidden rounded-3xl">
+      <h1 className="sr-only">{t.L('Live weather map', 'ផែនទីអាកាសធាតុផ្ទាល់')}</h1>
       {/* Top Mode & Model Bar */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-hair px-3.5 py-2.5 sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -570,7 +570,7 @@ export function LiveRadarPage() {
               title={t.L('Global live animated weather map', 'ផែនទីអាកាសធាតុមានចលនាសកល')}
               className="h-full w-full border-0"
               allow="geolocation"
-              loading="lazy"
+              loading="eager"
             />
           ) : (
             <CambodiaRadarCanvas
@@ -942,8 +942,8 @@ export function LiveRadarPage() {
                 ) : (
                   <span className="flex-1 text-[12px] text-white/75">
                     {t.L(
-                      'Illustration drawn from one reading for each province',
-                      'រូបភាពគំនូរពីទិន្នន័យមួយសម្រាប់ខេត្តនីមួយៗ',
+                      'Illustration from one reading per province, not measured wind between them',
+                      'រូបគំនូរពីទិន្នន័យមួយក្នុងមួយខេត្ត មិនមែនជាខ្យល់ដែលវាស់នៅចន្លោះខេត្តទេ',
                     )}
                   </span>
                 )}

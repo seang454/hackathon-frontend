@@ -103,3 +103,31 @@ test('missing climate data has no zero and no drought remark', () => {
     assert.ok(page.includes(`climate.data.${field} === null ? noData`), field);
   }
 });
+
+test('a young reading is given in minutes, and never as "now"', async () => {
+  const { ageText } = await import('../src/lib/domain/age.ts');
+  const t = { L: (en) => en, digits: String };
+  const now = Date.parse('2026-12-25T10:30:00+07:00');
+  assert.equal(ageText('2026-12-25 10:29', now, t), '1 minute old');
+  assert.equal(ageText('2026-12-25 09:45', now, t), '45 minutes old');
+  assert.equal(ageText('2026-12-25 09:30', now, t), '1 hour old');
+  assert.equal(ageText('2026-12-23 10:30', now, t), '2 days old');
+});
+
+test('missing values are not replaced and maps show their credits', () => {
+  const analytics = source('features/analytics/AnalyticsPage.tsx');
+  assert.doesNotMatch(analytics, /tempC \?\? 0|feelslikeC \?\? r\.tempC/);
+  const canvas = source('features/radar/CambodiaRadarCanvas.tsx');
+  assert.doesNotMatch(canvas, /\?\? 'NE'|windKmh \?\? 10/);
+  for (const file of ['features/radar/CambodiaRadarCanvas.tsx', 'features/map-page/components/LeafletMap/LeafletMap.tsx', 'app/(v2)/crop-prediction/FarmLocationMap.tsx']) {
+    assert.match(source(file), /control\.attribution/, file);
+    assert.match(source(file), /Esri/, file);
+  }
+  assert.doesNotMatch(source('features/home/components/V3HomePage/V3SavedReadingsCard.tsx'), /Safe outdoors|Day peak|Good air/);
+});
+
+test('a long chat never lengthens the question', () => {
+  const chat = source('features/ai-chat/AiChatPage.tsx');
+  assert.match(chat, /maxLength=\{MAX_QUESTION\}/);
+  assert.doesNotMatch(chat, /Previous conversation context/);
+});

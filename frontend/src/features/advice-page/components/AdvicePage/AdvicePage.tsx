@@ -15,11 +15,11 @@ export function AdvicePage() {
   return (
     <>
       <PageHeader title={t.L('Advice', 'ដំបូន្មាន')}>{commune ? t.L(`For ${commune.en}, ${commune.province.en}`, `សម្រាប់${commune.kh} ខេត្ត${commune.province.kh}`) : t.L('Loading your place…', 'កំពុងបើកទីតាំង…')}</PageHeader>
-      <div className="grid gap-3 lg:gap-5">
+      <div className="grid grid-cols-1 gap-3 lg:gap-5">
         <WarningStrip />
         <SafetyIntelCards />
         <AudienceAdvice />
-        <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-5">
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-5">
           <QuestionBox />
           <MessagePreview />
         </div>

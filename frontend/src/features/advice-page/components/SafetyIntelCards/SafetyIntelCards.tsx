@@ -77,7 +77,7 @@ export function SafetyIntelCards() {
   );
 
   return (
-    <div className="grid gap-3 lg:grid-cols-3 lg:gap-5">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-5">
       {/* Flood Risk Card */}
       <SolidCard
         title={t.L('River & flood risk', 'ហានិភ័យទឹកជំនន់')}

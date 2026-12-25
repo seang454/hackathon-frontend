@@ -6,7 +6,8 @@ import { useLanguage } from '@/providers/LanguageProvider';
 import type { Session } from '@/providers/AppStateProvider';
 
 interface Props {
-  locationCode: string;
+  /** Given only when the person asked for alerts. The server then saves this place for them. */
+  locationCode?: string;
   preferredLang: string;
   disabled?: boolean;
   /** When provided, links Telegram to the currently signed-in account instead of switching sessions. */
@@ -20,6 +21,7 @@ interface StartResponse {
   token: string;
   botUsername: string;
   deepLink: string;
+  matchCode?: string;
   expiresInSeconds: number;
 }
 
@@ -32,7 +34,7 @@ interface StatusResponse {
 }
 
 /**
- * 1-Tap Telegram Bot Deep-Link Login (t.me/CambodiaWeatherAlertBot?start=login_<token>).
+ * Telegram Bot Deep-Link Login (t.me/CambodiaWeatherAlertBot?start=login_<token>).
  * Works reliably on all phones & PCs without relying on oauth.telegram.org SMS/service delivery.
  */
 export function TelegramLoginButton({
@@ -144,10 +146,13 @@ export function TelegramLoginButton({
         </div>
         <p className="text-[12.5px] leading-relaxed text-fg2">
           {t.L(
-            `Tap "Start" inside @${pending.botUsername} to sign in automatically.`,
-            `សូមចុច "Start" ក្នុង @${pending.botUsername} ដើម្បីចូលគណនីដោយស្វ័យប្រវត្តិ។`,
+            `Tap "Start" in @${pending.botUsername}. Then press Yes if Telegram shows this same code:`,
+            `ចុច "Start" ក្នុង @${pending.botUsername}។ បន្ទាប់មកចុច «បាទ/ចាស» បើ Telegram បង្ហាញលេខកូដដូចគ្នានេះ៖`,
           )}
         </p>
+        {pending.matchCode && (
+          <p className="text-[26px] font-semibold leading-snug tracking-[0.25em] text-fg tabular-nums">{pending.matchCode}</p>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
           <a
             href={pending.deepLink}
