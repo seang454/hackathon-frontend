@@ -43,7 +43,7 @@ export function CropGrowthTimeline({
   harvestDays,
   cropLabel,
 }: CropGrowthTimelineProps) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const reduce = useReducedMotion();
   const uid = useId().replace(/:/g, '');
 
@@ -85,15 +85,8 @@ export function CropGrowthTimeline({
     setActiveStage(defaultStage);
   }, [defaultStage]);
 
-  const dateFmt = useMemo(
-    () =>
-      new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH-u-nu-khmr' : 'en-GB', {
-        day: 'numeric',
-        month: 'short',
-        timeZone: 'UTC',
-      }),
-    [lang],
-  );
+  // Not Intl: some browsers have no Khmer month names and fall back to English.
+  const dayOf = (days: number) => (plantingMs === null ? null : t.dayMonth(new Date(plantingMs + days * DAY_MS).toISOString().slice(0, 10)));
 
   const stages: Array<{
     id: StageId;
@@ -107,7 +100,7 @@ export function CropGrowthTimeline({
       id: 'plant',
       title: t.L('Plant', 'ដាំដុះ'),
       days: 0,
-      dateText: plantingMs !== null ? dateFmt.format(plantingMs) : null,
+      dateText: dayOf(0),
       tip: t.L(
         'Keep soil moist but not flooded for the first 2 weeks so young roots establish evenly.',
         'រក្សាសំណើមដីឱ្យល្មម កុំឱ្យលិចទឹកខ្លាំងក្នុង ២ សប្ដាហ៍ដំបូង ដើម្បីឱ្យឫសដំណាំចាក់បានស្មើល្អ។',
@@ -118,7 +111,7 @@ export function CropGrowthTimeline({
       id: 'flower',
       title: t.L('Flowering', 'ចេញផ្កា'),
       days: safeFlower,
-      dateText: plantingMs !== null ? dateFmt.format(plantingMs + safeFlower * DAY_MS) : null,
+      dateText: dayOf(safeFlower),
       tip: t.L(
         'Most water-sensitive stage — avoid dry spells and skip spraying during peak flowering.',
         'ដំណាក់កាលត្រូវការទឹកច្រើនបំផុត — កុំឱ្យដីស្ងួតខ្វះទឹក និងជៀសវាងបាញ់ថ្នាំពេលដំណាំកំពុងចេញផ្កាខ្លាំង។',
@@ -129,7 +122,7 @@ export function CropGrowthTimeline({
       id: 'harvest',
       title: t.L('Harvest', 'ប្រមូលផល'),
       days: safeHarvest,
-      dateText: plantingMs !== null ? dateFmt.format(plantingMs + safeHarvest * DAY_MS) : null,
+      dateText: dayOf(safeHarvest),
       tip: t.L(
         'Drain excess water 10–14 days before harvest and watch for dry, sunny days to dry grain.',
         'បង្ហូរទឹកចេញ ១០–១៤ ថ្ងៃមុនប្រមូលផល រួចតាមដានថ្ងៃក្ដៅស្ងួតដើម្បីប្រមូល និងហាលកសិផលឱ្យបានល្អ។',

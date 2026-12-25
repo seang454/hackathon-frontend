@@ -11,10 +11,14 @@ import { useCommunesOf, useDistricts, useProvinces, useVillagesOf, type VillageI
 import { useResource } from '@/hooks/useResource';
 import { getJson } from '@/lib/api/client';
 import { streamAiAsk } from '@/lib/api/aiStream';
-import { fieldFacts, type RawForecast } from '@/lib/domain/fieldFacts';
+import { saveField, SaveFieldError, savedFields, type SavedField } from '@/lib/api/favorites';
+import { fieldQuestion } from '@/lib/domain/fieldMessage';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { HarvestPreview, type CropAdvisory, type CropProfile, type LiveHarvestReport } from './HarvestPreview';
+import type { SaveState } from './FieldActions';
+import type { AiDraft } from './FieldAi';
+import { EMPTY_INCOME, type IncomeDraft } from './IncomeCalculator';
 import { PlantingCalendar } from './PlantingCalendar';
 import type { FarmCommunePin, FarmVillagePin } from './FarmLocationMap';
 
@@ -57,7 +61,18 @@ export default function CropPredictionPage() {
   const [aiLoading, setAiLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quotaReached, setQuotaReached] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiDraft, setAiDraft] = useState<AiDraft>({ question: '', photo: null });
+  const [incomeDraft, setIncomeDraft] = useState<IncomeDraft>(EMPTY_INCOME);
+  const [save, setSave] = useState<SaveState>('idle');
   const abortRef = useRef<AbortController | null>(null);
+  const checkRef = useRef(0);
+
+  const token = session?.token;
+  const saved = useResource(session ? `crop-saved:${session.userId}` : null, () => savedFields(token!));
+  const savedList = session && saved.fresh ? saved.data! : [];
+  /** A saved commune is picked once the list of its district has arrived. */
+  const [pendingCommune, setPendingCommune] = useState<string | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -99,13 +114,21 @@ export default function CropPredictionPage() {
     };
   }, [selectedVillage, selectedCommune]);
 
+  useEffect(() => {
+    if (!pendingCommune || !communesRes.fresh) return;
+    setSelectedCommune(communePins.find((c) => c.code === pendingCommune) ?? null);
+    setPendingCommune(null);
+  }, [pendingCommune, communesRes.fresh, communePins]);
+
   const selectProvince = (code: string) => {
+    setPendingCommune(null);
     setProvinceCode(code);
     setDistrictCode(null);
     setSelectedCommune(null);
     setSelectedVillage(null);
   };
   const selectDistrict = (code: string) => {
+    setPendingCommune(null);
     setDistrictCode(code);
     setSelectedCommune(null);
     setSelectedVillage(null);
@@ -113,6 +136,15 @@ export default function CropPredictionPage() {
   const selectCommune = (c: FarmCommunePin) => {
     setSelectedCommune(c);
     setSelectedVillage(null);
+  };
+  /** Fills in the place and crop. Date, size and water are not saved, so the form asks for them. */
+  const openSaved = (field: SavedField) => {
+    const code = field.locationCode;
+    selectProvince(code.slice(0, 2));
+    if (code.length >= 4) setDistrictCode(code.slice(0, 4));
+    if (code.length >= 6) setPendingCommune(code.slice(0, 6));
+    if (cropList.some((c) => c.code === field.cropCode)) setCropCode(field.cropCode!);
+    setFormOpen(true);
   };
   const stepBack = () => {
     if (selectedVillage) setSelectedVillage(null);
@@ -122,14 +154,16 @@ export default function CropPredictionPage() {
   };
 
   // Exact location label & code used for telemetry + AI prompt
-  const exactLocationLabel = useMemo(() => {
-    const parts: string[] = [];
-    if (selectedVillage) parts.push(lang === 'kh' ? selectedVillage.nameKh : selectedVillage.nameEn);
-    if (selectedCommune) parts.push(lang === 'kh' ? selectedCommune.kh : selectedCommune.en);
-    if (selectedDistrictObj) parts.push(t.pick(selectedDistrictObj));
-    if (province) parts.push(t.pick(province));
-    return parts.join(', ');
-  }, [selectedVillage, selectedCommune, selectedDistrictObj, province, lang, t]);
+  const exactPlace = useMemo(() => {
+    const parts = [
+      selectedVillage && { en: selectedVillage.nameEn, kh: selectedVillage.nameKh },
+      selectedCommune,
+      selectedDistrictObj,
+      province,
+    ].filter((p) => !!p);
+    return { en: parts.map((p) => p.en).join(', '), kh: parts.map((p) => p.kh).join(', ') };
+  }, [selectedVillage, selectedCommune, selectedDistrictObj, province]);
+  const exactLocationLabel = t.pick(exactPlace);
 
   const activeLocationCode = selectedCommune?.code ?? districtCode ?? province?.code ?? '';
 
@@ -170,16 +204,25 @@ export default function CropPredictionPage() {
     setAiLoading(false);
     setLoading(true);
     setError(null);
+    setAiError(null);
     setQuotaReached(false);
+    setIncomeDraft(EMPTY_INCOME);
+    setAiDraft({ question: '', photo: null });
+    setSave('idle');
+
+    const id = ++checkRef.current;
+    const locationCode = activeLocationCode || province.code;
+    const patch = (change: Partial<LiveHarvestReport>) => setReport((prev) => (prev?.id === id ? { ...prev, ...change } : prev));
 
     setReport({
-      province,
+      id,
+      place: exactPlace,
+      locationCode,
       crop: selectedCrop,
       plantingDate,
       water,
       area,
       advisory: null,
-      facts: null,
       aiText: '',
       sources: [],
       streaming: false,
@@ -190,19 +233,14 @@ export default function CropPredictionPage() {
     }, 120);
 
     try {
-      const locCode = activeLocationCode || province.code;
-      if (selectedCrop.code === 'CUSTOM') {
-        const raw = await getJson<RawForecast>(`/weather/forecast?code=${encodeURIComponent(locCode)}`);
-        if (raw.stale) throw new Error('503');
-        const facts = fieldFacts(raw, Date.now());
-        setReport((prev) => (prev ? { ...prev, facts } : prev));
-        return;
-      }
+      // A typed-in crop has no profile. The report then shows only the forecast it loads itself.
+      if (selectedCrop.code === 'CUSTOM') return;
       const advisory = await getJson<CropAdvisory>(
-        `/agriculture/advisory?code=${encodeURIComponent(locCode)}&crop=${encodeURIComponent(selectedCrop.code)}`,
+        `/agriculture/advisory?code=${encodeURIComponent(locationCode)}&crop=${encodeURIComponent(selectedCrop.code)}`,
       );
-      setReport((prev) => (prev ? { ...prev, advisory } : prev));
+      patch({ advisory });
     } catch (err) {
+      if (checkRef.current !== id) return;
       const msg = err instanceof Error ? err.message : '';
       if (/503|unavailable/i.test(msg)) {
         setError(
@@ -221,8 +259,28 @@ export default function CropPredictionPage() {
         );
       }
     } finally {
-      setLoading(false);
+      if (checkRef.current === id) setLoading(false);
     }
+  }
+
+  async function saveThisField() {
+    if (!report || !token || save === 'busy') return;
+    const id = report.id;
+    const crop = lang === 'kh' ? report.crop.nameKh : report.crop.nameEn;
+    setSave('busy');
+    let next: SaveState = 'saved';
+    try {
+      await saveField(token, {
+        locationCode: report.locationCode,
+        label: `${crop} · ${t.pick(report.place)}`.slice(0, 100),
+        // Crop warnings need a crop profile, which a typed-in crop does not have.
+        cropCode: report.crop.code === 'CUSTOM' ? undefined : report.crop.code,
+      });
+      saved.retry();
+    } catch (err) {
+      next = err instanceof SaveFieldError ? err.reason : 'other';
+    }
+    if (checkRef.current === id) setSave(next);
   }
 
   /** Step 2: On-demand AI generation — counts toward the user's normal daily AI quota. */
@@ -234,25 +292,28 @@ export default function CropPredictionPage() {
     abortRef.current = controller;
 
     setAiLoading(true);
-    setError(null);
+    setAiError(null);
     setQuotaReached(false);
     setReport((prev) => (prev ? { ...prev, aiText: '', sources: [], streaming: true } : prev));
 
-    const waterLabelEn = report.water === 'irrigation' ? 'rain and irrigation' : 'rain-fed only';
-    const waterLabelKh = report.water === 'irrigation' ? 'ទឹកភ្លៀង និងទឹកស្រោចស្រព' : 'ទឹកភ្លៀងប៉ុណ្ណោះ';
-    const locName = exactLocationLabel || t.pick(report.province);
-    const locCode = activeLocationCode || report.province.code;
-    const prompt =
-      lang === 'kh'
-        ? `សូមពន្យល់ថាទិន្នន័យអាកាសធាតុ និងដីនៅ ${locName} មានន័យយ៉ាងណាសម្រាប់ដំណាំ «${report.crop.nameKh}» លើដី ${report.area} ហិកតា ដាំនៅថ្ងៃ ${report.plantingDate} ប្រើ${waterLabelKh}។ តើខ្ញុំគួរពិនិត្យអ្វីខ្លះនៅដីក្នុងសប្ដាហ៍នេះ? សូមប្រាប់ឲ្យច្បាស់ពេលខ្វះទិន្នន័យ។ កុំប៉ាន់ស្មានទិន្នផលជាតោន ហើយកុំកាត់សេចក្ដីថាទីតាំងនេះសមស្របសម្រាប់ដាំឬទេ។`
-        : `Explain what the weather and soil data at ${locName} mean for "${report.crop.nameEn}" on ${report.area} hectares planted on ${report.plantingDate} using ${waterLabelEn}. What should I check in the field this week? Say clearly when data is missing. Do not estimate a harvest in tonnes and do not judge whether this place suits the crop.`;
+    const prompt = fieldQuestion({
+      lang,
+      place: t.pick(report.place),
+      crop: lang === 'kh' ? report.crop.nameKh : report.crop.nameEn,
+      area: report.area,
+      plantingDate: report.plantingDate,
+      irrigated: report.water === 'irrigation',
+      own: aiDraft.question,
+      hasPhoto: aiDraft.photo !== null,
+    });
 
     try {
       await streamAiAsk({
-        code: locCode,
+        code: report.locationCode,
         // 'CUSTOM' has no profile, so the backend adds no crop advisory. Left out, it would guess a crop from the text.
         crop: report.crop.code,
         question: prompt,
+        image: aiDraft.photo,
         token: session?.token,
         signal: controller.signal,
         onMeta: (meta) => {
@@ -279,14 +340,14 @@ export default function CropPredictionPage() {
         if (/429|limit|quota|upgrade/i.test(msg)) {
           setQuotaReached(true);
         } else if (/503|unavailable/i.test(msg)) {
-          setError(
+          setAiError(
             t.L(
               'AI is busy right now — please wait a moment and click again.',
               'ប្រព័ន្ធ AI កំពុងមមាញឹកបន្តិច — សូមរង់ចាំមួយភ្លែត រួចចុចសាកម្ដងទៀត។',
             ),
           );
         } else {
-          setError(
+          setAiError(
             msg ||
               t.L(
                 "Couldn't get an AI answer right now — please try again.",
@@ -304,17 +365,23 @@ export default function CropPredictionPage() {
     }
   }
 
+  const isSaved =
+    report !== null &&
+    savedList.some((f) => f.locationCode === report.locationCode && (f.cropCode ?? 'CUSTOM') === report.crop.code);
+
   return (
     <>
-      <PageHeader title={t.L('Crop weather', 'អាកាសធាតុដំណាំ')}>
-        {t.L(
-          'Choose the nearest village and your crop to see the weather at your field.',
-          'ជ្រើសរើសភូមិដែលនៅជិតបំផុត និងដំណាំរបស់អ្នក ដើម្បីមើលអាកាសធាតុនៅដីរបស់អ្នក។',
-        )}
-      </PageHeader>
+      <div className="print:hidden">
+        <PageHeader title={t.L('Crop weather', 'អាកាសធាតុដំណាំ')}>
+          {t.L(
+            'Choose the nearest village and your crop to see the weather at your field.',
+            'ជ្រើសរើសភូមិដែលនៅជិតបំផុត និងដំណាំរបស់អ្នក ដើម្បីមើលអាកាសធាតុនៅដីរបស់អ្នក។',
+          )}
+        </PageHeader>
+      </div>
 
       {/* Interactive Farm Location Picker Map (Province -> District -> Commune -> Village) */}
-      <section className={`mb-5 ${panelClass}`}>
+      <section className={`mb-5 ${panelClass} print:hidden`}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-[17px] font-medium">
@@ -341,6 +408,22 @@ export default function CropPredictionPage() {
             {t.L('Check my field', 'ពិនិត្យដីរបស់ខ្ញុំ')}
           </button>
         </div>
+
+        {savedList.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <p className="text-[13px] font-medium text-fg2">{t.L('Saved fields', 'ដីដែលបានរក្សាទុក')}</p>
+            {savedList.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => openSaved(f)}
+                className="v2-press min-h-9 max-w-full truncate rounded-full border border-hair bg-surface px-3.5 text-[13px] font-medium leading-relaxed text-fg hover:border-accent/50"
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(270px,0.75fr)]">
           <FarmLocationMap
@@ -502,19 +585,14 @@ export default function CropPredictionPage() {
         <HarvestPreview
           className={panelClass}
           report={report}
+          loading={loading}
           error={error}
-          aiLoading={aiLoading}
-          quotaReached={quotaReached}
-          onAskAi={() => void runAiGenerate()}
-          fieldName={
-            report
-              ? [
-                  exactLocationLabel || t.pick(report.province),
-                  lang === 'kh' ? report.crop.nameKh : report.crop.nameEn,
-                  `${t.num(report.area, report.area < 1 ? 2 : 1)} ${t.L('ha', 'ហិកតា')}`,
-                ].join(' · ')
-              : ''
-          }
+          ai={{ busy: aiLoading, quotaReached, error: aiError, draft: aiDraft, onDraft: setAiDraft, onAsk: () => void runAiGenerate() }}
+          income={incomeDraft}
+          onIncome={setIncomeDraft}
+          save={isSaved ? 'saved' : save}
+          onSave={() => void saveThisField()}
+          signedIn={Boolean(session)}
         />
       </div>
 
@@ -650,7 +728,7 @@ export default function CropPredictionPage() {
           <fieldset aria-describedby={waterError ? 'crop-water-error' : undefined}>
             <legend className="text-sm font-medium">{t.L('Water for the field', 'ទឹកសម្រាប់ដីដាំដុះ')}</legend>
             <div className="grid text-[15px]">
-              <label className="flex min-h-11 rounded-xl px-2 has-[:checked]:bg-accent/10 items-center gap-2">
+              <label className="flex min-h-11 rounded-full px-3 has-[:checked]:bg-accent/10 items-center gap-2">
                 <input
                   type="radio"
                   name="water"
@@ -661,7 +739,7 @@ export default function CropPredictionPage() {
                 />
                 {t.L('Rain only', 'ទឹកភ្លៀងប៉ុណ្ណោះ')}
               </label>
-              <label className="flex min-h-11 rounded-xl px-2 has-[:checked]:bg-accent/10 items-center gap-2">
+              <label className="flex min-h-11 rounded-full px-3 has-[:checked]:bg-accent/10 items-center gap-2">
                 <input
                   type="radio"
                   name="water"

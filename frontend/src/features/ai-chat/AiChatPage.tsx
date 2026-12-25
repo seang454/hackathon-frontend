@@ -24,6 +24,7 @@ import { useResource } from '@/hooks/useResource';
 import { getJson } from '@/lib/api/client';
 import { AiStreamError, streamAiAsk, type AiStreamMeta } from '@/lib/api/aiStream';
 import { useAppState } from '@/providers/AppStateProvider';
+import { photoAccepted } from '@/lib/domain/fieldMessage';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useWeather } from '@/providers/WeatherProvider';
 import { SourceCitations } from './SourceCitations';
@@ -420,7 +421,7 @@ export function AiChatPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setImageError('');
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || !file.size || file.size > 10 * 1024 * 1024) {
+    if (!photoAccepted(file)) {
       e.target.value = '';
       setImageError(t.L('Choose a JPG, PNG or WebP image up to 10 MB.', 'ជ្រើសរូបភាព JPG, PNG ឬ WebP ទំហំមិនលើស 10 MB។'));
       return;
