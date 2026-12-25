@@ -149,3 +149,10 @@ test('the API guide says that warnings are not official and an empty list is not
   assert.match(guide, /empty list does not mean that a place is safe/);
   assert.match(guide, /AI can be wrong/);
 });
+
+test('spraying times are never called the best, and an empty list is explained', () => {
+  const preview = source('app/(v2)/crop-prediction/HarvestPreview.tsx');
+  assert.doesNotMatch(preview, /Best 3-hour|OPTIMAL|irrigation\.action/);
+  assert.match(preview, /No suitable time was found/);
+  assert.match(preview, /Follow the product label/);
+});
