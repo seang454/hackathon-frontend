@@ -131,3 +131,10 @@ test('a long chat never lengthens the question', () => {
   assert.match(chat, /maxLength=\{MAX_QUESTION\}/);
   assert.doesNotMatch(chat, /Previous conversation context/);
 });
+
+test('the API page never keeps a key and says that it is not on sale', () => {
+  const page = source('features/developers/ApiKeys.tsx');
+  assert.doesNotMatch(page, /localStorage|sessionStorage|console\./);
+  assert.match(page, /not on sale yet/);
+  assert.match(source('features/billing/BillingPage.tsx'), /p\.active && !p\.apiAccess/);
+});

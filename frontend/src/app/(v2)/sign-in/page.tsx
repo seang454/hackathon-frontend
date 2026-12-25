@@ -27,7 +27,7 @@ type ProfileMe = {
   role?: string | null;
   preferredLang?: string | null;
 };
-type BillingSub = { effectivePlan?: { code: string; nameEn: string; nameKh: string; aiDailyLimit: number } };
+type BillingSub = { effectivePlan?: { code: string; nameEn: string; nameKh: string; aiDailyLimit: number; apiAccess?: boolean } };
 
 export default function AccountPage() {
   const router = useRouter();
@@ -833,6 +833,12 @@ export default function AccountPage() {
                   </div>
                 )}
               </section>
+              {(isAdmin || plan?.apiAccess) && (
+                <Link href="/developers" className="glass-card v2-press col-span-full flex min-h-14 items-center justify-between gap-3 rounded-[28px] p-5 text-[15px] font-medium text-fg">
+                  {t.L('Developer API and keys', 'API និងសោសម្រាប់អ្នកអភិវឌ្ឍន៍')}
+                  <IconChevronRight />
+                </Link>
+              )}
               <AccountData request={request} onSignedOut={() => { setSession(null); setRegister(false); }} />
             </div>
           </FadeInView>
