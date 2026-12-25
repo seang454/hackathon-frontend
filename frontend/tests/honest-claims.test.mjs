@@ -156,3 +156,10 @@ test('spraying times are never called the best, and an empty list is explained',
   assert.match(preview, /No suitable time was found/);
   assert.match(preview, /Follow the product label/);
 });
+
+test('an ended QR code is not shown and a new one can be made', () => {
+  const billing = source('features/billing/BillingPage.tsx');
+  assert.match(billing, /c\.qrExpiresAt \?\? c\.expiresAt/);
+  assert.match(billing, /settled \|\| secondsLeft === 0/);
+  assert.match(billing, /Make a new QR code/);
+});
