@@ -9,6 +9,7 @@ import { env } from '@/config/env';
 import { useProvinces } from '@/hooks/useWeatherData';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
+import { AdminAccounts } from './AdminAccounts';
 
 interface SystemStatus {
   timestamp: string;
@@ -407,10 +408,12 @@ export function AdminPage() {
           ) : null}
         </SolidCard>
 
+        <AdminAccounts token={session.token} />
+
         {/* Upload PDF + Send Test Notification */}
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <SolidCard title={t.L('Upload PDF to pgvector Knowledge Base', 'ផ្ទុកឯកសារ PDF ចូល pgvector')}>
-            <form onSubmit={handleUploadPdf} className="grid gap-3">
+            <form onSubmit={handleUploadPdf} className="grid grid-cols-1 gap-3">
               <input
                 name="file"
                 type="file"
@@ -460,7 +463,7 @@ export function AdminPage() {
           </SolidCard>
 
           <SolidCard title={t.L('Send Test Alert (Telegram / Email)', 'ផ្ញើសារព្រមានសាកល្បង')}>
-            <form onSubmit={handleTestNotif} className="grid gap-3">
+            <form onSubmit={handleTestNotif} className="grid grid-cols-1 gap-3">
               <GlassSelect
                 name="channel"
                 defaultValue="TELEGRAM"
