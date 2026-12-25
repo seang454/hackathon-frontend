@@ -417,7 +417,7 @@ export function BillingPage() {
               />
             </div>
           ) : (
-            <div className="mx-auto grid max-w-[900px] items-center gap-5 lg:grid-cols-2 lg:gap-6">
+            <div className="mx-auto grid max-w-[1180px] grid-cols-1 items-center gap-5 lg:grid-cols-3">
               {plans.map((plan) => {
                 const isCurrent = session ? currentCode === plan.code : plan.code === 'FREE';
                 const isFeatured = plan.code === 'PRO_FARM';
@@ -544,6 +544,7 @@ export function BillingPage() {
 
                 return <article key={plan.code}>{cardInner}</article>;
               })}
+              <BusinessSoonCard current={Boolean(session) && currentCode === 'BUSINESS'} />
             </div>
           )}
         </div>
@@ -732,5 +733,42 @@ function FeatureRow({ text }: { text: string }) {
       <IconCheck size={15} className="mt-0.5 shrink-0 text-accent" />
       <span>{text}</span>
     </li>
+  );
+}
+
+/** Shown only so that people know it is planned. It has no pay button, and the backend refuses to sell the plan. */
+function BusinessSoonCard({ current }: { current: boolean }) {
+  const { t } = useLanguage();
+  return (
+    <article className="flex flex-col rounded-3xl border border-hair bg-surface/92 p-6 text-fg backdrop-blur-xl sm:p-7">
+      <div className="flex items-center justify-between gap-2 text-[12.5px] font-medium text-fg2">
+        <span>{t.L('For companies', 'សម្រាប់ក្រុមហ៊ុន')}</span>
+        {current && (
+          <span className="rounded-full bg-well px-2.5 py-0.5 text-[11px] font-medium text-accent">{t.L('Current', 'បច្ចុប្បន្ន')}</span>
+        )}
+      </div>
+      <h2 className="mt-2 text-[26px] font-semibold leading-[1.35] text-fg">{t.L('Business', 'អាជីវកម្ម')}</h2>
+      <p className="mt-1 text-[13.5px] text-fg2">{t.L('Weather data in your own system', 'ទិន្នន័យអាកាសធាតុក្នុងប្រព័ន្ធរបស់អ្នក')}</p>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <span className="inline-flex min-h-10 items-center justify-center rounded-full bg-well px-5 text-[13.5px] font-medium text-fg2">
+          {t.L('Coming soon', 'មកដល់ឆាប់ៗ')}
+        </span>
+        <div className="text-right">
+          <p className="text-[24px] font-semibold leading-none tabular-nums text-fg">
+            $19.99
+            <span className="text-[13px] font-medium text-fg2">/{t.digits(30)}{t.L('d', 'ថ្ងៃ')}</span>
+          </p>
+          <p className="mt-1 text-[11px] text-fg2">{t.L('Planned price · Not on sale yet', 'តម្លៃគ្រោងទុក · មិនទាន់ដាក់លក់')}</p>
+        </div>
+      </div>
+      <ul className="mt-6 space-y-2.5 border-t border-hair pt-5 text-[13.5px] text-fg">
+        <FeatureRow text={t.L('API access: 1000 requests per day', `ការប្រើ API៖ ${t.digits(1000)} សំណើ/ថ្ងៃ`)} />
+        <FeatureRow text={t.L('1000 AI Advisor chats per day', `ជជែកជាមួយ AI បាន ${t.digits(1000)} ដង/ថ្ងៃ`)} />
+        <FeatureRow text={t.L('Save up to 200 favorite locations', `រក្សាទុកទីតាំងសំខាន់ៗបាន ${t.digits(200)} កន្លែង`)} />
+      </ul>
+      <Link href="/developers" className="mt-4 inline-flex min-h-11 items-center text-[13.5px] font-medium text-accent hover:underline">
+        {t.L('Read about the API', 'អានអំពី API')}
+      </Link>
+    </article>
   );
 }

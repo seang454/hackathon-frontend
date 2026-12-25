@@ -138,3 +138,10 @@ test('the API page never keeps a key and says that it is not on sale', () => {
   assert.match(page, /not on sale yet/);
   assert.match(source('features/billing/BillingPage.tsx'), /p\.active && !p\.apiAccess/);
 });
+
+test('the Business plan is announced but cannot be bought', () => {
+  const card = source('features/billing/BillingPage.tsx').split('function BusinessSoonCard')[1];
+  assert.match(card, /Coming soon/);
+  assert.match(card, /Not on sale yet/);
+  assert.doesNotMatch(card, /<button|startCheckout|onClick/);
+});
