@@ -78,6 +78,7 @@ export function BillingPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [pending, setPending] = useState<CheckoutResponse[]>([]);
+  const [cancelling, setCancelling] = useState<string | null>(null);
 
   const loadSubscription = useCallback(async () => {
     if (!session?.token) {
@@ -128,6 +129,38 @@ export function BillingPage() {
     setSecondsLeft(qrSecondsLeft(payment));
     setQrDataUrl(null);
     setCheckout(payment);
+  }
+
+  /** The server asks Bakong first: a payment that was already made starts the plan instead of being cancelled. */
+  async function cancelPayment(payment: CheckoutResponse) {
+    if (!session?.token || cancelling) return;
+    setErrorMsg(null);
+    setCancelling(payment.md5);
+    try {
+      const res = await fetch(`${env.apiUrl}/billing/cancel/${encodeURIComponent(payment.md5)}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.token}`, Accept: 'application/json' },
+      });
+      if (!res.ok) throw new Error();
+      const data = (await res.json()) as PaymentStatus;
+      if (data.status === 'FAILED') {
+        setErrorMsg(t.L(
+          'Bakong found a payment, but its details do not match. It was not cancelled. Please contact us.',
+          'Bakong រកឃើញការទូទាត់មួយ ប៉ុន្តែព័ត៌មានមិនត្រូវគ្នា។ វាមិនត្រូវបានបោះបង់ទេ។ សូមទាក់ទងមកយើង។',
+        ));
+        return;
+      }
+      setPending((rows) => rows.filter((p) => p.md5 !== payment.md5));
+      if (data.subscriptionActivated) {
+        reopen(payment);
+        setPaymentResult(data);
+        void loadSubscription();
+      }
+    } catch {
+      setErrorMsg(t.L('Could not cancel the payment. Try again shortly.', 'មិនអាចបោះបង់ការទូទាត់បានទេ។ សូមសាកម្ដងទៀតបន្តិចក្រោយ។'));
+    } finally {
+      setCancelling(null);
+    }
   }
 
   useEffect(() => {
@@ -398,13 +431,24 @@ export function BillingPage() {
                     <span className="tabular-nums">
                       {plan ? (lang === 'kh' ? plan.nameKh : plan.nameEn) : p.planCode} · {p.amount} {p.currency}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => reopen(p)}
-                      className="v2-press min-h-10 rounded-full bg-accent px-4 text-[13px] font-medium text-on-accent"
-                    >
-                      {t.L('Open payment', 'បើកការទូទាត់')}
-                    </button>
+                    <span className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={cancelling !== null}
+                        onClick={() => void cancelPayment(p)}
+                        className="v2-press min-h-10 rounded-full border border-hair px-4 text-[13px] font-medium text-fg disabled:opacity-50"
+                      >
+                        {cancelling === p.md5 ? t.L('Cancelling…', 'កំពុងបោះបង់…') : t.L('Cancel', 'បោះបង់')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={cancelling !== null}
+                        onClick={() => reopen(p)}
+                        className="v2-press min-h-10 rounded-full bg-accent px-4 text-[13px] font-medium text-on-accent disabled:opacity-50"
+                      >
+                        {t.L('Open payment', 'បើកការទូទាត់')}
+                      </button>
+                    </span>
                   </li>
                 );
               })}

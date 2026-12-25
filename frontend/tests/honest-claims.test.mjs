@@ -163,3 +163,9 @@ test('an ended QR code is not shown and a new one can be made', () => {
   assert.match(billing, /settled \|\| secondsLeft === 0/);
   assert.match(billing, /Make a new QR code/);
 });
+
+test('an unfinished payment can be cancelled, and one that was paid is shown as paid', () => {
+  const billing = source('features/billing/BillingPage.tsx');
+  assert.match(billing, /billing\/cancel\/\$\{encodeURIComponent\(payment\.md5\)\}/);
+  assert.match(billing, /if \(data\.subscriptionActivated\) \{\s+reopen\(payment\);\s+setPaymentResult\(data\);/);
+});
