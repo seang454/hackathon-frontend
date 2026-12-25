@@ -6,6 +6,7 @@ import { IconChevronRight } from '@/components/ui/Icons';
 import { LoadingLines } from '@/components/ui/SolidCard';
 import { useResource } from '@/hooks/useResource';
 import { getJson } from '@/lib/api/client';
+import { BACKUP_NUMBERS, type CropNumbers } from '@/lib/domain/cropNumbers';
 import { fieldFacts, weekFacts, type FieldFacts, type RawForecast } from '@/lib/domain/fieldFacts';
 import { useLanguage } from '@/providers/LanguageProvider';
 import type { Bilingual } from '@/types/domain';
@@ -118,6 +119,21 @@ const DRYING: Record<string, Bilingual> = {
 /** Lowest wind and heat limits of the farm profiles: 10 km/h and 33°C. */
 const STRICTEST_SPRAY_CROP = 'VEGETABLES';
 
+interface Soil {
+  ph: number | null;
+  clayPct: number | null;
+  sandPct: number | null;
+}
+/** Usual names for soil acidity, from the lowest pH up. */
+const ACIDITY: { below: number; name: Bilingual }[] = [
+  { below: 5.1, name: { en: 'very acid', kh: 'អាស៊ីតខ្លាំងណាស់' } },
+  { below: 5.6, name: { en: 'strongly acid', kh: 'អាស៊ីតខ្លាំង' } },
+  { below: 6.1, name: { en: 'medium acid', kh: 'អាស៊ីតមធ្យម' } },
+  { below: 6.6, name: { en: 'slightly acid', kh: 'អាស៊ីតបន្តិច' } },
+  { below: 7.4, name: { en: 'neutral', kh: 'ណឺត' } },
+  { below: 15, name: { en: 'alkaline', kh: 'អាល់កាឡាំង' } },
+];
+
 type Tab = 'week' | 'income' | 'ai';
 
 export function HarvestPreview({
@@ -162,6 +178,10 @@ export function HarvestPreview({
   const dryingAny = useResource(custom ? `crop-drying:${report!.id}:${code}` : null, () =>
     getJson<DryingWindow[]>(`/agriculture/drying-windows?code=${encodeURIComponent(code!)}`),
   );
+  const numbers = useResource(report ? 'crop-numbers' : null, () => getJson<CropNumbers>('/agriculture/numbers'));
+  // The soil map is per commune. A whole district or province has no single soil.
+  const soil = useResource(code?.length === 6 ? `crop-soil:${code}` : null, () => getJson<Soil>(`/agriculture/soil?code=${code}`));
+  const topsoil = code?.length === 6 && soil.fresh && soil.data!.ph !== null ? soil.data! : null;
   const week = raw ? weekFacts(raw, Date.now()) : forecast.loading ? undefined : null;
 
   const adv = report?.advisory;
@@ -280,6 +300,22 @@ export function HarvestPreview({
             }
           />
         </dl>
+      )}
+
+      {topsoil && (
+        <div className="mt-3 rounded-2xl border border-hair p-4 text-sm leading-relaxed">
+          <h3 className="font-semibold">{t.L('Soil of this commune (map estimate)', 'ដីក្នុងឃុំ/សង្កាត់នេះ (ការប៉ាន់ស្មានតាមផែនទី)')}</h3>
+          <p>
+            {t.L(
+              `Acidity: pH ${t.num(topsoil.ph, 1)}, ${t.pick(ACIDITY.find(({ below }) => topsoil.ph! < below)!.name)} · Clay ${t.num(topsoil.clayPct)}% · Sand ${t.num(topsoil.sandPct)}%`,
+              `ជាតិអាស៊ីត៖ pH ${t.num(topsoil.ph, 1)} ${t.pick(ACIDITY.find(({ below }) => topsoil.ph! < below)!.name)} · ដីឥដ្ឋ ${t.num(topsoil.clayPct)}% · ដីខ្សាច់ ${t.num(topsoil.sandPct)}%`,
+            )}
+          </p>
+          <p className="text-[13px] text-fg2">
+            {t.L('Not a soil test. One middle value for the whole commune, top 30 cm. Your field can differ. Source: ', 'មិនមែនជាការធ្វើតេស្តដីទេ។ នេះជាតម្លៃកណ្ដាលមួយសម្រាប់ឃុំទាំងមូល ជម្រៅ ៣០ ស.ម ខាងលើ។ ដីរបស់អ្នកអាចខុសពីនេះ។ ប្រភព៖ ')}
+            <a href="https://soilgrids.org" target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline underline-offset-2">SoilGrids, ISRIC (CC BY 4.0)</a>
+          </p>
+        </div>
       )}
 
       {adv?.irrigation && (
@@ -403,7 +439,11 @@ export function HarvestPreview({
       )}
     </div>
   );
-  const incomePanel = <IncomeCalculator crop={report.crop} area={report.area} plantingDate={report.plantingDate} draft={income} onChange={onIncome} />;
+  const incomePanel = numbers.data || numbers.error ? (
+    <IncomeCalculator crop={report.crop} area={report.area} plantingDate={report.plantingDate} numbers={numbers.data ?? BACKUP_NUMBERS} draft={income} onChange={onIncome} />
+  ) : (
+    <LoadingLines lines={3} height={56} label={t.L('Loading the numbers…', 'កំពុងផ្ទុកលេខ…')} />
+  );
   const aiPanel = (
     <FieldAi
       text={report.aiText}

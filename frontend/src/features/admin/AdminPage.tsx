@@ -10,6 +10,7 @@ import { useProvinces } from '@/hooks/useWeatherData';
 import { useAppState } from '@/providers/AppStateProvider';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { AdminAccounts } from './AdminAccounts';
+import { AdminCropNumbers } from './AdminCropNumbers';
 
 interface SystemStatus {
   timestamp: string;
@@ -466,6 +467,8 @@ export function AdminPage() {
         </SolidCard>
 
         <AdminAccounts token={session.token} />
+
+        <AdminCropNumbers token={session.token} />
 
         {/* Upload PDF + Send Test Notification */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

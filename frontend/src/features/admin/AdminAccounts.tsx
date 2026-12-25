@@ -45,12 +45,12 @@ type Customer = {
   keys: { id: number; name: string; prefix: string; createdAt: string; lastUsedAt: string | null }[];
 };
 
-const secondary = 'v2-press min-h-11 rounded-full border border-hair bg-surface px-4 text-[13.5px] font-medium text-fg hover:bg-well disabled:opacity-50';
-const row = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3';
-const badge = 'rounded-full bg-well px-2.5 py-0.5 text-[12px] font-medium text-fg2';
+export const secondary = 'v2-press min-h-11 rounded-full border border-hair bg-surface px-4 text-[13.5px] font-medium text-fg hover:bg-well disabled:opacity-50';
+export const row = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3';
+export const badge = 'rounded-full bg-well px-2.5 py-0.5 text-[12px] font-medium text-fg2';
 
 /** Loads one admin address. An answer that arrives after a newer request is ignored. */
-function useAdminList<T>(token: string, path: string) {
+export function useAdminList<T>(token: string, path: string) {
   const [state, setState] = useState<{ path: string; data: T | null; failed: boolean }>({ path: '', data: null, failed: false });
   const [turn, setTurn] = useState(0);
   useEffect(() => {
@@ -84,13 +84,13 @@ export function AdminAccounts({ token }: { token: string }) {
   );
 }
 
-function useDay(withTime = false) {
+export function useDay(withTime = false) {
   const { lang } = useLanguage();
   const format = new Intl.DateTimeFormat(lang === 'kh' ? 'km-KH' : 'en-GB', { dateStyle: 'medium', timeStyle: withTime ? 'short' : undefined, timeZone: 'Asia/Phnom_Penh' });
   return (value: string, until?: string) => (until ? format.formatRange(new Date(value), new Date(until)) : format.format(new Date(value)));
 }
 
-function Listing({ list, empty, children }: { list: { data: unknown; failed: boolean; reload: () => void }; empty: boolean; children: ReactNode }) {
+export function Listing({ list, empty, children }: { list: { data: unknown; failed: boolean; reload: () => void }; empty: boolean; children: ReactNode }) {
   const { t } = useLanguage();
   if (list.failed) {
     return <MissingNote text={t.L('Could not load this list.', 'មិនអាចផ្ទុកបញ្ជីនេះបានទេ។')} action={t.L('Try again', 'សាកម្ដងទៀត')} onRetry={list.reload} />;
