@@ -6,7 +6,7 @@ export function SolidCard({ title, note, children, className = '' }: { title: Re
     <section className={`glass-card rounded-3xl p-5 text-fg ${className}`}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-[17px] font-medium leading-relaxed">{title}</h2>
-        {note && <p className="text-[13px] text-fg2">{note}</p>}
+        {note && <div className="text-[13px] text-fg2">{note}</div>}
       </div>
       {children}
     </section>

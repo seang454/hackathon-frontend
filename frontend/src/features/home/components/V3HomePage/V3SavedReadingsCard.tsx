@@ -13,44 +13,21 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
   const val = (v: number | null | undefined, unit: string, dec = 0) =>
     typeof v === 'number' && Number.isFinite(v) ? `${t.num(v, dec)}${unit}` : missing;
 
-  // Determine current Cambodia hour (UTC+7) so UV shows accurate Night + Daytime peak context
-  const cambodiaHour = now !== null ? new Date(now + 25200000).getUTCHours() : 12;
-  const isNight = cambodiaHour < 6 || cambodiaHour >= 18;
-
+  // The reading is shown as it is, also at night. It is the latest value, not the highest of the day.
   const uvInfo = (uv: number | null | undefined): { value: string; hint?: string; tone?: 'ok' | 'warn' | 'high' } => {
     if (typeof uv !== 'number' || !Number.isFinite(uv)) return { value: missing };
     const rounded = Math.round(uv);
-    const level =
+    const level: { label: string; tip?: string; tone: 'ok' | 'warn' | 'high' } =
       rounded <= 2
-        ? { label: t.L('Low', 'ទាប'), tip: t.L('Safe outdoors', 'សុវត្ថិភាព'), tone: 'ok' as const }
+        ? { label: t.L('Low', 'ទាប'), tone: 'ok' }
         : rounded <= 5
-          ? { label: t.L('Moderate', 'មធ្យម'), tip: t.L('Hat at midday', 'ពាក់មួកពេលថ្ងៃត្រង់'), tone: 'ok' as const }
+          ? { label: t.L('Moderate', 'មធ្យម'), tip: t.L('Wear a hat', 'ពាក់មួក'), tone: 'ok' }
           : rounded <= 7
-            ? { label: t.L('High', 'ខ្ពស់'), tip: t.L('Wear hat & shade', 'ពាក់មួក និងរកម្លប់'), tone: 'warn' as const }
+            ? { label: t.L('High', 'ខ្ពស់'), tip: t.L('Wear a hat and find shade', 'ពាក់មួក និងរកម្លប់'), tone: 'warn' }
             : rounded <= 10
-              ? { label: t.L('Very high', 'ខ្ពស់ខ្លាំង'), tip: t.L('Avoid midday sun', 'ជៀសវាងកម្ដៅថ្ងៃត្រង់'), tone: 'high' as const }
-              : { label: t.L('Extreme', 'គ្រោះថ្នាក់ខ្លាំង'), tip: t.L('Stay indoors', 'គួរនៅក្នុងផ្ទះ'), tone: 'high' as const };
-
-    if (isNight) {
-      return {
-        value: `${t.num(0)} · ${t.L('Night', 'ពេលយប់')}`,
-        hint: t.L(`Day peak: ${rounded} (${level.label})`, `ថ្ងៃនេះខ្ពស់បំផុត៖ ${t.num(rounded)} (${level.label})`),
-        tone: 'ok',
-      };
-    }
-    return {
-      value: `${t.num(rounded)} · ${level.label}`,
-      hint: level.tip,
-      tone: level.tone,
-    };
-  };
-
-  const pmInfo = (pm: number | null | undefined): { hint?: string; tone?: 'ok' | 'warn' | 'high' } => {
-    if (typeof pm !== 'number' || !Number.isFinite(pm)) return {};
-    if (pm <= 12) return { hint: t.L('Good air', 'ខ្យល់ល្អ'), tone: 'ok' };
-    if (pm <= 35) return { hint: t.L('Moderate', 'មធ្យម'), tone: 'ok' };
-    if (pm <= 55) return { hint: t.L('Sensitive groups', 'ប៉ះពាល់ក្រុមងាយរងគ្រោះ'), tone: 'warn' };
-    return { hint: t.L('Unhealthy · wear mask', 'មិនល្អ · គួរពាក់ម៉ាស់'), tone: 'high' };
+              ? { label: t.L('Very high', 'ខ្ពស់ខ្លាំង'), tip: t.L('Avoid the midday sun', 'ជៀសវាងកម្ដៅថ្ងៃត្រង់'), tone: 'high' }
+              : { label: t.L('Extreme', 'ខ្ពស់បំផុត'), tip: t.L('Avoid the midday sun', 'ជៀសវាងកម្ដៅថ្ងៃត្រង់'), tone: 'high' };
+    return { value: `${t.num(rounded)} · ${level.label}`, hint: level.tip, tone: level.tone };
   };
 
   const humidityHint = (h: number | null | undefined) => {
@@ -72,7 +49,6 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
   };
 
   const uv = uvInfo(r?.uv);
-  const pm = pmInfo(r?.pm25);
 
   return (
     <section
@@ -108,8 +84,7 @@ export function V3SavedReadingsCard({ home }: { home: WeatherState }) {
             <Tile
               label={t.L('Air quality (PM2.5)', 'គុណភាពខ្យល់ (PM2.5)')}
               value={val(r.pm25, ' µg/m³', 1)}
-              hint={pm.hint}
-              tone={pm.tone}
+              hint={typeof r.pm25 === 'number' ? t.L('Latest reading, not a daily average', 'តម្លៃចុងក្រោយ មិនមែនមធ្យមប្រចាំថ្ងៃទេ') : undefined}
             />
             <Tile label={t.L('UV index', 'កាំរស្មី UV')} value={uv.value} hint={uv.hint} tone={uv.tone} />
           </dl>

@@ -67,6 +67,8 @@ interface BackendHistoryRow {
   createdAt: string;
 }
 
+/** The server accepts questions up to this length. */
+const MAX_QUESTION = 1000;
 const STORAGE_PREFIX = 'wfc.chat.threads.v1:';
 
 function loadLocalThreads(storageKey: string): ChatThread[] {
@@ -190,10 +192,10 @@ function QuickClarifyCard({
 
       <div className="flex flex-wrap gap-1.5">
         {options.map((opt) => {
-          const active = pickedCode === opt.code && !customText.trim();
+          const active = pickedLabel === opt.label && !customText.trim();
           return (
             <button
-              key={opt.code}
+              key={opt.label}
               type="button"
               onClick={() => {
                 setPickedCode(opt.code);
@@ -483,17 +485,13 @@ export function AiChatPage() {
     const attachedFile = imageFile;
     const attachedPreview = imagePreview ?? undefined;
 
-    // Build follow-up context if continuing an existing thread (like ChatGPT/Gemini/Claude)
-    const priorMessages = activeThread?.messages ?? [];
-    let promptForBackend =
+    const promptForBackend =
       trimmed || t.L('Please inspect this crop photo and give advice.', 'សូមពិនិត្យរូបភាពដំណាំនេះ និងផ្ដល់ដំបូន្មាន។');
-    if (priorMessages.length > 0) {
-      const recent = priorMessages.slice(-4);
-      const contextSummary = recent
-        .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text.slice(0, 320)}`)
-        .join('\n');
-      promptForBackend = `Previous conversation context:\n${contextSummary}\n\nFollow-up question: ${promptForBackend}`;
-    }
+    const history = (activeThread?.messages ?? [])
+      .filter((m) => m.text && !m.error)
+      .slice(-6)
+      .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text.slice(0, 640)}`)
+      .join('\n');
 
     let targetThreadId = activeThreadId;
     const effectiveCode = activeThread?.locationCode || communeCode;
@@ -539,6 +537,7 @@ export function AiChatPage() {
         code: effectiveCode,
         crop: effectiveCrop,
         question: promptForBackend,
+        history: history || undefined,
         image: attachedFile,
         token: session?.token,
         signal: controller.signal,
@@ -1038,6 +1037,7 @@ export function AiChatPage() {
                 <textarea
                   aria-label={t.L('Ask a question', 'សួរសំណួរ')}
                   rows={isEmpty ? 3 : 2}
+                  maxLength={MAX_QUESTION}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
@@ -1052,6 +1052,11 @@ export function AiChatPage() {
                   className="w-full resize-none bg-transparent py-1.5 text-[15px] leading-relaxed text-fg placeholder:text-fg2 focus:outline-none"
                 />
               </div>
+              {input.length >= MAX_QUESTION * 0.8 && (
+                <p role="status" className="text-right text-[12px] text-fg2">
+                  {t.digits(input.length)} / {t.digits(MAX_QUESTION)}
+                </p>
+              )}
 
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-hair pt-2.5">
                 <div className="flex flex-wrap items-center gap-2">

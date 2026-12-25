@@ -75,6 +75,7 @@ export default function FarmLocationMap({
       zoomControl: false,
       attributionControl: false,
     });
+    L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(map);
 
     L.control.zoom({ position: 'topright' }).addTo(map);
     baseGroupRef.current = L.layerGroup().addTo(map);
@@ -144,6 +145,7 @@ export default function FarmLocationMap({
     if (tileMode === 'satellite') {
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 18,
+        attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics',
       }).addTo(group);
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 18,
@@ -152,6 +154,7 @@ export default function FarmLocationMap({
     } else {
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
+        attribution: '&copy; OpenStreetMap contributors',
       }).addTo(group);
     }
   }, [tileMode]);

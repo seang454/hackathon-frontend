@@ -23,6 +23,8 @@ export interface AiStreamRequest {
   code?: string;
   crop?: string;
   question: string;
+  /** Earlier messages of this chat. Sent on its own so it never uses up the question length. */
+  history?: string;
   image?: File | null;
   token?: string;
   signal?: AbortSignal;
@@ -36,6 +38,7 @@ export async function streamAiAsk({
   code,
   crop,
   question,
+  history,
   image,
   token,
   signal,
@@ -47,6 +50,7 @@ export async function streamAiAsk({
   if (code) body.set('code', code);
   if (crop) body.set('crop', crop);
   if (question) body.set('question', question);
+  if (history) body.set('history', history);
   if (image) body.set('image', image);
 
   const headers: Record<string, string> = { Accept: 'text/event-stream' };

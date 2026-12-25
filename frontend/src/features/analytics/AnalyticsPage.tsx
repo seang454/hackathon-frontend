@@ -96,14 +96,14 @@ export function AnalyticsPage() {
 
   const areaData = useMemo(() => {
     const rows = history.data ?? [];
-    return rows
-      .filter((r) => typeof r.tempC === 'number')
-      .map((r) => ({
-        time: r.fetchedAt.slice(5, 16).replace('T', ' '),
-        temp: Number((r.tempC ?? 0).toFixed(1)),
-        feelsLike: Number((r.feelslikeC ?? r.tempC ?? 0).toFixed(1)),
-        humidity: r.humidity ?? 0,
-      }));
+    // A missing value stays missing, so the line has a gap there.
+    const value = (n: number | null | undefined) => (typeof n === 'number' ? Number(n.toFixed(1)) : null);
+    const points = rows.map((r) => ({
+      time: r.fetchedAt.slice(5, 16).replace('T', ' '),
+      temp: value(r.tempC),
+      feelsLike: value(r.feelslikeC),
+    }));
+    return points.some((p) => p.temp !== null) ? points : [];
   }, [history.data]);
 
   const barData = useMemo(() => {
@@ -159,7 +159,7 @@ export function AnalyticsPage() {
             options={[
               { value: '3', label: t.L('3 days', '៣ ថ្ងៃ') },
               { value: '7', label: t.L('7 days', '៧ ថ្ងៃ') },
-              { value: '14', label: t.L('14 days', '១៤ ថ្ងៃ') },
+              { value: '14', label: t.L('14\u00a0days', '១៤\u00a0ថ្ងៃ') },
             ]}
           />
         </section>
@@ -253,7 +253,7 @@ export function AnalyticsPage() {
                     key={m}
                     type="button"
                     onClick={() => setMetric(m)}
-                    className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold transition-colors ${
+                    className={`min-h-8 rounded-full px-3 py-1 text-[12px] font-semibold transition-colors ${
                       metric === m ? 'bg-accent text-on-accent' : 'bg-well text-fg2 hover:text-fg'
                     }`}
                   >
@@ -320,7 +320,7 @@ export function AnalyticsPage() {
                     key={y}
                     type="button"
                     onClick={() => setYear(y)}
-                    className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                    className={`min-h-8 rounded-full px-3 py-1 text-[12px] font-semibold ${
                       year === y ? 'bg-accent text-on-accent' : 'bg-well text-fg2 hover:text-fg'
                     }`}
                   >
