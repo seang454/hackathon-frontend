@@ -193,3 +193,12 @@ test('the API guide has examples that work in Windows PowerShell', () => {
   assert.match(guide, /windows: `Invoke-RestMethod -Method Post/);
   assert.match(guide, /<Example \{\.\.\.READ\} \/>[\s\S]*<Example \{\.\.\.ASK\} \/>/);
 });
+
+test('an alert rule can use a connected place, and a test message shows its real result', () => {
+  const admin = source('features/admin/AdminPage.tsx');
+  assert.match(admin, /s\.userId === session\.userId/);
+  assert.match(admin, /\.\.\.connected\.map\(\(c\) => \(\{ value: c/);
+  assert.match(admin, /website only/);
+  assert.match(admin, /result === 'SENT'/);
+  assert.doesNotMatch(admin, /setLoading\(true\);\s+setBanner\(null\)/);
+});
