@@ -71,6 +71,7 @@ export function BillingPage() {
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
+  const [pending, setPending] = useState<CheckoutResponse[]>([]);
 
   const loadSubscription = useCallback(async () => {
     if (!session?.token) {
@@ -94,6 +95,34 @@ export function BillingPage() {
   useEffect(() => {
     void loadSubscription();
   }, [loadSubscription]);
+
+  // Payments started earlier. Loaded again whenever the payment window closes.
+  const windowOpen = checkout !== null;
+  useEffect(() => {
+    if (!session?.token || windowOpen) return;
+    const controller = new AbortController();
+    fetch(`${env.apiUrl}/billing/pending`, {
+      headers: { Authorization: `Bearer ${session.token}`, Accept: 'application/json' },
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<CheckoutResponse[]>) : []))
+      .then((rows) => {
+        if (!controller.signal.aborted) setPending(rows);
+      })
+      .catch(() => {
+        /* The server checks these payments by itself, so the list is only a shortcut. */
+      });
+    return () => controller.abort();
+  }, [session?.token, windowOpen]);
+
+  function reopen(payment: CheckoutResponse) {
+    setErrorMsg(null);
+    setPaymentResult(null);
+    setSecondsLeft(Math.max(0, Math.ceil((Date.parse(payment.expiresAt) - Date.now()) / 1000)) || 0);
+    setQrDataUrl(null);
+    setCheckout(payment);
+  }
 
   useEffect(() => {
     if (!checkout?.khqrString) {
@@ -342,6 +371,37 @@ export function BillingPage() {
           </p>
         )}
 
+        {session && pending.length > 0 && (
+          <section className="relative z-10 mx-auto mt-4 w-full max-w-xl rounded-2xl border border-hair bg-well px-4 py-3 text-[14px] text-fg">
+            <h2 className="font-semibold">{t.L('Unfinished payment', 'ការទូទាត់មិនទាន់បញ្ចប់')}</h2>
+            <p className="mt-1 text-[13px] leading-relaxed text-fg2">
+              {t.L(
+                'If you have already paid, do not pay again. We keep checking, and your plan starts when Bakong confirms the payment.',
+                'បើអ្នកបានបង់ប្រាក់រួចហើយ សូមកុំបង់ម្ដងទៀត។ យើងបន្តពិនិត្យ ហើយគម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមនៅពេល Bakong បញ្ជាក់ការទូទាត់។',
+              )}
+            </p>
+            <ul className="mt-2 space-y-2">
+              {pending.map((p) => {
+                const plan = plans.find((x) => x.code === p.planCode);
+                return (
+                  <li key={p.md5} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="tabular-nums">
+                      {plan ? (lang === 'kh' ? plan.nameKh : plan.nameEn) : p.planCode} · {p.amount} {p.currency}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => reopen(p)}
+                      className="v2-press min-h-10 rounded-full bg-accent px-4 text-[13px] font-medium text-on-accent"
+                    >
+                      {t.L('Open payment', 'បើកការទូទាត់')}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         {/* Plans */}
         <div className="relative z-10 mt-8 sm:mt-10">
           {plansRes.loading ? (
@@ -566,7 +626,7 @@ export function BillingPage() {
                 <div className="space-y-3 text-center">
                   <p role="status">{paymentResult?.status === 'PAID'
                     ? t.L('Payment received. Check your subscription.', 'បានទទួលប្រាក់។ សូមពិនិត្យការជាវរបស់អ្នក។')
-                    : t.L('This QR code is no longer active.', 'កូដ QR នេះលែងមានសុពលភាពហើយ។')}</p>
+                    : t.L('Do not pay with this QR code anymore. If you have already paid, we keep checking and your plan starts when Bakong confirms it.', 'សូមកុំបង់ប្រាក់តាមកូដ QR នេះទៀត។ បើអ្នកបានបង់រួចហើយ យើងបន្តពិនិត្យ ហើយគម្រោងរបស់អ្នកនឹងចាប់ផ្ដើមនៅពេល Bakong បញ្ជាក់។')}</p>
                   {!settled && <button type="button" disabled={checkingStatus}
                     className="min-h-11 rounded-xl bg-accent px-4 text-on-accent"
                     onClick={() => void verifyNow(checkout.md5, true)}>

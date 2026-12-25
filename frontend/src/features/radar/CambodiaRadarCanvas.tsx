@@ -5,7 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getJson } from '@/lib/api/client';
 import type { Reading } from '@/types/api';
-import { formatLayerMetric, metricValue, type RadarLayerId } from './radarMetrics';
+import { formatLayerMetric, metricValue, provinceReadingLabel, type RadarLayerId } from './radarMetrics';
 
 export type { RadarLayerId };
 
@@ -92,13 +92,15 @@ function formatBadge(layer: RadarLayerId, val: number | null): string {
   }
 }
 
-function buildRichTooltip(title: string, r: Reading | undefined, layer: RadarLayerId, lang: 'en' | 'kh'): string {
-  if (!r) return `<strong>${title}</strong>`;
+function buildRichTooltip(title: string, r: Reading | undefined, layer: RadarLayerId, lang: 'en' | 'kh', provinceName: string): string {
   const active = formatLayerMetric(layer, r, lang);
+  const scope = `<div style="font-size:11px;color:#475569;">${provinceReadingLabel(provinceName, lang)}</div>`;
+  if (!r) return `<strong>${title}</strong>${scope}<div style="font-size:11px;">${active.value}</div>`;
   const rainText = r.rainMm > 0 ? ` · ${r.rainMm.toFixed(1)} mm` : '';
   return (
     `<div style="min-width:140px;line-height:1.35;">` +
     `<div style="font-weight:600;font-size:12.5px;margin-bottom:2px;">${title}</div>` +
+    scope +
     `<div style="font-weight:500;color:#0f5f73;font-size:11.5px;">${active.label}: ${active.value}</div>` +
     `<div style="font-size:11px;color:#475569;margin-top:2px;">${Math.round(r.tempC)}°C · ${Math.round(r.humidity)}% · ${Math.round(r.windKmh)} km/h ${r.windDir || ''}${rainText}</div>` +
     `</div>`
@@ -340,12 +342,10 @@ export default function CambodiaRadarCanvas({
       });
 
       const marker = L.marker([st.lat, st.lng], { icon });
-      if (st.reading) {
-        marker.bindTooltip(buildRichTooltip(name, st.reading, layer, lang), {
-          direction: 'top',
-          offset: [0, -10],
-        });
-      }
+      marker.bindTooltip(buildRichTooltip(name, st.reading, layer, lang, name), {
+        direction: 'top',
+        offset: [0, -10],
+      });
       marker.on('click', () => {
         stateRef.current.onSelectProvince?.(st.code);
       });
@@ -396,7 +396,9 @@ export default function CambodiaRadarCanvas({
     if (!group) return;
     group.clearLayers();
 
-    const activeReading = stations.find((s) => s.code === focusProvince)?.reading;
+    const province = stations.find((s) => s.code === focusProvince);
+    const activeReading = province?.reading;
+    const provinceName = province ? (lang === 'kh' ? province.nameKh : province.nameEn) : '';
 
     for (const c of communePins ?? []) {
       if (!Number.isFinite(c.lat) || !Number.isFinite(c.lon)) continue;
@@ -408,7 +410,7 @@ export default function CambodiaRadarCanvas({
         fillColor: isSelected ? '#f59e0b' : '#0ea5e9',
         fillOpacity: 0.92,
       });
-      m.bindTooltip(buildRichTooltip(lang === 'kh' ? c.kh : c.en, activeReading, layer, lang), {
+      m.bindTooltip(buildRichTooltip(lang === 'kh' ? c.kh : c.en, activeReading, layer, lang, provinceName), {
         permanent: isSelected && !focusVillage,
         direction: 'top',
         offset: [0, -8],
@@ -425,7 +427,7 @@ export default function CambodiaRadarCanvas({
         fillColor: '#facc15',
         fillOpacity: 1,
       });
-      vm.bindTooltip(buildRichTooltip(lang === 'kh' ? focusVillage.nameKh : focusVillage.nameEn, activeReading, layer, lang), {
+      vm.bindTooltip(buildRichTooltip(lang === 'kh' ? focusVillage.nameKh : focusVillage.nameEn, activeReading, layer, lang, provinceName), {
         permanent: true,
         direction: 'top',
         offset: [0, -10],

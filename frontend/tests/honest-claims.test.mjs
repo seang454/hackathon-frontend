@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { adviceFor, AUDIENCE_ORDER } from '../src/lib/domain/advice.ts';
 import { fieldFacts } from '../src/lib/domain/fieldFacts.ts';
-import { formatLayerMetric, METRIC_FIELD, metricValue } from '../src/features/radar/radarMetrics.ts';
+import { formatLayerMetric, METRIC_FIELD, metricValue, provinceReadingLabel, readingProvince } from '../src/features/radar/radarMetrics.ts';
 
 const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
 const reading = {
@@ -72,4 +72,34 @@ test('the billing page does not sell what does not exist', () => {
   const page = source('features/billing/BillingPage.tsx');
   assert.match(page, /p\.active && !p\.apiAccess/);
   assert.doesNotMatch(page, /Priority API|Full API|Telegram & Email/);
+});
+
+test('a missing province reading is never replaced by another province', () => {
+  const provinces = [{ code: '12', reading }, { code: '15' }];
+  assert.equal(readingProvince(provinces, '15', '12').code, '15');
+  assert.equal(formatLayerMetric('temp', readingProvince(provinces, '15', '12').reading, 'en').value, 'No data');
+  assert.equal(readingProvince(provinces, null, '12').code, '12');
+  assert.equal(readingProvince(provinces, '99', '12'), null);
+  assert.equal(provinceReadingLabel('Takeo', 'en'), 'Province reading: Takeo');
+  assert.match(provinceReadingLabel('តាកែវ', 'kh'), /ខេត្ត.*តាកែវ/);
+});
+
+test('weather service data is not called a station or live radar measurement', () => {
+  for (const path of [
+    'features/about-page/components/ReadingAge/ReadingAge.tsx',
+    'features/about-page/components/WhatIsReal/WhatIsReal.tsx',
+    'features/home/components/V3HomePage/V3SavedReadingsCard.tsx',
+  ]) {
+    assert.doesNotMatch(source(path), /station|ស្ថានីយ|Measured/i, path);
+    assert.match(source(path), /WeatherAPI\.com/, path);
+  }
+  assert.doesNotMatch(source('features/radar/LiveRadarPage.tsx'), /Doppler|Live now|fallbackStation/);
+});
+
+test('missing climate data has no zero and no drought remark', () => {
+  const page = source('features/analytics/AnalyticsPage.tsx');
+  assert.doesNotMatch(page, /assessment(En|Kh)/);
+  for (const field of ['avgMaxTempC', 'avgMinTempC', 'totalRainfallMm', 'rainyDaysCount']) {
+    assert.ok(page.includes(`climate.data.${field} === null ? noData`), field);
+  }
 });
